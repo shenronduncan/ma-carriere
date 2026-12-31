@@ -170,7 +170,7 @@ const Points = (() => {
   }
   const auto = (w) => creer("", 1, w), plein = () => L.length >= MAX && !L.some((p) => p.au);
   const perdu = (r, a, v) => U.feuille(`${U.fx(r === -1 ? "Tes 20 places sont prises" : "Partie pas gardée")}<p>${r === -1 ? "Ta partie en cours ne peut pas être gardée." : "Ce téléphone n’a pas voulu garder ta partie en cours."} Supprime d’abord un point, ou continue quand même : ta partie en cours sera perdue.</p>${U.gb("Voir mes points", "svg")}${U.gb("Continuer quand même", a, v, "al")}`);
-  const emp = (s) => Maj.empreinte(JSON.stringify({ ...s, t: 0, t0: 0, vj: 0 }));
+  const emp = (s) => Maj.empreinte(JSON.stringify({ ...s, t: 0, t0: 0, vj: 0, nv: 0 }));
   async function supprimer(i, sec) {
     const k = L.findIndex((p) => p.i === i);
     if (k < 0) return;
