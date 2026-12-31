@@ -1,0 +1,974 @@
+"use strict";
+const Voix = (() => {
+  const cl = (v, a, b) => v < a ? a : v > b ? b : v, SR = 16e3;
+  const PH = {
+    a: [740, 1350, 2550, 92, 1],
+    A: [640, 1e3, 2550, 120, 0.9, 0, 0, 0, 1],
+    e: [390, 2050, 2700, 88, 1],
+    E: [550, 1800, 2600, 90, 1],
+    I: [600, 1550, 2500, 118, 0.9, 0, 0, 0, 1],
+    "@": [480, 1450, 2400, 52, 0.8],
+    2: [390, 1500, 2250, 95, 1],
+    9: [540, 1450, 2350, 95, 1],
+    i: [285, 2250, 3e3, 84, 1],
+    o: [410, 820, 2500, 98, 1],
+    O: [570, 1050, 2500, 92, 1],
+    N: [440, 780, 2500, 122, 0.9, 0, 0, 0, 1],
+    u: [300, 760, 2300, 88, 1],
+    y: [285, 1850, 2250, 86, 1],
+    V: [640, 1250, 2500, 84, 1],
+    3: [480, 1350, 1700, 110, 1],
+    m: [260, 1100, 2200, 66, 0.5, 0, 0, 0, 1],
+    n: [260, 1500, 2450, 58, 0.5, 0, 0, 0, 1],
+    J: [270, 2050, 2750, 74, 0.5, 0, 0, 0, 1],
+    G: [270, 1900, 2500, 60, 0.5, 0, 0, 0, 1],
+    l: [340, 1250, 2600, 54, 0.62],
+    R: [460, 1100, 2400, 56, 0.42, 0.16, 1200, 900],
+    r: [420, 1300, 1750, 52, 0.6],
+    T: [430, 1500, 2500, 24, 0.35],
+    w: [310, 720, 2300, 52, 0.75],
+    H: [285, 1750, 2200, 46, 0.7],
+    j: [290, 2250, 3e3, 50, 0.7],
+    f: [400, 1400, 2500, 84, 0, 0.3, 4200, 3800],
+    s: [400, 1700, 2600, 92, 0, 0.62, 6e3, 1700],
+    S: [400, 1800, 2500, 92, 0, 0.66, 3e3, 1300],
+    h: [500, 1500, 2500, 52, 0, 0.22, 1500, 1600],
+    X: [450, 1400, 2400, 80, 0, 0.36, 1700, 1100],
+    v: [320, 1400, 2500, 58, 0.55, 0.12, 4e3, 3600],
+    z: [320, 1700, 2600, 64, 0.5, 0.3, 6e3, 1700],
+    Z: [320, 1800, 2500, 68, 0.5, 0.32, 2900, 1300],
+    D: [330, 1500, 2550, 50, 0.5, 0.1, 4800, 3e3],
+    Q: [400, 1500, 2550, 70, 0, 0.3, 5200, 3e3],
+    p: [400, 900, 2300, 72, 0, 0, 900, 1200, 0, 1],
+    b: [300, 900, 2300, 60, 0.25, 0, 800, 1200, 0, 1],
+    t: [400, 1800, 2700, 74, 0, 0, 4300, 2400, 0, 1],
+    d: [300, 1750, 2650, 56, 0.25, 0, 3800, 2200, 0, 1],
+    k: [400, 1700, 2400, 78, 0, 0, 2e3, 1100, 0, 1],
+    g: [300, 1600, 2350, 58, 0.25, 0, 1800, 1e3, 0, 1],
+    _: [500, 1500, 2500, 150, 0],
+    "-": [500, 1500, 2500, 60, 0]
+  };
+  const NB = { fr: "zéro un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize dix-sept dix-huit dix-neuf", en: "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen", es: "cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciséis diecisiete dieciocho diecinueve", it: "zero uno due tre quattro cinque sei sette otto nove dieci undici dodici tredici quattordici quindici sedici diciassette diciotto diciannove", pt: "zero um dois três quatro cinco seis sete oito nove dez onze doze treze catorze quinze dezesseis dezessete dezoito dezenove", de: "null eins zwei drei vier fünf sechs sieben acht neun zehn elf zwölf dreizehn vierzehn fünfzehn sechzehn siebzehn achtzehn neunzehn", nl: "nul een twee drie vier vijf zes zeven acht negen tien elf twaalf dertien veertien vijftien zestien zeventien achttien negentien" };
+  const DZ = { fr: ",,vingt,trente,quarante,cinquante,soixante,soixante,quatre-vingt,quatre-vingt", en: ",,twenty,thirty,forty,fifty,sixty,seventy,eighty,ninety", es: ",,veinte,treinta,cuarenta,cincuenta,sesenta,setenta,ochenta,noventa", it: ",,venti,trenta,quaranta,cinquanta,sessanta,settanta,ottanta,novanta", pt: ",,vinte,trinta,quarenta,cinquenta,sessenta,setenta,oitenta,noventa", de: ",,zwanzig,dreißig,vierzig,fünfzig,sechzig,siebzig,achtzig,neunzig", nl: ",,twintig,dertig,veertig,vijftig,zestig,zeventig,tachtig,negentig" };
+  const LI = { fr: "-", en: " ", es: " y ", it: "", pt: " e ", de: "und", nl: "en" };
+  function nombre(n, l) {
+    l = NB[l] ? l : "fr";
+    const u = NB[l].split(" "), d = DZ[l].split(",");
+    n = Math.abs(Math.round(n));
+    if (n < 20) return u[n];
+    if (n < 100) {
+      const a = Math.floor(n / 10), b = n % 10;
+      if (l === "fr") {
+        if (a === 7 || a === 9) return d[a] + "-" + (b === 1 && a === 7 ? "et " : "") + u[10 + b];
+        return d[a] + (b ? (b === 1 && a < 8 ? " et " : "-") + u[b] : "");
+      }
+      if (l === "de" || l === "nl") return (b ? (b === 1 && l === "de" ? "ein" : u[b]) + LI[l] : "") + d[a];
+      return d[a] + (b ? LI[l] + u[b] : "");
+    }
+    if (n < 1e3) {
+      const a = Math.floor(n / 100), b = n % 100, c = { fr: "cent", en: "hundred", es: "cientos", it: "cento", pt: "centos", de: "hundert", nl: "honderd" }[l];
+      return (a > 1 || l === "en" ? u[a] + " " : "") + c + (b ? " " + nombre(b, l) : "");
+    }
+    if (n < 1e6) {
+      const a = Math.floor(n / 1e3), b = n % 1e3, c = { fr: "mille", en: "thousand", es: "mil", it: "mila", pt: "mil", de: "tausend", nl: "duizend" }[l];
+      return (a > 1 || l === "en" ? nombre(a, l) + " " : "") + c + (b ? " " + nombre(b, l) : "");
+    }
+    return String(n).split("").map((x) => u[+x]).join(" ");
+  }
+  function lisible(t, l) {
+    return String(t).replace(/(\d+)[eè](?=\s|$|[.,])/g, (m, a) => l === "fr" ? +a === 5 ? "cinquième" : +a === 9 ? "neuvième" : nombre(+a, l).replace(/e$/, "") + "ième" : a).replace(/1er\b/g, "premier").replace(/(\d+)\s*[-–]\s*(\d+)/g, (m, a, b) => {
+      var _a;
+      return nombre(+a, l) + " " + ((_a = { fr: "à", en: "", es: "a", it: "a", pt: "a", de: "zu", nl: "tegen" }[l]) != null ? _a : "") + " " + nombre(+b, l);
+    }).replace(/(\d+)[,.](\d+)/g, (m, a, b) => nombre(+a, l) + " " + ({ fr: "virgule", en: "point", es: "coma", it: "virgola", pt: "vírgula", de: "Komma", nl: "komma" }[l] || "virgule") + " " + nombre(+b, l)).replace(/(\d) (\d{3})\b/g, "$1$2").replace(/\d+/g, (m) => nombre(+m, l)).replace(/%/g, l === "fr" ? " pour cent" : " percent");
+  }
+  const FX = { est: "E", et: "e", les: "le", des: "de", mes: "me", ses: "se", tes: "te", ces: "se", un: "I", une: "yn", monsieur: "m2sj2", femme: "fam", second: "s@gN", football: "futbol", foot: "fut", club: "kl9b", match: "matS", matchs: "matS", plus: "ply", tous: "tus", dix: "dis", six: "sis", huit: "Hit", sept: "sEt", vingt: "vI", cent: "sA", cents: "sA", ans: "A", an: "A", "aujourd’hui": "oZuRdHi", eu: "y", coach: "kotS", penalty: "penalti", temps: "tA", corps: "kOR", fils: "fis", hier: "jER", fier: "fjER", mer: "mER", cher: "SER", hiver: "ivER", vestiaire: "vEstjER", ville: "vil", mille: "mil", tranquille: "tRAkil", que: "k@", je: "Z@", le: "l@", de: "d@", ne: "n@", me: "m@", te: "t@", se: "s@", ce: "s@", qui: "ki", ai: "e", as: "a", a: "a", "à": "a", y: "i", en: "A", dans: "dA", nous: "nu", vous: "vu", eux: "2", deux: "d2", trop: "tRo", beaucoup: "boku", pas: "pa", bus: "bys", but: "byt", buts: "byt", net: "nEt", gars: "ga", hop: "Op", tiens: "tjI", viens: "vjI", vient: "vjI", tient: "tjI", rien: "RjI", bien: "bjI", ont: "N", sont: "sN", vont: "vN", font: "fN", es: "E", faut: "fo", haut: "o", quand: "kA", selfie: "sElfi", jogging: "dZOgiG", short: "SORt", corner: "kORnER", supporter: "sypORtER", supporters: "sypORtER", leader: "lid9R", goal: "gol", tackle: "takl", zéro: "zeRo", zoo: "zo", taxi: "taksi", secondes: "s@gNd", soixante: "swasAt" };
+  const FR = [[/aujourd/, "oZuRd"], [/eaux?(?![a-zé])/, "o"], [/eau/, "o"], [/aux(?![a-z])/, "o"], [/au[ltdx]?(?![a-zé])/, "o"], [/au/, "o"], [/[oœ]eu?|œu/, "9"], [/oin(?![aeiouyé])/, "wI"], [/ouill/, "uj"], [/euill?e?/, "9j"], [/eill?e?/, "Ej"], [/aill?e?(?=[^e]|$)/, "aj"], [/oy/, "waj"], [/ay/, "Ej"], [/uy/, "Hij"], [/oi[sxtde]*(?![a-zé])/, "wa"], [/o[iî]/, "wa"], [/o[uùû][sxtp]*(?![a-zé])/, "u"], [/o[uùû](?=[aeiéèê])/, "w"], [/o[uùû]/, "u"], [/(?:ain|ein|aim|eim)[sct]?(?![aeiouyénm])/, "I"], [/ien(?![aeiouyén])/, "jI"], [/(?:in|im|yn|ym)(?![aeiouyéènm])[sgt]*(?![a-z])/, "I"], [/(?:in|im|yn|ym)(?![aeiouyéènmh])/, "I"], [/ent(?![a-zé])/, "A"], [/(?:an|am|en|em)[tdscpg]*(?![a-zé])/, "A"], [/(?:an|am|en|em)(?![aeiouyéèênmh])/, "A"], [/(?:on|om)[tdscpg]*(?![a-zé])/, "N"], [/(?:on|om)(?![aeiouyéèênmh])/, "N"], [/(?:un|um)(?![aeiouyéènm])/, "I"], [/ai[sxt]*(?![a-zé])/, "E"], [/a[iî]|ei/, "E"], [/eu[xt]?(?![a-zé])/, "2"], [/eu|eû/, "9"], [/er[s]?(?![a-zé])/, "e"], [/ez(?![a-zé])/, "e"], [/et[s]?(?![a-zé])/, "E"], [/é[es]*(?![a-z])/, "e"], [/é/, "e"], [/[èêë]/, "E"], [/ch/, "S"], [/ph/, "f"], [/th/, "t"], [/gn/, "J"], [/qu?/, "k"], [/gu(?=[eiyéèê])/, "g"], [/ge(?=[aouâô])/, "Z"], [/g(?=[eiyéèêî])/, "Z"], [/g[ts]?(?![a-zé])/, ""], [/gg?/, "g"], [/cc(?=[eiéè])/, "ks"], [/sc(?=[eiéèê])/, "s"], [/c(?=[eiyéèêî])/, "s"], [/ç/, "s"], [/ck|cc|c/, "k"], [/ti(?=on)/, "sj"], [/tt?s?(?![a-zé])/, ""], [/tt|t/, "t"], [/ds?(?![a-zé])/, ""], [/dd|d/, "d"], [/ps?(?![a-zé])/, ""], [/pp|p/, "p"], [/ss/, "s"], [RX("(?<=[aeiouyéèêâ])s(?=[aeiouyéèêâ])", ""), "z"], [/s(?![a-zé])/, ""], [/s/, "s"], [/x(?![a-zé])/, ""], [RX("(?<=(?:^|[^a-z])e)x(?=[aeiouéh])", ""), "gz"], [/x/, "ks"], [/z(?![a-zé])/, ""], [/z/, "z"], [RX("(?<=[bcdfgpqrstv])ill", ""), "ij"], [/ll|l/, "l"], [/mm|m/, "m"], [/nn|n/, "n"], [/rr|r/, "R"], [/ff|f/, "f"], [/bb|b/, "b"], [/v/, "v"], [/w/, "w"], [/kk?/, "k"], [/j/, "Z"], [/h/, ""], [/i(?=[aeouéèêâ])/, "j"], [/[iîï]e?s?(?![a-zé])/, "i"], [/[iîï]/, "i"], [/y(?=[aeouéè])/, "j"], [/y/, "i"], [/u(?=[iyî])/, "H"], [/[uûü]e?s?(?![a-zé])/, "y"], [/[uûü]/, "y"], [/[aâà]/, "a"], [/ô|o(?=se)|o(?![a-z])/, "o"], [/o/, "O"], [/e(?=[bcdfglmnprstvxz](?:[bcdfgjkmnpqstvxz]|[bcdfglmnprstvxz](?![a-zé])|(?![a-zé])))/, "E"], [/e(?=ll|tt|ss|rr|nn)/, "E"], [/e[s]?(?![a-zé])/, ""], [/e/, "@"]];
+  const G2 = {
+    es: [[/ch/, "tS"], [/ll/, "j"], [/rr/, "R"], [/qu/, "k"], [/gu(?=[ei])/, "g"], [/g(?=[eiéí])/, "X"], [/j/, "X"], [/ñ/, "J"], [/c(?=[eiéí])|z/, "Q"], [/c/, "k"], [/h/, ""], [/v|b/, "b"], [/y(?![a-z])/, "i"], [/y/, "j"], [/x/, "ks"], [/[aá]/, "a"], [/[eé]/, "e"], [/i(?=[aeoáéó])/, "j"], [/[ií]/, "i"], [/[oó]/, "o"], [/u(?=[aeoáéó])/, "w"], [/[uúü]/, "u"], [/r/, "T"]],
+    it: [[/sci(?=[aou])/, "S"], [/sc(?=[ei])/, "S"], [/gli(?=[aeou])/, "lj"], [/gli/, "lji"], [/gn/, "J"], [/ch/, "k"], [/gh/, "g"], [/ci(?=[aou])/, "tS"], [/cc?(?=[eiè])/, "tS"], [/gi(?=[aou])/, "dZ"], [/gg?(?=[eiè])/, "dZ"], [/qu/, "kw"], [/cc|c/, "k"], [/zz|z/, "ts"], [/h/, ""], [/i(?=[aeo])/, "j"], [/u(?=[aeio])/, "w"], [/[aà]/, "a"], [/[eé]/, "e"], [/è/, "E"], [/[iì]/, "i"], [/[oò]/, "o"], [/[uù]/, "u"], [/rr/, "R"], [/r/, "T"], [RX("(?<=[aeiou])s(?=[aeiou])", ""), "z"]],
+    pt: [[/ch/, "S"], [/lh/, "lj"], [/nh/, "J"], [/ão/, "Aw"], [/ões/, "Njs"], [/ãe/, "Aj"], [/qu(?=[ei])/, "k"], [/qu/, "kw"], [/gu(?=[ei])/, "g"], [/(?:am|an|em|en)(?![aeiouáéíóú])/, "A"], [/(?:im|in)(?![aeiouáéíóú])/, "I"], [/(?:om|on)(?![aeiouáéíóú])/, "N"], [/g(?=[eií])/, "Z"], [/j/, "Z"], [/c(?=[eií])|ç/, "s"], [/c/, "k"], [/ss/, "s"], [RX("(?<=[aeiou])s(?=[aeiou])", ""), "z"], [RX("rr|(?<![a-z])r", ""), "X"], [/r/, "T"], [/x/, "S"], [/h/, ""], [/o(?![a-z])/, "u"], [/e(?![a-z])/, "i"], [/[aáàâã]/, "a"], [/[eéê]/, "e"], [/[ií]/, "i"], [/[oóôõ]/, "o"], [/[uú]/, "u"], [/l(?![aeiou])/, "w"]],
+    de: [[/sch/, "S"], [/st(?=[aeiouäöür])/, "St"], [/sp/, "Sp"], [/chs/, "ks"], [/ch/, "X"], [/ei|ai/, "aj"], [/ie/, "i"], [/eu|äu/, "Oj"], [/au/, "aw"], [/ck/, "k"], [/tz|z/, "ts"], [/ß|ss/, "s"], [/s(?=[aeiouäöü])/, "z"], [/v/, "f"], [/w/, "v"], [/j/, "j"], [/ng/, "G"], [/qu/, "kv"], [/er(?![a-z])/, "V"], [/en(?![a-z])/, "@n"], [/e(?![a-z])/, "@"], [/ä/, "E"], [/ö/, "2"], [/ü|y/, "y"], [/r/, "R"], [/c/, "k"], [/x/, "ks"], [/b(?![a-z])/, "p"], [/d(?![a-z])/, "t"], [/e/, "E"], [/o/, "O"]],
+    nl: [[/sch/, "sX"], [/ch|g/, "X"], [/ij|ei/, "Ej"], [/ui/, "9j"], [/ou|au/, "aw"], [/oe/, "u"], [/eu/, "2"], [/ie/, "i"], [/aa/, "a"], [/ee/, "e"], [/oo/, "o"], [/uu/, "y"], [/w/, "v"], [/j/, "j"], [/v/, "f"], [/u/, "9"], [/en(?![a-z])/, "@"], [/e(?![a-z])/, "@"], [/e/, "E"], [/o/, "O"], [/c/, "k"], [/r/, "R"]],
+    en: [[/tion/, "S@n"], [/ough/, "o"], [/igh/, "aj"], [/ight/, "ajt"], [/ea|ee/, "i"], [/oo/, "u"], [/ou|ow(?=[nd])/, "aw"], [/ow|oa/, "ow"], [/ai|ay|ey/, "ej"], [/oi|oy/, "Oj"], [/au|aw/, "O"], [/all/, "Ol"], [/ar(?![aeiou])/, "ar"], [/or(?![aeiou])/, "Or"], [/(?:er|ir|ur)(?![aeiou])/, "3"], [RX("(?<![a-z])th(?=e|i|a)", ""), "D"], [/th/, "Q"], [/sh/, "S"], [/ch/, "tS"], [/ph/, "f"], [/wh/, "w"], [/kn/, "n"], [/wr/, "r"], [/ck/, "k"], [/qu/, "kw"], [/ng/, "G"], [/a(?=[bcdfgklmnprstvz]e(?![a-z]))/, "ej"], [/i(?=[bcdfgklmnprstvz]e(?![a-z]))/, "aj"], [/o(?=[bcdfgklmnprstvz]e(?![a-z]))/, "ow"], [/u(?=[bcdfgklmnprstvz]e(?![a-z]))/, "ju"], [/e(?![a-z])/, ""], [/ed(?![a-z])/, "d"], [/y(?![a-z])/, "i"], [/y/, "j"], [/c(?=[eiy])/, "s"], [/c/, "k"], [/g(?=[ei])/, "dZ"], [/j/, "dZ"], [/x/, "ks"], [/a/, "a"], [/e/, "E"], [/i/, "i"], [/o/, "O"], [/u/, "V"], [/r/, "r"]]
+  };
+  const EX = { en: { the: "D@", a: "@", of: "Ov", to: "tu", is: "iz", was: "wOz", what: "wOt", he: "hi", she: "Si", we: "wi", you: "ju", one: "wVn", two: "tu", goal: "gowl", brilliant: "briljAnt", here: "hi@", they: "Dej", are: "ar", have: "hav", has: "haz", his: "hiz", her: "h3", for: "fOr", by: "baj", my: "maj", from: "frOm" } };
+  function sons(t, l) {
+    const o = [];
+    const mots = lisible(t, l).toLowerCase().replace(/['`]/g, "’").split(/\s+/).filter(Boolean), R = l === "fr" ? FR : G2[l] || G2.es, X = l === "fr" ? FX : EX[l] || {};
+    mots.forEach((m, w) => {
+      const p = /[.!?…:;]["»]?$/.exec(m) ? /\?/.test(m) ? "?" : /!/.test(m) ? "!" : "." : /,$/.test(m) ? "," : "", parts = m.replace(/[^a-zà-ÿœæñßç’-]/g, "").split(/[’-]/).filter(Boolean);
+      let s = "";
+      parts.forEach((x, k) => {
+        var _a;
+        if (k < parts.length - 1 && x.length < 3 && l === "fr") {
+          s += (_a = { l: "l", d: "d", j: "Z", n: "n", m: "m", t: "t", s: "s", c: "s", qu: "k" }[x]) != null ? _a : "";
+          return;
+        }
+        if (X[x] !== void 0) {
+          s += X[x];
+          return;
+        }
+        let r = x, i = 0, g = 0;
+        while (i < r.length && g++ < 90) {
+          let ok = 0;
+          for (const [re, ph] of R) {
+            const z = new RegExp(re.source, "y");
+            z.lastIndex = i;
+            const e = z.exec(r);
+            if (e && e[0].length) {
+              s += ph;
+              i += e[0].length;
+              ok = 1;
+              break;
+            }
+          }
+          if (!ok) {
+            const c = r[i];
+            if (PH[c] && /[a-zA-Z]/.test(c)) s += c;
+            i++;
+          }
+        }
+      });
+      for (const c of s) if (PH[c]) o.push({ p: c, w });
+      if (p) o.push({ p: "_", w, q: p });
+      else if (o.length) o.push({ p: "-", w, z: 1 });
+    });
+    return o;
+  }
+  function fabriquer(t, l, v = {}) {
+    const P = sons(t, l), h = v.h || 120, tr = v.tr || 1, vit = (v.vit || 1) * 1.08, ex = v.ex || 0, F = [];
+    let n = 0;
+    const temps = [];
+    let deb = 0;
+    const VO = "aAeEI@29ioONuyV3";
+    for (let i = 0; i < P.length; i++) {
+      const q = P[i], b = PH[q.p];
+      q.d = b[3] / vit * (q.p === "_" ? q.q === "," ? 1.05 : 1.7 : q.z ? 0.32 : 1);
+      if (temps[q.w] === void 0) temps[q.w] = n / SR * 1e3;
+      q.a = n;
+      if (q.p === "_" || i === P.length - 1) {
+        const L = P.slice(deb, i), vo = L.filter((x) => VO.includes(x.p));
+        vo.forEach((x, k2) => {
+          const u = vo.length > 1 ? k2 / (vo.length - 1) : 0;
+          x.f = 1 + (0.13 + ex * 0.1) * (1 - u * 1.7) + (k2 % 3 === 1 ? 0.05 + ex * 0.05 : 0);
+          if (k2 === vo.length - 1) {
+            x.d *= 1.45;
+            const fin = q.q || ".";
+            x.f = fin === "?" ? 1.38 : fin === "," ? 1.17 : fin === "!" ? 1.24 : 0.82;
+          }
+        });
+        let m = n;
+        n = L.length ? L[0].a : n;
+        for (const x of L) {
+          x.a = n;
+          if (temps[x.w] === void 0 || temps[x.w] > n / SR * 1e3) temps[x.w] = n / SR * 1e3;
+          n += Math.round(x.d * SR / 1e3);
+        }
+        q.a = n;
+        deb = i + 1;
+      }
+      n += Math.round(q.d * SR / 1e3);
+    }
+    const N = n + Math.round(SR * 0.06), out = new Float32Array(N);
+    let f1 = 500, f2 = 1500, f3 = 2500, av = 0, af = 0, cf = 3e3, bw = 2e3, na = 0, f0 = h, ph = 0, g0 = 0, y = [0, 0, 0, 0, 0, 0, 0, 0], z1 = 0, z2 = 0, k = 0, trm = 0;
+    const R = (f, b) => {
+      const c = -Math.exp(-2 * Math.PI * b / SR), d = 2 * Math.exp(-Math.PI * b / SR) * Math.cos(2 * Math.PI * f / SR);
+      return [1 - d - c, d, c];
+    };
+    let r1, r2, r3, r4 = R(3500 * tr, 260), rn;
+    let fv = 1;
+    for (let i = 0; i < N; i++) {
+      while (k < P.length - 1 && i >= P[k + 1].a) k++;
+      const q = P[k], b = PH[q.p], loc = (i - q.a) / Math.max(1, q.d * SR / 1e3);
+      if (i % 64 === 0) {
+        const occ = b[9];
+        let A = b[4] || 0, Af = b[5] || 0;
+        if (occ) {
+          if (loc < 0.62) {
+            A = b[4] * 0.5;
+            Af = 0;
+          } else if (loc < 0.8) {
+            Af = 0.7;
+            A = b[4] * 0.6;
+          } else {
+            Af = 0.16;
+            A = b[4];
+          }
+        }
+        const s2 = b[8] ? 0.24 : 0.2;
+        f1 += (b[0] * tr - f1) * s2;
+        f2 += (b[1] * tr - f2) * s2;
+        f3 += (b[2] * tr - f3) * s2;
+        av += (A - av) * (occ ? 0.5 : 0.3);
+        af += (Af - af) * 0.55;
+        if (b[6]) {
+          cf = b[6] * (0.5 + 0.5 * tr);
+          bw = b[7];
+        }
+        na += ((b[8] ? 1 : 0) - na) * 0.3;
+        if (q.f) fv += (q.f - fv) * 0.16;
+        trm = v.trem ? 1 + Math.sin(i / SR * 34) * v.trem : 1;
+        f0 = h * fv * (1 + ex * 0.12) * trm;
+        r1 = R(f1, 70 + na * 90);
+        r2 = R(f2, 100 + na * 60);
+        r3 = R(f3, 150);
+        rn = R(cf, bw * 0.5);
+      }
+      ph += f0 / SR;
+      if (ph >= 1) ph -= 1;
+      const g = ph < 0.42 ? 0.5 * (1 - Math.cos(Math.PI * ph / 0.42)) : ph < 0.6 ? Math.cos(Math.PI * (ph - 0.42) / 0.36) : 0, s = (g - g0) * 7;
+      g0 = g;
+      const no = Math.random() * 2 - 1;
+      let x = (s + no * 0.05 * (v.so || 1)) * av;
+      let o = r1[0] * x + r1[1] * y[0] + r1[2] * y[1];
+      y[1] = y[0];
+      y[0] = o;
+      x = o;
+      o = r2[0] * x + r2[1] * y[2] + r2[2] * y[3];
+      y[3] = y[2];
+      y[2] = o;
+      x = o;
+      o = r3[0] * x + r3[1] * y[4] + r3[2] * y[5];
+      y[5] = y[4];
+      y[4] = o;
+      x = o;
+      o = r4[0] * x + r4[1] * y[6] + r4[2] * y[7];
+      y[7] = y[6];
+      y[6] = o;
+      const w = rn[0] * no + rn[1] * z1 + rn[2] * z2;
+      z2 = z1;
+      z1 = w;
+      out[i] = o * (1 - na * 0.35) + w * af * 0.5;
+    }
+    let mx = 1e-4;
+    for (let i = 0; i < N; i++) {
+      const a = Math.abs(out[i]);
+      if (a > mx) mx = a;
+    }
+    const kk = 0.86 / mx;
+    for (let i = 0; i < N; i++) {
+      let a = out[i] * kk;
+      out[i] = a;
+    }
+    return { d: out, ms: N / SR * 1e3, temps, sr: SR, P };
+  }
+  const QUI = { kar: { h: 128, tr: 1, ex: 0.2, c: "rounded" }, zo: { h: 158, tr: 1.02, ex: 1.1, vit: 1.16, c: "glassy" }, lil: { h: 222, tr: 1.16, ex: 0.7, vit: 1.22, c: "airy" }, bti: { h: 112, tr: 0.97, ex: 0.3, c: "rounded" }, mam: { h: 196, tr: 1.13, ex: 0.4, c: "buttery" }, sta: { h: 104, tr: 0.95, ex: 0, vit: 0.98, c: "rounded" }, gra: { h: 178, tr: 1.1, ex: 0.25, vit: 0.88, trem: 0.035, c: "buttery" }, col: { h: 236, tr: 1.22, ex: 0.35, vit: 1.06, so: 3, c: "airy" }, voy: { h: 136, tr: 1.02, ex: 0.5, c: "glassy" }, moi: { h: 150, tr: 1.05, ex: 0.3, c: "glassy" }, H1: { h: 122, tr: 1, ex: 0.6, c: "rounded" }, H2: { h: 98, tr: 0.95, ex: 0.15, vit: 0.96, c: "glassy" }, F1: { h: 206, tr: 1.15, ex: 0.6, c: "buttery" }, F2: { h: 184, tr: 1.12, ex: 0.15, vit: 0.97, c: "airy" } };
+  const QV = { kar: { b: "awb", h: 134, tr: 1.03, pi: 1 }, zo: { b: "rms", h: 150, tr: 1.07, ex: 0.9, vit: 1.1, pi: 1.08 }, lil: { b: "slt", h: 226, tr: 1.05, ex: 0.6, vit: 1.12, pi: 1.12 }, bti: { b: "rms", h: 104, tr: 0.97, vit: 0.98, pi: 0.85 }, mam: { b: "slt", h: 192, tr: 0.97, pi: 0.98 }, sta: { b: "awb", h: 106, tr: 0.96, pi: 0.8 }, gra: { b: "slt", h: 178, tr: 0.94, vit: 0.9, trem: 0.03, pi: 0.86 }, col: { b: "slt", h: 262, tr: 1.2, vit: 1.04, ex: 0.5, pi: 1.4 }, voy: { b: "awb", h: 142, tr: 1.07, vit: 1.06, pi: 1.05 }, moi: { b: "rms", h: 138, tr: 1.05, pi: 1.02 }, H1: { b: "rms", h: 122, tr: 1.01, ex: 0.6, pi: 1 }, H2: { b: "awb", h: 104, tr: 0.97, vit: 0.98, pi: 0.88 }, F1: { b: "slt", h: 206, tr: 1.02, ex: 0.6, pi: 1.06 }, F2: { b: "slt", h: 184, tr: 0.96, vit: 0.98, pi: 0.94 } };
+  let UN = null;
+  const BU = {}, EN = {};
+  const src = (p) => typeof Vis !== "undefined" && Vis.img ? Vis.img(p) : p;
+  async function charger(b) {
+    if (BU[b]) return BU[b];
+    return EN[b] = EN[b] || (async () => {
+      UN = UN || await (await fetch(src("sons/voix.json"))).json();
+      const d = await (await fetch(src("sons/v_" + b + ".mp3"))).arrayBuffer(), o = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 16, 16e3), a = await o.decodeAudioData(d), x = a.getChannelData(0);
+      let k = 0, m = 0;
+      for (let i = 0; i < 4200 && i < x.length; i++) if (Math.abs(x[i]) > m) {
+        m = Math.abs(x[i]);
+        k = i;
+      }
+      BU[b] = { x, o: k - 800 };
+      return BU[b];
+    })().catch((e) => {
+      EN[b] = null;
+      throw e;
+    });
+  }
+  const VM = { a: "a", A: "A", e: "e", E: "E", I: "I", "@": "2", 2: "2", 9: "2", i: "i", o: "o", O: "O", N: "N", u: "u", y: "y", V: "2", 3: "2" }, CM = { p: "p", b: "b", t: "t", d: "d", k: "k", g: "g", f: "f", v: "v", s: "s", z: "z", S: "S", Z: "Z", m: "m", n: "n", J: "n", G: "n", l: "l", R: "R", r: "r", T: "d", w: "w", H: "w", j: "j", h: "h", X: "R", D: "d", Q: "s" };
+  function recoller(t, l, qui, vit = 1, x = 0) {
+    const v = { ...QV[qui] || QV.H1 };
+    if (x) {
+      v.h *= 1 + x * 0.3;
+      v.ex = (v.ex || 0.25) + x * 0.9;
+    }
+    if (qui === "moi" && typeof Car !== "undefined" && Car.S && Car.age() < 15) {
+      v.h = 214;
+      v.tr = 1.19;
+      v.b = "slt";
+    }
+    const B = BU[v.b];
+    if (!B || !UN) return null;
+    const P0 = UN[v.b].P, U = UN[v.b].u, X = B.x, O = B.o, sr = Math.round(16e3 * v.tr), P = sons(t, l), vt = (v.vit || 1) * vit * 1.02, ex = v.ex || 0.25, est = (c) => VM[c] !== void 0;
+    if (!P.length) return null;
+    let deb = 0;
+    for (let i = 0; i <= P.length; i++) if (i === P.length || P[i].p === "_") {
+      const G = P.slice(deb, i).filter((x2) => est(x2.p)), n2 = G.length, q = P[i] ? P[i].q : ".";
+      G.forEach((x2, k) => {
+        const u = n2 > 1 ? k / (n2 - 1) : 0;
+        x2.f = 1.07 + ex * 0.09 - (0.17 + ex * 0.08) * u + ((k + 1) % 3 === 0 ? 0.055 + ex * 0.06 : 0);
+        x2.k = 1;
+        if (k === n2 - 1) {
+          x2.k = 1.65;
+          x2.f = q === "?" ? 1.34 : q === "," ? 1.16 : q === "!" ? 1.2 + ex * 0.08 : 0.8;
+        } else if (k === n2 - 2 && n2 > 3) x2.k = 1.08;
+      });
+      deb = i + 1;
+    }
+    const out = new Float32Array(Math.round(sr * (P.length * 0.17 + 1.2))), temps = [];
+    let n = Math.round(sr * 0.02), fv = 1.05, e = n;
+    const w2 = new Float32Array(2 * P0 + 1);
+    for (let i = 0; i <= 2 * P0; i++) w2[i] = 0.5 - 0.5 * Math.cos(Math.PI * i / P0);
+    const trame = (u, j, g2) => {
+      const c = O + u[0] + u[1] + 16 + P0 + Math.round(j) * P0, b = Math.round(e);
+      for (let i = -P0; i <= P0; i++) {
+        const z = b + i;
+        if (z >= 0 && z < out.length) out[z] += (X[c + i] || 0) * w2[i + P0] * g2;
+      }
+    }, pas = (f) => {
+      fv += (f - fv) * 0.2;
+      const tr = v.trem ? 1 + Math.sin(e / sr * 32) * v.trem : 1;
+      e += sr / (v.h * fv * tr * (1 + (Math.random() - 0.5) * 0.012));
+    }, souffle = (u, d2, g2) => {
+      const L = Math.min(u[1], Math.round(d2 * sr / 1e3)), s0 = O + u[0] + (u[1] - L), b = Math.round(e);
+      for (let i = 0; i < L; i++) {
+        const f = Math.min(1, i / 60, (L - i) / 40);
+        if (b + i < out.length) out[b + i] += (X[s0 + i] || 0) * f * g2;
+      }
+      e += L * 0.94;
+    };
+    const DU = { p: 62, t: 66, k: 70, f: 78, s: 86, S: 86, h: 46, R: 44 }, voy = (u, x2, g0) => {
+      const D = PH[x2.p][3] * (x2.p === "@" ? 1.05 : 1) * x2.k / vt * sr / 1e3, nT = u[3], e0 = e;
+      let k = 0;
+      while (e - e0 < D && k < 140) {
+        const q = (e - e0) / P0 * (16e3 / sr) * 1, uT = q < 3.5 ? q : 3.5 + (q - 3.5) * Math.max(0, nT - 5) / Math.max(1, D / P0 - 3.5), j = u[2] + Math.min(nT - 1, Math.max(0, uT + (q > 4 ? (Math.random() - 0.5) * 0.9 : 0))), r = (e - e0) / D, g2 = g0 * Math.min(1, 0.45 + k * 0.28) * (r > 0.78 ? Math.max(0, 1 - (r - 0.78) / 0.3) : 1);
+        trame(u, j, g2);
+        pas(x2.f);
+        k++;
+      }
+    };
+    for (let i = 0; i < P.length; i++) {
+      const q = P[i];
+      if (temps[q.w] === void 0) temps[q.w] = e / sr * 1e3;
+      if (q.p === "-") {
+        continue;
+      }
+      if (q.p === "_") {
+        e += sr * (q.q === "," ? 0.13 : 0.25) / vt;
+        continue;
+      }
+      if (est(q.p)) {
+        const u2 = U["0" + VM[q.p]];
+        if (u2) voy(u2, q, 1);
+        continue;
+      }
+      let j = i + 1;
+      if (P[j] && P[j].p === "-") j++;
+      const s = P[j], cv = s && est(s.p), c = CM[q.p] || "2", u = U[c + (cv ? VM[s.p] : "2")];
+      if (!u) continue;
+      const de = (DU[c] || 60) / vt;
+      if (u[1]) souffle(u, de, c === "s" || c === "S" ? 0.62 : c === "f" ? 0.8 : 1);
+      for (let k = 0; k < u[2] && k * P0 / 16 < 95; k++) {
+        trame(u, k, Math.min(1, 0.5 + k * 0.25));
+        pas(cv ? s.f : fv);
+      }
+      if (cv) {
+        if (temps[s.w] === void 0) temps[s.w] = e / sr * 1e3;
+        voy(u, s, 1);
+        i = j;
+      } else if (!u[1] || c === "R") {
+        trame(u, u[2], 0.5);
+        pas(fv * 0.99);
+        trame(u, u[2], 0.2);
+        pas(fv);
+      }
+    }
+    const N = Math.min(out.length, Math.round(e + sr * 0.05)), d = out.slice(0, N);
+    let mx = 1e-3, som = 0;
+    for (let i = 0; i < N; i++) {
+      const a = Math.abs(d[i]);
+      if (a > mx) mx = a;
+      som += a * a;
+    }
+    const g = Math.min(0.9 / mx, 0.16 / Math.sqrt(som / N + 1e-9));
+    for (let i = 0; i < N; i++) {
+      const y = d[i] * g * 1.5;
+      d[i] = Math.tanh(y) / 1.15;
+    }
+    return { d, ms: N / sr * 1e3, temps, sr };
+  }
+  let PCE = null;
+  function piece(a) {
+    if (PCE) return PCE;
+    try {
+      const n = Math.round(a.sampleRate * 0.32), b = a.createBuffer(2, n, a.sampleRate);
+      for (let c = 0; c < 2; c++) {
+        const x = b.getChannelData(c);
+        let l = 0;
+        for (let i = 0; i < n; i++) {
+          l += (Math.random() * 2 - 1 - l) * 0.45;
+          x[i] = l * Math.pow(1 - i / n, 3.2) * (i < a.sampleRate * 6e-3 ? 0 : 1);
+        }
+      }
+      PCE = a.createConvolver();
+      PCE.buffer = b;
+      PCE.connect(a.destination);
+      return PCE;
+    } catch (e) {
+      return null;
+    }
+  }
+  let rates = 0;
+  let T = null, pret = 0, AC = null, cour = null, plat = 0, platOn = 0, refus = 0;
+  function ac() {
+    try {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      if (AC.state === "suspended") AC.resume();
+      return AC;
+    } catch (e) {
+      return null;
+    }
+  }
+  let pr = null;
+  const init = () => pr = pr || init0();
+  async function init0() {
+    if (pret) return;
+    pret = 1;
+    try {
+      if (window.claude && claude.use) {
+        const t = await claude.use("tts");
+        if (t && typeof t.speak === "function") {
+          T = t;
+          t.onSound && t.onSound((e) => {
+            const a = platOn;
+            plat = e.drawn ? 1 : plat;
+            platOn = e.on ? 1 : 0;
+            if (platOn !== a && sur) sur(platOn);
+          });
+        }
+      }
+    } catch (e) {
+      T = null;
+    }
+  }
+  const opt = () => {
+    try {
+      return Car.S && Car.S.opt && Car.S.opt.vx || "oui";
+    } catch (e) {
+      return "oui";
+    }
+  }, actif = () => opt() === "oui", ouvert = () => opt() !== "non", tourner = () => {
+    const o = Car.S.opt = Car.S.opt || {};
+    o.vx = { oui: "mus", mus: "non", non: "oui" }[opt()] || "mus";
+    return o.vx;
+  };
+  const note = (m, e) => {
+    try {
+      const o = Car.S && (Car.S.opt = Car.S.opt || {});
+      if (o) {
+        o.vq = m + (e ? ":" + e : "");
+      }
+    } catch (x) {
+    }
+  };
+  const bonne = (l) => voixTel(l).length > 0;
+  function parler(L, h = {}) {
+    taire();
+    if (!h.force && !actif() || !L.length) return null;
+    const X = { L, h, i: 0, st: 0, mode: "", ms: L.map(() => 0) };
+    cour = X;
+    ac();
+    const go = () => {
+      if (cour !== X) return;
+      if (T && !refus) claudeDit(X);
+      else suite(X, 0);
+    };
+    if (T || pret === 2) go();
+    else {
+      let f = 0;
+      const u = () => {
+        if (!f) {
+          f = 1;
+          go();
+        }
+      };
+      init().then(() => {
+        pret = 2;
+        u();
+      }, u);
+      setTimeout(u, 4e3);
+    }
+    return X;
+  }
+  const preparer = () => {
+    init().then(() => {
+      pret = 2;
+    }, () => {
+      pret = 2;
+    });
+  };
+  function suite(X, i0) {
+    if (bonne(X.L[i0] && X.L[i0].l || "fr")) {
+      telDit(X, i0);
+      return;
+    }
+    if (!X.h.jeu) {
+      if (!/^repli/.test(typeof Car !== "undefined" && Car.S && Car.S.opt && Car.S.opt.vq || "")) note("texte");
+      X.mode = "texte";
+      if (cour === X) cour = null;
+      setTimeout(() => X.h.fin && X.h.fin(0), 0);
+      return;
+    }
+    const b = [...new Set(X.L.map((q) => (QV[q.q] || QV.H1).b))];
+    if (b.every((k) => BU[k])) return fabrique(X, i0);
+    let f = 0;
+    const u = () => {
+      if (!f && cour === X) {
+        f = 1;
+        fabrique(X, i0);
+      }
+    };
+    Promise.all(b.map(charger)).then(u, u);
+    setTimeout(u, 4e3);
+  }
+  const SY = typeof window !== "undefined" && window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function" ? window.speechSynthesis : null;
+  let telNon = 0;
+  if (SY) try {
+    SY.getVoices();
+  } catch (e) {
+  }
+  function voixTel(l) {
+    if (!SY || telNon) return [];
+    try {
+      const L = SY.getVoices().filter((v) => String(v.lang || "").toLowerCase().replace("_", "-").split("-")[0] === l), p = (v) => (/natural|neural|premium|enhanced|siri/i.test(v.name + v.voiceURI) ? 4 : 0) + (/google|online|network/i.test(v.name + v.voiceURI) ? 2 : 0) - (/espeak|compact|eloquence|robot/i.test(v.name + v.voiceURI) ? 9 : 0);
+      const o = L.map((v) => [p(v), v]).filter((q) => q[0] > -5).sort((a, b) => b[0] - a[0]);
+      const m = o.length ? o[0][0] : 0;
+      return o.filter((q) => q[0] >= m - 2).map((q) => q[1]);
+    } catch (e) {
+      return [];
+    }
+  }
+  const FEM = /femme|female|woman|amelie|amélie|audrey|aurelie|aurélie|marie|julie|celine|céline|denise|eloise|éloïse|vivienne|hortense|samantha|zira|jenny|aria|monica|paulina|helena|elvira|francisca|luciana|alice|elsa|anna|katja|ellen|claire|virginie/i, HOM = /homme|(^|[^e])male|(^|[^o])man\b|thomas|nicolas|daniel|henri|remy|rémy|paul|claude|jacques|guy|david|alex|jorge|diego|pablo|antonio|luca|diego|stefan|conrad|xander|maarten|fred/i;
+  function telDit(X, i0) {
+    X.mode = "tel";
+    note("tel");
+    const lire = (i) => {
+      if (cour !== X) return;
+      const q = X.L[i];
+      if (!q) {
+        cour = null;
+        X.h.fin && X.h.fin(1);
+        return;
+      }
+      X.i = i;
+      const l = q.l || "fr", V = voixTel(l), d = QV[q.q] || QV.H1, fe = d.b === "slt", S = V.filter((v2) => (fe ? FEM : HOM).test(v2.name)), A = S.length ? S : V.filter((v2) => !(fe ? HOM : FEM).test(v2.name)), B = A.length ? A : V, n = [...String(q.q || "x")].reduce((a, c) => a * 7 + c.charCodeAt(0), 3), v = B[n % Math.max(1, B.length)], u = new SpeechSynthesisUtterance(String(q.t).replace(/n°/gi, "numéro "));
+      if (!v) {
+        telNon = 1;
+        return suite(X, i);
+      }
+      u.voice = v;
+      u.lang = v.lang;
+      u.pitch = cl((S.length ? d.pi || 1 : (d.pi || 1) * (fe ? 1.1 : 0.94)) * (1 + (q.x || 0) * 0.08), 0.9, 1.14);
+      u.rate = cl((q.r || 1) * (d.vit || 1) * 1.06, 0.8, 1.4);
+      u.volume = cl(0.85 + (q.x || 0) * 0.2, 0, 1);
+      const mots = String(q.t).split(/\s+/), tot = String(q.t).length * 66 / u.rate;
+      let bo = 0, t0 = 0, vu = 0;
+      u.onstart = () => {
+        if (cour !== X) return;
+        vu = 1;
+        t0 = performance.now();
+        X.h.ligne && X.h.ligne(i, tot);
+        X.tm = setInterval(() => {
+          if (cour !== X) return clearInterval(X.tm);
+          if (!bo) X.h.mot && X.h.mot(i, Math.min(mots.length - 1, Math.floor((performance.now() - t0) / tot * mots.length)));
+        }, 70);
+      };
+      u.onboundary = (e) => {
+        if (cour !== X || e.name && e.name !== "word") return;
+        bo = 1;
+        const w = String(q.t).slice(0, e.charIndex + 1).split(/\s+/).length - 1;
+        X.h.mot && X.h.mot(i, Math.min(mots.length - 1, w));
+      };
+      u.onend = () => {
+        clearInterval(X.tm);
+        if (cour === X) lire(i + 1);
+      };
+      u.onerror = (e) => {
+        clearInterval(X.tm);
+        if (cour !== X || /interrupted|canceled/.test(e.error || "")) return;
+        telNon = 1;
+        suite(X, i);
+      };
+      X.u = u;
+      try {
+        SY.speak(u);
+      } catch (e) {
+        telNon = 1;
+        return suite(X, i);
+      }
+      setTimeout(() => {
+        if (cour === X && X.u === u && !vu && !susp) {
+          telNon = 1;
+          try {
+            SY.cancel();
+          } catch (e) {
+          }
+          suite(X, i);
+        }
+      }, 2600);
+    };
+    try {
+      SY.cancel();
+    } catch (e) {
+    }
+    lire(i0);
+  }
+  function claudeDit(X) {
+    X.mode = "claude";
+    note("claude");
+    const vu = [];
+    let off = [];
+    const fin = (ok) => {
+      off.forEach((f) => {
+        try {
+          f();
+        } catch (e) {
+        }
+      });
+      if (cour === X) {
+        cour = null;
+        X.h.fin && X.h.fin(ok);
+      }
+    };
+    try {
+      off.push(T.onLine((e) => {
+        const i = +e.id;
+        if (cour !== X || isNaN(i)) return;
+        X.i = i;
+        X.h.ligne && X.h.ligne(i);
+      }));
+      off.push(T.onPosition((e) => {
+        if (cour !== X) return;
+        const i = +e.id, L = X.L[i];
+        if (!L) return;
+        const mots = String(L.t).split(/\s+/), tot = String(L.t).length * 62 / (L.r || 1);
+        X.h.mot && X.h.mot(i, Math.min(mots.length - 1, Math.floor(e.ms / tot * mots.length)));
+      }));
+    } catch (e) {
+    }
+    T.speak(X.L.map((q, i) => ({ text: String(q.t).slice(0, 1900), voice: (QUI[q.q] || QUI.H1).c, language: { pt: "pt-BR" }[q.l] || q.l || "fr", rate: cl((q.r || 1) * ((QUI[q.q] || {}).vit || 1), 0.8, 1.4), id: String(i) }))).then(() => fin(1), (e) => {
+      const c = e && e.code;
+      if (cour !== X) return fin(0);
+      off.forEach((f) => {
+        try {
+          f();
+        } catch (e2) {
+        }
+      });
+      if (c === "not_granted") {
+        refus = 1;
+        cour = null;
+        X.h.fin && X.h.fin(0);
+        return;
+      }
+      if (c === "stopped") {
+        cour = null;
+        X.h.fin && X.h.fin(0);
+        return;
+      }
+      note("repli", c || "?");
+      if (c === "no_gesture") {
+        cour = null;
+        X.h.fin && X.h.fin(0);
+        X.h.geste && X.h.geste();
+        return;
+      }
+      if (!/rate_limited|busy/.test(c || "") && ++rates > 2) refus = 1;
+      suite(X, X.i);
+    });
+  }
+  function fabrique(X, i0 = 0) {
+    X.mode = "jeu";
+    if (!/^repli/.test(typeof Car !== "undefined" && Car.S && Car.S.opt && Car.S.opt.vq || "")) note("jeu", SY ? "tel sans voix" : "");
+    const a = ac();
+    if (!a) {
+      cour = null;
+      X.h.fin && setTimeout(() => X.h.fin(0), 0);
+      return;
+    }
+    const dire = (i) => {
+      if (cour !== X) return;
+      const q = X.L[i];
+      if (!q) {
+        cour = null;
+        X.h.fin && X.h.fin(1);
+        return;
+      }
+      X.i = i;
+      const v = QUI[q.q] || QUI.H1;
+      let S;
+      const co = [];
+      String(q.t).split(/\s+/).filter(Boolean).forEach((m, i2) => {
+        const n = lisible(m, q.l || "fr").split(/\s+/).filter(Boolean).length;
+        for (let z = 0; z < n; z++) co.push(i2);
+      });
+      try {
+        S = recoller(q.t, q.l || "fr", q.q, q.r || 1, q.x || 0);
+        if (!S) throw 0;
+      } catch (e) {
+        cour = null;
+        X.h.fin && X.h.fin(0);
+        return;
+      }
+      const b = a.createBuffer(1, S.d.length, S.sr);
+      b.getChannelData(0).set(S.d);
+      const s = a.createBufferSource(), g = a.createGain(), f = a.createBiquadFilter(), f2 = a.createBiquadFilter();
+      s.buffer = b;
+      f.type = "highpass";
+      f.frequency.value = 105;
+      f2.type = "highshelf";
+      f2.frequency.value = 2400;
+      f2.gain.value = 5;
+      g.gain.value = 0.95;
+      s.connect(f).connect(f2).connect(g).connect(a.destination);
+      const pc = piece(a);
+      if (pc) {
+        const r = a.createGain();
+        r.gain.value = 0.16;
+        f2.connect(r).connect(pc);
+      }
+      const t0 = a.currentTime + 0.03;
+      s.start(t0);
+      X.s = s;
+      setTimeout(() => {
+        if (cour === X && X.s === s && a.state !== "running" && !susp) {
+          cour = null;
+          clearInterval(X.tm);
+          X.h.fin && X.h.fin(0);
+        }
+      }, 700);
+      X.h.ligne && X.h.ligne(i, S.ms);
+      clearInterval(X.tm);
+      let w = -1;
+      X.tm = setInterval(() => {
+        var _a;
+        if (cour !== X) return clearInterval(X.tm);
+        const ms = (a.currentTime - t0) * 1e3;
+        let k = 0;
+        while (k < S.temps.length - 1 && (S.temps[k + 1] === void 0 || S.temps[k + 1] <= ms)) k++;
+        if (k !== w) {
+          w = k;
+          X.h.mot && X.h.mot(i, (_a = co[k]) != null ? _a : k);
+        }
+      }, 45);
+      s.onended = () => {
+        var _a;
+        clearInterval(X.tm);
+        if (cour === X) setTimeout(() => dire(i + 1), (_a = q.p) != null ? _a : 90);
+      };
+    };
+    dire(i0);
+  }
+  function taire() {
+    const X = cour;
+    cour = null;
+    if (!X) return;
+    clearInterval(X.tm);
+    if (X.mode === "claude") {
+      try {
+        T.stop().catch(() => {
+        });
+      } catch (e) {
+      }
+    } else if (X.mode === "tel") {
+      try {
+        SY.cancel();
+      } catch (e) {
+      }
+    } else if (X.s) {
+      try {
+        X.s.onended = null;
+        X.s.stop();
+      } catch (e) {
+      }
+    }
+  }
+  let susp = 0;
+  function pauser(p) {
+    susp = p ? 1 : 0;
+    try {
+      if (cour && cour.mode === "claude") (p ? T.pause() : T.resume()).catch(() => {
+      });
+      else if (cour && cour.mode === "tel") {
+        p ? SY.pause() : SY.resume();
+        if (AC) p ? AC.suspend() : AC.resume();
+      } else if (AC) p ? AC.suspend() : AC.resume();
+    } catch (e) {
+    }
+  }
+  let sur = null;
+  async function bouton(el) {
+    if (!T || !T.soundButton) return false;
+    try {
+      const r = await T.soundButton(el, { tone: "dark" });
+      plat = r ? 1 : 0;
+      return r;
+    } catch (e) {
+      return false;
+    }
+  }
+  const MU = { kar: [92, [0, 5, 7, 5], "triangle", 1], zo: [140, [0, 3, 5, 7], "sawtooth", 2], lil: [120, [0, 7, 9, 5], "square", 2], bti: [84, [0, 5, 3, 7], "triangle", 1], mam: [98, [0, 4, 5, 7], "triangle", 1], sta: [110, [0, 0, 3, 5], "square", 1], gra: [76, [0, 5, 7, 4], "sine", 0], col: [104, [0, 9, 5, 7], "square", 1], voy: [112, [0, 7, 5, 9], "triangle", 2], moi: [118, [0, 5, 9, 7], "sawtooth", 2] };
+  let mu = null;
+  function musique(k, g = 0.05) {
+    couper();
+    const a = ac();
+    if (!a) return;
+    const f = FO[k] || "lofi", m = a.createGain(), X = { m, i: 0 };
+    m.gain.value = g * 3.2;
+    m.connect(a.destination);
+    mu = X;
+    X.k = 3.2;
+    son("b_" + f).then((b) => {
+      if (mu !== X) return;
+      const s = a.createBufferSource();
+      s.buffer = b;
+      s.loop = true;
+      s.loopStart = 0.06;
+      s.loopEnd = 0.06 + FD[f];
+      s.connect(m);
+      s.start(a.currentTime + 0.03, 0.06);
+      X.s = s;
+    }, () => {
+      if (mu === X) musique0(k, g);
+    });
+  }
+  function musique0(k, g = 0.05) {
+    couper();
+    const a = ac();
+    if (!a) return;
+    const [bpm, AC4, ty, bat] = MU[k] || MU.lil, b = 60 / bpm, m = a.createGain();
+    m.gain.value = g;
+    m.connect(a.destination);
+    const X = { m, n: 0, t: a.currentTime + 0.06 };
+    mu = X;
+    const no = (f, t, d, v, y) => {
+      const o = a.createOscillator(), e = a.createGain();
+      o.type = y;
+      o.frequency.value = f;
+      e.gain.setValueAtTime(1e-4, t);
+      e.gain.linearRampToValueAtTime(v, t + 0.012);
+      e.gain.exponentialRampToValueAtTime(1e-4, t + d);
+      o.connect(e).connect(m);
+      o.start(t);
+      o.stop(t + d + 0.02);
+    }, br = (t, d, f, v) => {
+      const n = a.sampleRate * d | 0, u = a.createBuffer(1, n, a.sampleRate), c = u.getChannelData(0);
+      for (let i = 0; i < n; i++) c[i] = (Math.random() * 2 - 1) * (1 - i / n);
+      const s = a.createBufferSource(), q = a.createBiquadFilter(), e = a.createGain();
+      s.buffer = u;
+      q.type = "highpass";
+      q.frequency.value = f;
+      e.gain.value = v;
+      s.connect(q).connect(e).connect(m);
+      s.start(t);
+    };
+    X.i = setInterval(() => {
+      while (X.t < a.currentTime + 0.35) {
+        const n = X.n++, ac4 = AC4[Math.floor(n / 8) % 4], r = 196 * Math.pow(2, ac4 / 12) / 1, t = X.t;
+        if (n % 8 === 0) for (const s of [0, 4, 7]) no(r * Math.pow(2, s / 12), t, b * 3.6, 0.22, ty === "sawtooth" ? "triangle" : ty);
+        if (n % 2 === 0) no(r / 2, t, b * 0.42, 0.6, "triangle");
+        if (n % 4 === (n % 16 > 11 ? 3 : 1) || n % 8 === 6) no(r * 2 * Math.pow(2, [0, 4, 7, 12][(n * 3 + ac4) % 4] / 12), t, b * 0.34, 0.24, ty);
+        if (bat) {
+          if (n % 4 === 0) no(62, t, 0.12, 1.1, "sine");
+          if (n % 4 === 2) br(t, 0.12, 1400, 0.5);
+          if (bat > 1 || n % 2) br(t, 0.035, 6500, 0.26);
+        }
+        X.t += b / 2;
+      }
+    }, 90);
+  }
+  const FK = [["Montagem do Lateral", 130], ["Tamborzão do Bairro", 130], ["150 na Veia", 150], ["Flauta do Gol", 132], ["Sirene na Área", 135], ["Chuva no Vidro", 112], ["Violino Proibido", 130], ["Passinho da Trave", 164], ["Piano da Quebrada", 130], ["Baile do Escanteio", 138], ["Violão de Rua", 128], ["Cuíca Maluca", 140]], FD = { "lofi": 11.42857, "afro": 8.88889, "trap": 6.85714, "house": 7.86885, "fanfare": 9.6 }, FO = { kar: "afro", zo: "trap", lil: "trap", bti: "lofi", mam: "lofi", sta: "fanfare", gra: "lofi", col: "afro", voy: "house", moi: "house" }, SONS = {};
+  function son(p) {
+    return SONS[p] = SONS[p] || (async () => {
+      const d = await (await fetch(src("sons/" + p + ".mp3"))).arrayBuffer();
+      return await ac().decodeAudioData(d);
+    })().catch((e) => {
+      SONS[p] = null;
+      throw e;
+    });
+  }
+  const funkInfo = (g) => {
+    const i = ((g | 0) % FK.length + FK.length) % FK.length;
+    const b = FK[i][1];
+    return { i, nom: FK[i][0], bpm: b, drop: 480 / b, dur: Math.round(17.7 * b / 240) * 240 / b };
+  };
+  function funk(g = 0, v = 0.62) {
+    couper();
+    const a = ac();
+    if (!a) return null;
+    const q = funkInfo(g), m = a.createGain(), X = { m, i: 0, g: q.i, t0: 0, pret: 0 };
+    m.gain.value = v;
+    m.connect(a.destination);
+    mu = X;
+    son("f" + (q.i + 1)).then((b) => {
+      if (mu !== X) return;
+      const s = a.createBufferSource();
+      s.buffer = b;
+      s.connect(m);
+      X.s = s;
+      X.t0 = a.currentTime + 0.04;
+      X.d = b.duration;
+      s.start(X.t0);
+      X.pret = 1;
+    }, () => {
+      X.pret = -1;
+    });
+    return { get t() {
+      return X.pret === 1 && a.state === "running" ? a.currentTime - X.t0 : null;
+    }, get etat() {
+      return mu !== X ? -1 : X.pret;
+    } };
+  }
+  const prevoir = (g) => {
+    if (ac()) son("f" + (funkInfo(g).i + 1)).catch(() => {
+    });
+  };
+  function couper() {
+    if (!mu) return;
+    clearInterval(mu.i);
+    try {
+      mu.m.gain.setTargetAtTime(0, AC.currentTime, 0.08);
+      const m = mu.m, x = mu.s;
+      setTimeout(() => {
+        try {
+          m.disconnect();
+          x && x.stop();
+        } catch (e) {
+        }
+      }, 500);
+    } catch (e) {
+    }
+    mu = null;
+  }
+  const volume = (g) => {
+    if (mu) try {
+      mu.m.gain.setTargetAtTime(g * (mu.k || 1), AC.currentTime, 0.1);
+    } catch (e) {
+    }
+  };
+  if (typeof window !== "undefined" && window.addEventListener) {
+    addEventListener("DOMContentLoaded", () => setTimeout(init, 900));
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        taire();
+        couper();
+      }
+    });
+  }
+  return { preparer, ouvert, tourner, etat: opt, FK, funkInfo, prevoir, charger, recoller, voixTel, get mode() {
+    return cour ? cour.mode : "";
+  }, funk, init, parler, taire, pauser, set surSon(f) {
+    sur = f;
+  }, musique, couper, volume, bouton, actif, fabriquer, sons, lisible, nombre, QUI, get claude() {
+    return !!T && !refus;
+  }, get plat() {
+    return plat;
+  }, get platOn() {
+    return platOn;
+  }, get cour() {
+    return cour;
+  }, set T(x) {
+    T = x;
+    pret = 1;
+  } };
+})();
+if (typeof module !== "undefined") module.exports = Voix;

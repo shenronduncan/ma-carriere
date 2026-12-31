@@ -1,0 +1,259 @@
+"use strict";
+const Jeunes = (() => {
+  const cl = (v, a, b) => v < a ? a : v > b ? b : v, R = () => Math.random(), pk = (a) => a[Math.floor(R() * a.length)], C = Car, M = Monde, K = Marche, S = () => C.S;
+  const H = C.CATS.length - 1, nom = (i) => i > H ? "groupe professionnel" : i > 5 ? i === 6 ? "équipe C" : "équipe B" : C.CATS[i], avec = (i) => i > 5 ? Appels.NOM[C.CATS[i]][2] : "en " + C.CATS[i];
+  function suivant() {
+    var _a;
+    const s = S();
+    if (s.pro) return null;
+    const c = C.club(), D = C.dispo(c), k = C.cat() + 1, i = k > 3 ? (_a = D.find((x) => x >= k)) != null ? _a : H + 1 : k;
+    return i <= H ? { i, n: C.CATS[i], niv: Math.round(C.nivJ(C.ACAT[i], c.r) - 1) } : pros();
+  }
+  function pros() {
+    const s = S();
+    if (s.pro || C.cat() < 3) return null;
+    const c = C.club(), a = C.age();
+    return { i: H + 1, n: "groupe professionnel", niv: Math.round(a >= 16 ? K.seuilPro(c) : M.niv(c.r) - 12), tot: a < 14 };
+  }
+  const reste = () => S().sea.cal.length - S().sea.i;
+  function changer(faire) {
+    const s = S(), k = s.sea, d = s.d, t = C.cumul(k.st), e0 = C.etage(), j0 = s.jc;
+    if (typeof Appels !== "undefined") Appels.fermer();
+    if (t.m) s.his.push({ y: s.y, k: s.k, e: k.e, L: k.L.id, d: k.L.d, pr: 0, rg: 0, mi: 1, m: t.m, mn: t.mn, b: t.b, p: t.p, n: Math.round(t.n / t.m * 100) / 100, hm: t.hm, cj: t.cj, cr: t.cr, st: {}, nat: C.cumul(k.st, ["N", "T"]), ac: Palma.abrege(k.st), nu: s.me.num, g: C.general(), g0: k.deb.g, val: C.valeur() });
+    faire();
+    C.saison();
+    const n = s.sea;
+    n.i = n.cal.findIndex((f) => f.d >= d);
+    if (n.i < 0) n.i = n.cal.length;
+    n.hiv = k.hiv;
+    n.apj = k.apj;
+    if (C.etage() === "pro") {
+      for (let i = n.cal.length - 1; i >= n.i; i--) {
+        const f = n.cal[i];
+        if (i > 0 && n.i > 6 && (f.c === "C" || C.CONT[f.c])) n.cal.splice(i, 1);
+      }
+      if (n.i > 6) {
+        n.vie.C = 0;
+        n.vie.E = 0;
+      }
+    } else C.vestiaire(e0, j0);
+    for (const c of ["JC", "YE", "CL", "CI"]) if (n.cal.some((f, i) => i < n.i && f.c === c)) {
+      for (let i = n.cal.length - 1; i >= n.i; i--) if (n.cal[i].c === c) n.cal.splice(i, 1);
+      n.vie[c] = 0;
+    }
+    C.date();
+  }
+  function monter(i) {
+    const s = S();
+    s.fl.srk = 0;
+    s.fl.dsr = void 0;
+    s.mo = cl(s.mo + 8, 0, 100);
+    s.fa = cl(s.fa + 5, 0, 100);
+    s.co = cl(s.co, 45, 72);
+    if (i <= H) {
+      if (reste() < 3) {
+        s.cat = i;
+        return `Tu joueras ${avec(i)} dès la saison prochaine.`;
+      }
+      changer(() => {
+        s.cat = i;
+      });
+      return i > 5 ? `Tu montes : tu joues maintenant ${avec(i)}, juste derrière les pros.` : `Tu es surclassé : tu joues maintenant en ${nom(i)}, avec des plus grands.`;
+    }
+    if (C.age() >= 16) {
+      s.fl.prop = K.contrat();
+      return "Les pros t’ouvrent la porte : un premier contrat professionnel t’attend.";
+    }
+    const g = C.general(), c = C.club(), sal = Math.max(5, Math.round(K.salaire(g, c, "esp") * 0.6 / 5) * 5), f = () => {
+      s.pro = 1;
+      s.ct = { sal, fin: s.y + 1 + (16 - C.age()) + 1, cl: 0, role: "esp", asp: 1 };
+      s.role = "esp";
+    };
+    if (reste() < 3) f();
+    else changer(f);
+    return `À ${C.age()} ans, tu rejoins le groupe professionnel avec un contrat aspirant.`;
+  }
+  function verifier(rentree) {
+    const s = S();
+    if (s.pro) return null;
+    memoire();
+    if (s.bas) return null;
+    if (s.fl.haut && C.cat() >= s.fl.haut.i) s.fl.haut = null;
+    s.fl.srk = (s.fl.srk || 0) + 1;
+    if (s.opt.sca === 0) return null;
+    if (!rentree && (s.fl.srk < 5 || reste() < 3)) return null;
+    const g = C.general(), n = K.notes(5);
+    for (const x of [pros(), suivant()]) if (x && !x.tot && (rentree ? g >= x.niv + 1 : g >= x.niv && n >= 6.8 && R() < 0.4)) return { i: x.i, t: monter(x.i) };
+    return null;
+  }
+  const brute = (x) => cl(0.34 + (C.general() - x.niv) * 0.085 + (K.notes(5) - 6.7) * 0.3 + (S().co - 50) * 8e-3, 0.03, 0.95);
+  function memoire() {
+    const s = S(), x = pros();
+    if (!x || x.tot) return 0;
+    const b = brute(x);
+    let m = s.chp;
+    if (!m || m.k !== s.k) m = s.chp = { k: s.k, v: b, n: s.res.length };
+    if (m.n > s.res.length) m.n = s.res.length;
+    for (; m.n < s.res.length; m.n++) {
+      const r = s.res[m.n];
+      if (r && r.mn >= 20 && !r.nat && r.k === s.k && r.n < 6.3) m.v = cl(m.v - 0.05 - (6.3 - r.n) * 0.12, 0.03, 0.95);
+    }
+    m.v = Math.max(m.v, b);
+    return m.v;
+  }
+  const chance = (x = suivant()) => !x || x.tot ? 0 : x.i > H ? memoire() : brute(x);
+  function haut() {
+    const s = S(), h = s.fl.haut;
+    if (!h || s.pro || s.bas || h.k !== s.k || h.i <= C.cat() || h.i > H) return null;
+    return { i: h.i, n: nom(h.i), non: Descente.baisse(h.g, h.r) };
+  }
+  function demander(q) {
+    const s = S();
+    if (q === "h") {
+      const h = haut();
+      if (!h) return { ok: 0, t: "Tu es déjà avec cette équipe." };
+      if (h.non) return { ok: 0, t: "Refusé : " + h.non };
+      s.fl.haut = null;
+      return { ok: 1, t: `Tu avais choisi de descendre, tu choisis de remonter. ${monter(h.i)}` };
+    }
+    if (s.bas) return { ok: 0, t: "Tu es descendu d’une catégorie : regagne d’abord ta place avec de bons matchs." };
+    const x = q === "p" ? pros() : suivant();
+    if (!x) return { ok: 0, t: "Tu es déjà avec les pros." };
+    if (x.tot) return { ok: 0, t: "Avant 14 ans, aucun club ne met un joueur dans le groupe professionnel. Continue de dominer les U19." };
+    if (s.sea.i < 2) return { ok: 0, t: "La saison commence à peine. Montre-toi sur deux matchs, puis redemande." };
+    if (s.fl.dsr !== void 0 && s.sea.i - s.fl.dsr < 3 && s.sea.i >= s.fl.dsr) return { ok: 0, t: "Tu lui as déjà posé la question. Joue encore quelques matchs." };
+    s.fl.dsr = s.sea.i;
+    const g = C.general();
+    if (R() < chance(x)) return { ok: 1, t: monter(x.i) };
+    s.co = cl(s.co - 1, 0, 100);
+    return { ok: 0, t: g < x.niv - 3 ? `Refusé : physiquement, c’est encore trop juste. Il faut environ ${x.niv}, tu es à ${g}.` : K.notes(5) < 6.7 ? "Refusé pour l’instant : il attend de meilleurs matchs dans ta catégorie." : "Refusé pour l’instant : il préfère te garder comme leader ici encore un peu." };
+  }
+  function redescendre() {
+    const s = S(), h0 = s.fl.haut, c0 = C.cat();
+    s.fl.haut = { i: h0 && h0.k === s.k ? Math.max(h0.i, c0) : c0, g: h0 && h0.k === s.k ? h0.g : C.general(), k: s.k, r: s.res.length };
+    if (reste() < 3) s.cat = 0;
+    else changer(() => {
+      s.cat = 0;
+    });
+    s.fl.srk = 0;
+    s.mo = cl(s.mo - 2, 0, 100);
+    return `Tu reviens avec ceux de ton âge, ${avec(C.cat())}.`;
+  }
+  const VOI = { cm: ["ng", "td", "cf", "gq", "ga", "cg"], ng: ["bj", "ne", "td", "cm"], ci: ["gh", "ml", "bf", "gn", "lr"], sn: ["gm", "gn", "ml", "mr", "gw"], ma: ["dz", "es"], dz: ["tn", "ma"], tn: ["dz", "ly"], eg: ["ly", "sd"], za: ["bw", "na", "mz", "zw"], fr: ["be", "ch", "de", "es", "it", "lu"], es: ["fr", "pt", "ma"], pt: ["es"], de: ["nl", "be", "fr", "ch", "at", "cz", "pl", "dk", "lu"], nl: ["be", "de"], be: ["nl", "fr", "de", "lu"], it: ["fr", "ch", "at", "si"], ch: ["fr", "de", "it", "at"], at: ["de", "ch", "it", "cz", "sk", "hu", "si"], cz: ["de", "at", "sk", "pl"], sk: ["cz", "at", "pl", "hu", "ua"], ua: ["pl", "sk", "hu", "ro"], no: ["se", "fi"], en: ["sc", "wa"], sc: ["en"], gr: ["tr", "bg", "al", "mk"], tr: ["gr", "bg"], us: ["ca", "mx"], br: ["uy", "ar", "py"], sa: ["ae", "qa", "jo"], az: ["ge", "ru", "tr"] };
+  const voisin = (c) => {
+    const a = K.pays(C.club()), b = K.pays(c);
+    return (VOI[a] || []).includes(b) || (VOI[b] || []).includes(a);
+  };
+  const MOTIF = { par: ["Tes parents partent y travailler", "La famille déménage avec toi"], etu: ["Tu pars y étudier un an", "Une école te garde une place"], fro: ["Tu habites près de la frontière", "Moins de 50 km entre la maison et le club"] };
+  const motifs = (c) => Object.keys(MOTIF).filter((k) => k !== "fro" || voisin(c));
+  const espoir = (k, c) => {
+    const s = S();
+    return cl({ par: 0.34 + (s.fa - 50) * 7e-3, etu: 0.4 + (C.age() >= 15 ? 0.08 : 0), fro: 0.78 }[k] + (K.notes(8) - 6.8) * 0.12, 0.08, 0.92);
+  };
+  function dossier(o, k) {
+    const c = M.W.c[o.k];
+    if (R() < espoir(k, c)) {
+      o.exc = 0;
+      o.mot = k;
+      return { ok: 1, t: `Exception accordée. ${{ par: "Tes parents ont trouvé un travail sur place : toute la famille te suit.", etu: "L’école et le club se partagent tes journées.", fro: "Tu pourras rentrer dormir à la maison." }[k]} ${o.st === "club" ? "Il reste à convaincre ton club." : "Il ne reste plus qu’à signer."}` };
+    }
+    o.st = "mort";
+    return { ok: 0, t: { par: "Refusé : la FIFA pense que la famille ne déménage que pour le football.", etu: "Refusé : le dossier scolaire n’a pas convaincu.", fro: "Refusé : la distance dépasse les 50 km autorisés." }[k] + " Tu pourras retenter au prochain mercato." };
+  }
+  function retro() {
+    const s = S(), t = s.y * 100 + s.sea.i, L = s.res.filter((r) => r.mn && r.k === s.k).slice(-5), n = L.length ? L.reduce((a, r) => a + r.n, 0) / L.length : 6.5;
+    if (s.fl.eq2) {
+      s.fl.eq2++;
+      const d = s.res.slice(-1)[0];
+      if (d && d.mn && d.n >= 7) s.fl.eq2 += 2;
+      if (s.fl.eq2 > 7) {
+        s.fl.eq2 = 0;
+        s.fl.rtg = t;
+        s.fl.rem = { e: C.etage() };
+        return { up: 1, t: s.pro ? `Tu reviens ${C.seconde()[1]} : le coach te rappelle avec le groupe.` : "Tu retrouves l’équipe première des " + C.etage() + "." };
+      }
+      return null;
+    }
+    if ((s.fl.rtg || 0) > t - 9 && (s.fl.rtg || 0) <= t || s.bl) return null;
+    let p = 0, w = "";
+    if (s.fl.rn >= 4) {
+      p = 0.2 + s.fl.rn * 0.03;
+      w = "ble";
+    }
+    s.fl.rn = 0;
+    if (!w && L.length >= 5 && n < 6.15) {
+      p = 0.22;
+      w = "note";
+    }
+    if (!w && s.co < 24) {
+      p = 0.16;
+      w = "co";
+    }
+    if (!p || R() > p) return null;
+    if (s.eqi || s.bas) return null;
+    if (s.pro) {
+      s.fl.rtg = t;
+      s.mo = cl(s.mo - 6, 0, 100);
+      if (w === "ble") {
+        const O = ["esp", "rot", "tit", "star"], i = O.indexOf(s.role);
+        if (i > 0) s.role = O[i - 1];
+      }
+      Appels.proposer(w);
+      return { t: { ble: "Ta place a été prise pendant ta blessure.", note: "Tes derniers matchs ont déçu.", co: "Le coach ne te fait plus confiance." }[w] + " Il veut te parler.", int: 1 };
+    }
+    s.fl.rtg = t;
+    s.mo = cl(s.mo - 9, 0, 100);
+    {
+      const x = Base.descendreJ(w);
+      if (x) return { t: { ble: "Ta place a été prise pendant ta blessure. ", note: "Tes derniers matchs ont déçu. ", co: "Le coach ne te fait plus confiance. " }[w] + x };
+    }
+    s.fl.eq2 = 1;
+    const ou = C.seconde()[2];
+    if (s.pro && w === "ble") {
+      const O = ["esp", "rot", "tit", "star"], i = O.indexOf(s.role);
+      if (i > 0) s.role = O[i - 1];
+    }
+    return { t: { ble: "Ta place a été prise pendant ta blessure. Tu reprends ", note: "Tes derniers matchs ont déçu. Tu descends ", co: "Le coach ne te fait plus confiance. Tu descends " }[w] + ou + " : il faudra regagner ta place." };
+  }
+  function reperer() {
+    const s = S(), a = C.age();
+    if (s.pro || s.pret || s.fl.det || (s.fl.dty || 0) === s.y || a > 21) return null;
+    const L = s.res.filter((r) => r.mn).slice(-6), n = L.length ? L.reduce((x, r) => x + r.n, 0) / L.length : 6.4, p = 0.012 + Math.max(0, s.pot - 80) * 45e-4 + Math.max(0, n - 6.9) * 0.03;
+    if (R() > p) return null;
+    const moi = C.club(), g = M.W.c.filter((c2) => c2.d === 0 && c2.i !== s.k && c2.r >= moi.r + (moi.r > 86 ? -8 : 4)), ici = g.filter((c2) => K.permis(c2)), autre = g.filter((c2) => !K.permis(c2) && c2.r > 70);
+    let c, loin = 0;
+    if (ici.length && (R() < 0.72 || !autre.length)) c = pk(ici);
+    else if (autre.length) {
+      c = pk(autre);
+      loin = 1;
+    } else return null;
+    s.fl.dty = s.y;
+    if (loin) {
+      let v = s.mk.iv.find((v2) => v2.k === c.i);
+      if (!v) s.mk.iv.push(v = { k: c.i, s: 0 });
+      v.s = 74;
+      return { t: `Un recruteur de ${c.n} (${M.lieu(c)}) est venu te voir. À ton âge, tu ne peux pas encore partir, mais ils te suivent.`, k: c.i };
+    }
+    s.fl.det = { k: c.i };
+    return { t: `${c.n} (${M.lieu(c)}) a vu ton potentiel et t’invite à un essai.`, k: c.i };
+  }
+  const chanceEssai = () => {
+    const s = S();
+    return cl(0.3 + (s.pot - 82) * 0.034 + (s.fo - 60) * 4e-3 + (s.mo - 60) * 2e-3 - (M.W.c[s.fl.det.k].r - C.club().r) * 4e-3, 0.12, 0.92);
+  };
+  function essai() {
+    const s = S(), k = s.fl.det.k, c = M.W.c[k], p = chanceEssai();
+    s.fo = cl(s.fo - 14, 0, 100);
+    if (R() < p) {
+      const o = K.offre(k, "centre");
+      s.fl.det = { k, o, ok: 1 };
+      s.mo = cl(s.mo + 8, 0, 100);
+      return { ok: 1, t: `Trois jours d’essai. À la fin, leur recruteur a dit : « Il n’est pas encore prêt, mais je vois où il va. » ${c.n} te veut.` };
+    }
+    s.fl.det = null;
+    s.mo = cl(s.mo - 3, 0, 100);
+    return { ok: 0, t: `${c.n} ne te prend pas cette fois. Le recruteur garde ton nom : il reviendra peut-être.` };
+  }
+  return { haut, memoire, avec, retro, reperer, essai, chanceEssai, suivant, pros, H, monter, verifier, chance, demander, redescendre, changer, motifs, MOTIF, espoir, dossier, nom };
+})();
+if (typeof module !== "undefined") module.exports = Jeunes;

@@ -1,0 +1,222 @@
+"use strict";
+const Proches = (() => {
+  const cl = (v, a, b) => v < a ? a : v > b ? b : v, R = Math.random, ri = (a, b) => Math.floor(a + R() * (b - a + 1)), pk = (a) => a[Math.floor(R() * a.length)], C = Car, M = Monde, S = () => C.S, W = () => M.W;
+  const boite = () => {
+    const s = S();
+    return s.cop = s.cop || {};
+  }, sem = () => S().y * 100 + S().sea.i, cle = (j) => (j.jn ? "j" : "p") + j.u;
+  function base(j) {
+    const s = S(), h = M.hz(7, Math.abs(j.u) || 1, 5);
+    return Math.round(cl(33 + h * 22 + (s.ve - 50) * 0.16 + (j.c === s.me.nat ? 9 : 0) + (Math.abs((j.a || 20) - C.age()) <= 3 ? 5 : 0) - (j.riv ? 22 : 0), 6, 70));
+  }
+  const lien = (j) => {
+    const x = boite()[cle(j)];
+    return x ? x.r : base(j);
+  }, etat = (v) => v >= 82 ? "Frères de terrain" : v >= 64 ? "Très proches" : v >= 48 ? "Vous vous entendez bien" : v >= 32 ? "Collègues" : v >= 18 ? "Distants" : "Fâchés";
+  const vu = (j) => {
+    const x = boite()[cle(j)];
+    return x && x.v === sem();
+  };
+  const am = (v) => cl((v - 46) / 38, -0.5, 1);
+  function amDe(p) {
+    if (!p || p.moi) return 0;
+    const s = S(), j = p.id ? { u: p.id, c: p.c, a: W().y - ((C.club().j.find((q) => q.u === p.id) || {}).a || 2002) } : (s.jc || []).find((q) => q.n === p.nom);
+    if (!j) return 0;
+    return am(lien(p.id ? j : { ...j, jn: 1, a: C.ageJ() }));
+  }
+  function aide() {
+    const L = Object.values(boite()).map((x) => x.r).sort((a, b) => b - a).slice(0, 4);
+    return L.length ? cl(L.reduce((a, r) => a + am(r), 0) / 4, 0, 1) * 0.1 : 0;
+  }
+  const ACT = {
+    parler: ["Discuter après l’entraînement", "Dix minutes, assis sur un ballon", () => 1, 0, 0, ["Vous parlez de tout, sauf de foot. Il te raconte d’où il vient.", "Il te montre comment il se place avant de recevoir le ballon.", "Vous avez le même musicien préféré. Ça aide.", "Il t’attend maintenant pour marcher jusqu’au parking."], ["Il a la tête ailleurs. Vous vous dites bonsoir.", "Il répond poliment, puis il file à la douche."], [4, 8], 0.14],
+    travail: ["Rester travailler à deux", "Centres, appels, passes sans regarder", () => 1, 0, -6, ["Cinquante passes, puis cinquante autres. À la fin, vous ne regardez même plus.", "Il sait maintenant où tu cours avant que tu partes.", "Le coach vous regarde de loin. Il a pris des notes."], ["Vous n’êtes jamais d’accord sur qui doit centrer."], [5, 9], 0.1],
+    repas: ["L’inviter à manger", "C’est toi qui paies", () => 1, 0.04, 1, ["Il a repris deux fois du dessert. Tu connais maintenant toute sa famille.", "Vous êtes les derniers à partir. Le serveur a rangé les chaises autour de vous.", "Il t’a fait goûter un plat de chez lui. Tu as pleuré, à cause du piment."], ["Il est venu, mais il a passé la soirée au téléphone."], [6, 11], 0.12],
+    jeu: ["Une soirée console", "Match retour garanti", () => 1, 0, -2, ["Il gagne 5-4 et court dans tout l’appartement.", "Vous jouez avec votre propre équipe. Tu te rates tout seul devant le but.", "Il t’a donné un surnom. Tu ne le diras à personne."], ["Il a éteint la console à 3-0 pour toi. Ambiance."], [4, 9], 0.16],
+    blague: ["Lui faire une blague", "Ses chaussures, du dentifrice…", () => 1, 0, 0, ["Tout le vestiaire rit, lui le premier. Il prépare sa vengeance.", "Il a joué tout l’entraînement avec deux chaussures gauches.", "Il a mis dix minutes à comprendre. Vous en riez encore."], ["Il n’a pas ri du tout. Le vestiaire non plus.", "Mauvais jour : il venait de recevoir une mauvaise nouvelle."], [6, 12], 0.36],
+    cadeau: ["Lui offrir quelque chose", "Une paire à ses initiales", () => S().ar > 40, 0.12, 0, ["Il les porte le week-end même. Il te montre du doigt après son échauffement.", "Il ne s’y attendait pas. Il t’a serré dans ses bras sans rien dire."], ["Il t’a remercié. Ce n’était pas sa pointure."], [8, 14], 0.08],
+    defendre: ["Le défendre devant la presse", "Quand on le critique", () => 1, 0, 0, ["Il a lu l’article. Le lendemain, il t’a gardé une place à côté de lui.", "Il ne dit rien, mais il a fait l’échauffement à côté de toi."], ["Il aurait préféré qu’on n’en parle plus."], [7, 12], 0.12],
+    celeb: ["Inventer une célébration à deux", "Pour votre prochain but", (j) => lien(j) >= 58, 0, 0, ["Vous la répétez huit fois devant le miroir du vestiaire. Elle est prête."], ["Vous n’arrivez pas à vous mettre d’accord sur la fin."], [5, 9], 0.1],
+    excuse: ["Aller t’excuser", "Sans détour", (j) => lien(j) < 34, 0, 0, ["Il t’écoute jusqu’au bout, puis il te tend la main.", "Il hausse les épaules, mais il te passe le ballon juste après."], ["Il n’est pas prêt. Il le sera peut-être la semaine prochaine."], [9, 15], 0.24],
+    froid: ["Prendre tes distances", "Il te fatigue", (j) => lien(j) >= 18, 0, 1, ["Tu changes de place dans le bus. Il l’a remarqué.", "Tu ne réponds plus à ses signes. Le message est passé."], [], [-16, -9], 0],
+    critiquer: ["Lui dire ses quatre vérités", "Devant tout le monde", () => 1, 0, 0, ["Un grand silence dans le vestiaire. Il sort sans te regarder.", "Il te répond en face. Les autres vous séparent."], [], [-24, -14], 0]
+  };
+  const prix = (k) => {
+    const s = S(), a = ACT[k];
+    return a[3] ? Math.max(8, Math.round((s.ct ? s.ct.sal : 120) * a[3])) : 0;
+  };
+  const actions = (j) => Object.keys(ACT).filter((k) => ACT[k][2](j));
+  let der = null;
+  function bouger(j, d) {
+    const s = S(), q = boite()[cle(j)], r = cl(Math.round(lien(j) + d * (d > 0 && lien(j) > 74 ? 0.6 : 1)), 0, 100);
+    boite()[cle(j)] = { ...q || { v: 0 }, r, n: j.n, k: s.k, c: j.c, jn: j.jn ? 1 : 0, u: j.u, p: j.p, a: W().y - (j.a || 20) };
+  }
+  function agir(j, k) {
+    const s = S(), a = ACT[k];
+    if (!a || !a[2](j) || vu(j)) return null;
+    const p = prix(k);
+    if (p && s.ar < p) return { non: "Il te faut " + C.euro(p) + "." };
+    if (p) {
+      s.ar -= p;
+      if (typeof Argent !== "undefined") Argent.mvt(a[0] + " : " + j.n.split(" ").slice(-1)[0], -p);
+    }
+    const v0 = lien(j), rate = a[6].length && R() < a[8] + (v0 < 25 ? 0.12 : 0), d = rate ? -ri(1, 5) : ri(a[7][0], a[7][1]), v = cl(Math.round(v0 + d * (d > 0 && v0 > 74 ? 0.6 : 1)), 0, 100), o = [], add = (q, x, n) => {
+      const w = s[q];
+      s[q] = cl(s[q] + x, 0, 100);
+      const e = Math.round(s[q] - w);
+      if (e) o.push([e, n]);
+    };
+    boite()[cle(j)] = { r: v, v: sem(), n: j.n, k: s.k, c: j.c, jn: j.jn ? 1 : 0, u: j.u, p: j.p, a: W().y - (j.a || 20) };
+    if (a[4]) add("fo", a[4], "Énergie");
+    add("ve", rate ? -1 : d > 0 ? 1.6 : -5, "Vestiaire");
+    if (!rate && d > 0) add("mo", 2, "Moral");
+    if (k === "travail" && !rate && R() < 0.45) {
+      const L = ["cou", "vis", "cen", "acc", "app", "lon"].filter((q) => s.at[q] !== void 0 && s.at[q] < 99);
+      if (L.length) {
+        const q = pk(L);
+        s.at[q]++;
+        o.push([1, C.AN[q]]);
+      }
+    }
+    if (k === "celeb" && !rate) {
+      s.duo = { n: j.n, u: j.u, jn: j.jn ? 1 : 0, k: s.k };
+      o.push([1, "Célébration à deux"]);
+    }
+    if (k === "critiquer") add("co", -3, "Coach");
+    if (k === "defendre" && !rate) add("su", 2, "Supporters");
+    der = { k: cle(j), t: pk(rate ? a[6] : a[5]), d: v - v0, o, titre: a[0] };
+    const e0 = etat(v0), e1 = etat(v);
+    if (e0 !== e1 && v > v0 && v >= 64) der.plus = v >= 82 ? "Vous êtes devenus inséparables. Sur le terrain, il te cherche en premier." : "Vous êtes très proches. Sur le terrain, il te cherche plus souvent.";
+    return der;
+  }
+  function liste() {
+    const s = S(), c = C.club(), jn = !C.prem0(), L = Vues.groupe(c, jn).filter((j) => !j.moi).map((j) => ({ ...j, r: lien(j) }));
+    return L.sort((a, b) => b.r - a.r);
+  }
+  function semaine(r) {
+    const s = S(), B = boite(), o = [];
+    for (const k in B) {
+      const x = B[k];
+      if (x.k !== s.k && x.r > 50) x.r = Math.max(50, x.r - 0.4);
+      else if (x.r > 70 && x.v < sem() - 9) x.r -= 0.5;
+    }
+    if (r && r.mn && r.F && r.F.p && r.F.p[0] && !r.nat) {
+      const noms = new Set(r.F.p[0].slice(0, 11).map((p) => p[0]));
+      for (const k in B) if (noms.has(B[k].n)) B[k].r = cl(B[k].r + (r.v > 0 ? 0.7 : 0.2), 0, 100);
+    }
+    for (const k in B) {
+      const x = B[k];
+      if (x.jn || x.pa || x.r < 64 || x.k !== s.k) continue;
+      if (!C.club().j.some((p) => p.u === x.u)) {
+        x.pa = 1;
+        const c = W().c.find((c2) => c2.j.some((p) => p.u === x.u));
+        if (c) {
+          s.mo = cl(s.mo - 5, 0, 100);
+          o.push(`${x.n} part ${Scn.aC(c.n)}. Vous étiez proches, son casier vide te fait bizarre.`);
+        }
+      }
+    }
+    return o;
+  }
+  const reel = (j) => Vues.vrai(j.n);
+  function contact(j) {
+    const g = Gens.G(), l = C.look({ u: j.u || 1 }, j.c);
+    if (reel(j) || g.am.some((x) => x.cu === cle(j))) return null;
+    const n = { id: "n" + Date.now().toString(36) + ri(1, 99), cu: cle(j), n: j.n, x: "h", a: j.a, y: S().y, r: lien(j), peau: l.peau, chev: l.chev, sty: l.sty, haut: C.club().c1, fond: "#dfe3ea", t: "Coéquipier" };
+    g.am.push(n);
+    if (typeof Potes !== "undefined") Potes.ranger();
+    else g.am = g.am.slice(-10);
+    return n;
+  }
+  const dansContacts = (j) => Gens.G().am.find((x) => x.cu === cle(j));
+  const BLP = [["Contracture", 1, 2, 30], ["Entorse de la cheville", 2, 5, 24], ["Coup au genou", 1, 3, 16], ["Déchirure musculaire", 4, 8, 16], ["Fracture d’un orteil", 4, 7, 7], ["Grosse lésion au genou", 12, 26, 5]];
+  const bless = () => {
+    const s = S();
+    return s.abl = s.abl || {};
+  }, blesse = (j) => bless()[cle(j)] || null, journal = () => {
+    const s = S();
+    return s.grp = s.grp || [];
+  };
+  function noter(t, j, x) {
+    const g = journal(), s = S();
+    g.unshift({ t, x, n: j.n, k: cle(j), d: s.d || "", s: sem(), jn: j.jn ? 1 : 0, c: j.c, u: j.u });
+    s.grp = g.slice(0, 20);
+    return x;
+  }
+  const IC = { ble: ["Blessure", "#df4040"], gueri: ["De retour", "#1ea55b"], pro: ["Avec les pros", "#1e88e5"], surc: ["Surclassé", "#1e88e5"], desc: ["Rétrogradé", "#e8762c"], pret: ["Prêté", "#7a48b5"], dep: ["Départ", "#7a48b5"], arr: ["Arrivée", "#1ea55b"], sel: ["Sélection", "#1e88e5"], prol: ["Contrat", "#1ea55b"], ecart: ["Écarté", "#e8762c"] };
+  function effectifMoi() {
+    const c = C.club(), jn = !C.prem0();
+    return Vues.groupe(c, jn).filter((j) => !j.moi);
+  }
+  function vestiaire(r) {
+    const s = S(), o = [], B = bless(), L = effectifMoi();
+    if (!L.length) return o;
+    for (const k in B) {
+      const x = B[k], j = L.find((q) => cle(q) === k);
+      if (!j) {
+        if (x.e !== C.etage() || x.k !== s.k || --x.n <= 0) delete B[k];
+        continue;
+      }
+      if (--x.n <= 0) {
+        delete B[k];
+        o.push(["gueri", noter("gueri", j, x.ec ? `${j.n} retrouve le groupe.` : `${j.n} est guéri : il rejoue dès le prochain match.`), j]);
+      }
+    }
+    const dispo = L.filter((j) => !B[cle(j)]), nb = Object.keys(B).length;
+    if (nb < 4 && dispo.length > 13 && R() < 0.2) {
+      const j = pk(dispo), t = BLP.reduce((a, b) => a + b[3], 0);
+      let z = R() * t, q = BLP[0];
+      for (const b of BLP) if ((z -= b[3]) < 0) {
+        q = b;
+        break;
+      }
+      const n = ri(q[1], q[2]);
+      B[cle(j)] = { t: q[0], n, nm: j.n, e: C.etage(), k: s.k };
+      if (lien(j) >= 62) s.mo = cl(s.mo - 2, 0, 100);
+      o.push(["ble", noter("ble", j, `${j.n} se blesse : ${q[0].toLowerCase()}, ${n} match${n > 1 ? "s" : ""} sans jouer.${lien(j) >= 62 ? " C’est ton ami." : ""}`), j]);
+    }
+    if (C.prem0() && !r.nat) {
+      const x = R();
+      if (x < 0.05) {
+        const J = C.club().j.filter((p) => W().y - p.a <= 23 && !B["p" + p.u]).sort((a, b) => a.o - b.o)[0];
+        if (J && C.club().j.length > 21) {
+          const j = { u: J.u, n: J.n, c: J.c }, n = ri(3, 6);
+          B["p" + J.u] = { t: "Avec la réserve", n, nm: J.n, ec: 1, e: "pro", k: s.k };
+          o.push(["desc", noter("desc", j, `${J.n} redescend avec la réserve pour ${n} matchs, pour garder du rythme.`), j]);
+        }
+      } else if (x < 0.09) {
+        const J = C.club().j.filter((p) => p.e <= W().y + 1 && p.l < 0).sort((a, b) => b.o - a.o)[0];
+        if (J) {
+          J.e = W().y + ri(2, 4);
+          const j = { u: J.u, n: J.n, c: J.c };
+          o.push(["prol", noter("prol", j, `${J.n} prolonge son contrat jusqu’en ${J.e}.`), j]);
+        }
+      } else if (x < 0.12 && C.club().j.length < 29) {
+        const c = C.club(), q = M.jeune(c);
+        if (q) {
+          const j = { u: q.u, n: q.n, c: q.c };
+          o.push(["arr", noter("arr", j, `${q.n}, ${W().y - q.a} ans, monte du centre et s’entraîne maintenant avec vous.`), j]);
+        }
+      }
+    }
+    return o;
+  }
+  const MOT = { ble: ["Passer le voir", "Vous avez regardé un match entier sans parler. Il t’a remercié quand même.", 9], gueri: ["Fêter son retour", "Toute l’équipe l’attendait à l’échauffement. Il a fait semblant de ne pas être ému.", 6], pro: ["Le féliciter", "Il est content pour lui, et un peu triste de vous laisser. Il t’a donné son vieux brassard.", 7], surc: ["Le féliciter", "Il a promis de vous garder une place. Il a l’air sérieux.", 6], desc: ["L’encourager", "Il ne s’attendait pas à ton passage. Il a relevé la tête.", 10], pret: ["L’appeler le premier soir", "Il ne connaît personne là-bas. Ça lui a fait du bien.", 8], dep: ["Lui dire au revoir", "Vous avez échangé vos maillots, et vos numéros.", 7], arr: ["Lui montrer le vestiaire", "Il sait maintenant où s’asseoir, et surtout où ne pas s’asseoir.", 9], sel: ["Le féliciter", "Il a rougi. Il a appelé sa mère juste après.", 5], prol: ["Le féliciter", "Il t’a dit qu’il comptait sur toi. Avec les yeux.", 5], ecart: ["Lui parler", "Il avait surtout besoin que quelqu’un reste cinq minutes.", 9] };
+  function motPour(i) {
+    const g = journal(), e = g[i];
+    if (!e || e.v) return null;
+    e.v = 1;
+    const q = MOT[e.t];
+    if (!q) return null;
+    const j = { jn: e.jn, u: e.u, n: e.n, c: e.c, a: 20 }, v0 = lien(j), v = cl(v0 + q[2], 0, 100);
+    boite()[e.k] = { ...boite()[e.k] || {}, r: v, v: sem(), n: e.n, k: S().k, c: e.c, jn: e.jn, u: e.u };
+    S().ve = cl(S().ve + 1.5, 0, 100);
+    return { titre: q[0], t: q[1], d: Math.round(v - v0), n: e.n };
+  }
+  return { bouger, vestiaire, noter, journal, blesse, bless, IC, MOT, motPour, lien, etat, vu, am, amDe, aide, ACT, prix, actions, agir, liste, semaine, contact, dansContacts, reel, cle, get der() {
+    return der;
+  }, set der(v) {
+    der = v;
+  } };
+})();
+if (typeof module !== "undefined") module.exports = Proches;

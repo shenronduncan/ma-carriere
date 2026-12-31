@@ -1,0 +1,172 @@
+"use strict";
+const Descente = (() => {
+  const C = Car, M = Monde, S = () => C.S, R = () => Math.random(), cl = (v, a, b) => v < a ? a : v > b ? b : v, pk = (a) => a[Math.floor(R() * a.length)], E = (t) => Vis.esc(String(t)), pl = (n, m) => n + " " + m + (n > 1 ? "s" : ""), v1 = (n) => String(Math.round(n * 10) / 10).replace(".", ",");
+  const MAX = [13, 15, 17, 19, 21, 23, 99, 99], MIN = [12, 14, 16, 18, 20, 22, 15, 15];
+  let d = null;
+  const ici = () => C.etage() === "pro" ? 8 : C.cat(), base = () => {
+    const b = S().bas;
+    return b ? b.e === "pro" ? 8 : C.CATS.indexOf(b.e) : ici();
+  }, nom = (i) => i === 8 ? "les pros" : Appels.NOM[C.CATS[i]][0], avec = (i) => i === 8 ? "avec les pros" : Appels.NOM[C.CATS[i]][2];
+  function choix() {
+    const a = C.age(), b = base(), z = ici(), D = C.dispo(C.club()), g = C.general();
+    return C.CATS.map((e, i) => i).filter((i) => i < b && i !== z && (i < 4 || D.includes(i)) && (i > 3 || a - MAX[i] <= 4)).reverse().map((i) => {
+      const x = a - MAX[i], n = Math.round(Appels.niveau(i)), ec = g - n, ok = i > 3 || x <= 2;
+      return { i, ok, n, ro: !ok ? "Interdit" : ec >= 5 ? "Leader" : ec >= 0 ? "Titulaire" : ec >= -6 ? "À gagner" : "Banc", t: !ok ? `Tu as ${pl(x, "an")} de trop, même avec une dérogation` : (i > 5 ? "Tous les âges" : a < MIN[i] ? "Plus grands que toi" : x <= 0 ? "Ceux de ton âge" : i > 3 ? "Plus jeunes que toi, mais les plus âgés sont admis" : "Plus jeunes que toi, avec une dérogation") + `. Niveau ${n}, tu es à ${g}.` };
+    });
+  }
+  const pourquoi = () => {
+    const s = S(), f = C.fixe();
+    return s.ph !== "saison" ? "La saison n’est pas en cours. Tu pourras le demander dès le premier match." : s.swp || f && f.ap ? "Tu es appelé avec les pros pour le prochain match. Joue-le d’abord." : s.sea.cal.length - s.sea.i < 3 ? "La saison se termine. Tu pourras le demander à la reprise." : "";
+  };
+  function raisons() {
+    const s = S(), a = C.age(), L = s.res.filter((r2) => r2.k === s.k && !r2.nat).slice(-5), mn = L.length ? L.reduce((q, r2) => q + (r2.mn || 0), 0) / L.length : 0, J = L.filter((r2) => r2.mn), nt = J.length ? J.reduce((q, r2) => q + r2.n, 0) / J.length : 6.5, g = C.general(), z = ici(), nv = Math.round(z === 8 ? M.niv(C.club().r) : Appels.niveau(z)), bl = !!s.bl || s.res.slice(-7).some((r2) => r2.e === "bl"), o = [], r = (k, n, ok, t) => o.push({ k, n, ok: !!ok, t });
+    r("tp", "Je veux plus de temps de jeu", L.length && mn < 50, L.length ? `${mn < 50 ? "C’est vrai : " : ""}${Math.round(mn)} minutes par match en ce moment.` : "Tu n’as pas encore joué ici.");
+    r("cf", "Je veux reprendre confiance", nt < 6.5 || s.mo < 45, `${nt < 6.5 || s.mo < 45 ? "C’est vrai : " : "Ça ne se voit pas : "}note ${v1(nt)}, moral ${Math.round(s.mo)}.`);
+    r("bl", "Je reviens de blessure", bl, bl ? "C’est vrai : ton corps a besoin de rythme." : "C’est faux : aucun match manqué récemment.");
+    r("fo", "Je suis trop fatigué", s.fo < 50, `${s.fo < 50 ? "C’est vrai : t" : "T"}on énergie est à ${Math.round(s.fo)}. Il faut être sous 50.`);
+    r("ni", "Le niveau est trop haut pour moi", g < nv - 1, `${g < nv - 1 ? "C’est vrai : l" : "L"}’équipe est à ${nv}, tu es à ${g}.`);
+    if (a < 19) r("ec", "Je veux souffler avec l’école", 1, "À ton âge, personne ne te dira non.");
+    if (a < 17) r("am", "Je veux jouer avec mes copains", a < 15, a < 15 ? "À ton âge, ça compte." : "Il te dira que tu les vois à l’école.");
+    r("co", "Je ne m’entends pas avec le coach", 0, "Il va mal le prendre.");
+    r("nv", "J’en ai envie, c’est tout", 0, "Ce n’est pas une raison pour lui.");
+    return o.sort((x, y) => y.ok - x.ok);
+  }
+  const OUI = { tp: ["Normal. Un joueur qui ne joue pas n’avance pas. Va jouer, je te regarde.", "D’accord. Prends tes minutes là-bas, et reviens avec du rythme."], cf: ["Tu as raison. Va reprendre du plaisir, et reviens avec le sourire.", "C’est une bonne idée. Là-bas, tu vas oser de nouveau."], bl: ["C’est sage. On ne force pas sur un corps qui revient."], fo: ["Va souffler. Moins d’intensité, plus de ballon."], ni: ["C’est honnête de le dire. On apprend mieux quand on respire."], ec: ["L’école compte. On s’organise avec tes parents.", "D’accord. Finis bien ton trimestre, ta place ne s’envole pas."], am: ["Je comprends. Le foot, ça reste un jeu."] };
+  const NON = { tp: ["Tu joues presque tout. Pourquoi partir ?"], cf: ["Tes matchs sont bons. Je ne te vois pas douter."], bl: ["Le médecin dit que tu es prêt."], fo: ["Tes chiffres sont bons. Tu n’es pas si fatigué."], ni: ["Tu as largement le niveau ici. Ne te cache pas."], am: ["Tes copains, tu les vois à l’école. Ici, j’ai besoin de toi."], co: ["On ne change pas d’équipe pour ça. Viens plutôt me parler."], nv: ["Envie ? J’ai vingt joueurs qui ont envie de monter."] };
+  function demander(k) {
+    const s = S(), r = raisons().find((x) => x.k === k);
+    if (!r || !d) return null;
+    d.k = k;
+    const o = [], add = (q, v, n) => {
+      const a = s[q];
+      s[q] = cl(s[q] + v, 0, 100);
+      const w = Math.round(s[q] - a);
+      if (w) o.push([w, n]);
+    }, ed = s.pro ? "Coach" : "Éducateur";
+    if (r.ok) {
+      if (k === "ec") add("fa", 5, "Famille");
+      add("mo", 2, "Moral");
+      return { ok: 1, dit: r.n + ".", rep: pk(OUI[k]), o, bon: C.perfs().n >= 7.4 && C.perfs().k >= 3 };
+    }
+    add("co", k === "co" ? -6 : -2, ed);
+    return { ok: 0, dit: r.n + ".", rep: pk(NON[k]), o };
+  }
+  function insister() {
+    const s = S(), a = s.co;
+    d.f = 1;
+    s.co = cl(s.co - 6, 0, 100);
+    return { o: [[Math.round(s.co - a), s.pro ? "Coach" : "Éducateur"]], rep: pk(["Bon. Si ta tête est déjà là-bas, je ne te retiens pas.", "Très bien. Mais quand tu reviendras, il faudra regagner ta place."]) };
+  }
+  function baisse(g0, r0) {
+    var _a;
+    const s = S(), g = C.general(), b = s.bas;
+    g0 = g0 || b && b.g0 || g;
+    r0 = Math.min((_a = r0 != null ? r0 : b && b.r0) != null ? _a : 0, s.res.length);
+    const L = s.res.slice(r0).filter((x) => x.lv === s.sea.e && x.mn >= 20 && !x.nat && x.y === s.y).slice(-4), n = L.length ? L.reduce((a, x) => a + x.n, 0) / L.length : 7;
+    return g <= g0 - 2 ? `ton niveau a baissé. Tu étais à ${g0} quand tu es descendu, tu es à ${g}. Entraîne-toi, et redemande.` : L.length >= 2 && n < 6.3 ? `tes matchs ont baissé de niveau : ${v1(n)} de moyenne, il attend au moins 6,3. Redresse ça, et ce sera oui.` : "";
+  }
+  function aller(n) {
+    const s = S();
+    if (!d) return null;
+    const i = d.i, e = C.CATS[i], k = d.k, f = () => {
+      if (s.pro) s.eqi = e;
+      else s.catr = i;
+    };
+    const g0 = s.bas && s.bas.g0 || C.general();
+    if (s.bas) Base.revenir();
+    s.fl.int = null;
+    s.fl.rap = null;
+    s.fl.rapj = 0;
+    if (!Base.partir(f, s.pro ? "pro" : "vol")) Jeunes.changer(f);
+    if (s.bas) {
+      s.bas.vol = { n: +n, k, d: 0 };
+      s.bas.g0 = g0;
+      s.bas.r0 = s.res.length;
+    }
+    d = null;
+    const b = s.bas ? s.bas.e : "";
+    return `À ta demande, tu rejoins ${nom(i)}${+n ? ` pour ${pl(+n, "match")}` : ""}. ${b ? `Avant chacun de tes matchs, tu suis celui ${b === "pro" ? "de l’équipe première" : /^U/.test(b) ? "des " + b : "de l’équipe " + b}. ` : ""}${+n ? "Après, tu remontes." : "Tu remontes quand tu le demandes."}`;
+  }
+  function apres(r) {
+    const s = S(), b = s.bas, v = b && b.vol;
+    if (!v || r.nat || r.lv !== s.sea.e) return null;
+    v.d++;
+    b.n++;
+    if (v.n && v.d >= v.n) {
+      const e = b.e;
+      if (s.pro) {
+        const t = Appels.remonter();
+        return { t: `Tes ${v.n} matchs sont passés. ${t}`, o: "Tu remontes" };
+      }
+      Base.revenir();
+      s.fl.rem = { e, vol: 1 };
+      s.mo = cl(s.mo + 4, 0, 100);
+      return { t: `Tes ${v.n} matchs sont passés : tu remontes avec ${nom(C.CATS.indexOf(e))}.`, o: "Tu remontes" };
+    }
+    if (s.pro || s.fl.rapj || v.d < 3) return null;
+    const L = s.res.filter((x) => x.lv === s.sea.e && x.mn).slice(-3), n = L.length ? L.reduce((a, x) => a + x.n, 0) / L.length : 0;
+    if (n >= 7.2 && R() < 0.4) {
+      s.fl.rapj = 1;
+      return { t: `${E(b.e)} : l’éducateur aimerait te revoir. À toi de décider.`, o: "On te veut là-haut" };
+    }
+    return null;
+  }
+  function remonter(sur) {
+    const s = S(), b = s.bas;
+    if (s.pro) return Appels.redemander();
+    if (!b) return { ok: 0, t: "Tu es déjà avec ton équipe." };
+    const w = b.vol && !sur ? baisse() : "";
+    if (!sur && b.dm === s.res.length) return { ok: 0, t: "Tu viens de le demander. Joue un match, et redemande." };
+    b.dm = s.res.length;
+    const L = s.res.filter((x) => x.lv === s.sea.e && x.mn).slice(-4), n = L.length ? L.reduce((a, x) => a + x.n, 0) / L.length : 6.4, p = sur ? 1 : b.vol ? w ? 0 : 1 : cl(0.06 + (n - 6.5) * 0.45 + b.n * 0.07, 0.03, 0.92);
+    if (R() < p) {
+      const e = b.e;
+      Base.revenir();
+      s.fl.rapj = 0;
+      s.fl.rem = { e, vol: 1 };
+      s.mo = cl(s.mo + 5, 0, 100);
+      s.co = cl(Math.max(s.co, 45), 0, 100);
+      return { ok: 1, t: `Accepté : tu remontes avec ${nom(C.CATS.indexOf(e))}.` };
+    }
+    return { ok: 0, t: w ? "Refusé : " + w : n < 6.6 ? "Pas encore : montre plus dans tes matchs en bas, et il te reprendra." : "Pas cette semaine : son groupe est déjà fait. Redemande après ton prochain match." };
+  }
+  const chanceRetour = () => {
+    const s = S(), b = s.bas;
+    if (!b || s.pro) return 0;
+    const L = s.res.filter((x) => x.lv === s.sea.e && x.mn).slice(-4), n = L.length ? L.reduce((a, x) => a + x.n, 0) / L.length : 6.4;
+    return b.vol ? baisse() ? 0 : 1 : cl(0.06 + (n - 6.5) * 0.45 + b.n * 0.07, 0.03, 0.92);
+  };
+  function carteRap(gb, ca) {
+    const s = S();
+    if (!s.fl.rapj || !s.bas || s.pro) return "";
+    return ca("On te veut de nouveau", "", `<p>Tes matchs ${avec(ici())} ont plu. ${E(nom(base()).replace(/^l/, "L"))} te ${/^les/.test(nom(base())) ? "réclament" : "réclame"} : tu remontes ?</p>${gb("Oui, je remonte", "dsm", "1")}${gb("Pas encore, je reste ici", "dsx", "", "al pt")}`);
+  }
+  function liste(gb, fx) {
+    const w = pourquoi(), b = base(), L = choix();
+    if (w) return `${fx("Pas maintenant")}<p>${w}</p>${gb("D’accord", "fermer")}`;
+    d = null;
+    return `${fx("Où veux-tu jouer ?")}<p>Toutes les équipes du club en dessous de la tienne. Ton équipe de base reste ${nom(b)} : elle continue sa saison, et tu pourras y revenir.</p>${L.length ? L.map((x) => `<button class="rai ${x.ok ? "ok" : "ko"}" ${x.ok ? `data-a="dse" data-v="${x.i}"` : "disabled"}><span><b>${E(nom(x.i).replace(/^les |^l’é/, (m) => m === "les " ? "" : "É"))}</b><small>${E(x.t)}</small></span><i>${x.ro}</i></button>`).join("") : '<p class="s">Aucune équipe en dessous : tu joues déjà avec les plus jeunes.</p>'}${b >= 2 && b < 8 ? '<p class="s">Pendant ce temps, les pros ne t’appellent pas.</p>' : ""}${gb("Je reste où je suis", "fermer", "", "al pt")}`;
+  }
+  function demande(i, gb, fx) {
+    d = { i: +i };
+    return `${fx("Jouer " + avec(+i))}<p>Dis pourquoi ${S().pro ? "au coach" : "à l’éducateur"}. Une vraie raison passe tout de suite.</p>${raisons().map((r) => `<button class="rai ${r.ok ? "ok" : "ko"}" data-a="dsk" data-v="${r.k}"><span><b>${r.n}</b><small>${r.t}</small></span><i>${r.ok ? "Valable" : "Pas valable"}</i></button>`).join("")}${gb("Choisir une autre équipe", "dsc", "", "al pt")}`;
+  }
+  const duree = (gb) => `<label>Pour combien de temps ?</label>${gb("4 matchs, puis je remonte", "dsn", "4")}${gb("8 matchs, puis je remonte", "dsn", "8", "al")}${gb("Jusqu’à ce que je demande à remonter", "dsn", "0", "al")}`;
+  function reponse(k, gb, fx, chips) {
+    const r = demander(k);
+    if (!r) return liste(gb, fx);
+    return r.ok ? `${fx("Accepté")}<p class="moi">${E(r.dit)}</p><p class="dit">${E(r.rep)}</p>${r.o.length ? chips(r.o) : ""}${r.bon ? '<p class="s">Tu es un de ses meilleurs joueurs en ce moment. Tu es sûr ?</p>' : ""}${duree(gb)}${gb("Finalement, je reste", "fermer", "", "al pt")}` : `${fx("Il n’est pas d’accord")}<p class="moi">${E(r.dit)}</p><p class="dit">${E(r.rep)}</p>${r.o.length ? chips(r.o) : ""}${gb("Insister quand même", "dsi")}${gb("Donner une autre raison", "dse", d.i, "al")}${gb("Laisser tomber", "fermer", "", "al pt")}`;
+  }
+  function force(gb, fx, chips) {
+    if (!d) return liste(gb, fx);
+    const r = insister();
+    return `${fx("Il te laisse partir")}<p class="moi">J’y tiens vraiment.</p><p class="dit">${E(r.rep)}</p>${chips(r.o)}${duree(gb)}`;
+  }
+  const etat = () => {
+    const b = S().bas, v = b && b.vol;
+    if (!v) return "";
+    return `Tu as demandé à jouer ${avec(ici())}. Ton équipe de base reste ${nom(base())}. ${v.n ? `Encore ${pl(Math.max(1, v.n - v.d), "match")}, et tu remontes.` : "Tu remontes quand tu le demandes."}`;
+  };
+  return { baisse, choix, raisons, demander, insister, aller, apres, remonter, chanceRetour, carteRap, liste, demande, reponse, force, etat, base, nom, avec };
+})();
+if (typeof module !== "undefined") module.exports = Descente;

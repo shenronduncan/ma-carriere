@@ -1,0 +1,317 @@
+"use strict";
+const Couple = (() => {
+  const C = Car, M = Monde, S = () => C.S, R = () => Math.random(), cl = (v, a, b) => v < a ? a : v > b ? b : v, ri = (a, b) => Math.floor(a + R() * (b - a + 1)), pk = (a) => a[Math.floor(R() * a.length)], E = (t) => Vis.esc(String(t != null ? t : "")), pl = (n, m) => n + " " + m + (n > 1 ? "s" : "");
+  const V = () => Vie.V(), F = () => Famille.F(), cp = () => V().cp;
+  const TR = { att: ["les petites attentions", "un mot, une fleur, une date retenue"], men: ["la maison bien tenue", "les poubelles, la vaisselle, le linge"], tps: ["le temps à deux", "un dîner sans téléphone"], jal: ["la confiance", "les messages, les regards, les photos"], lib: ["son indépendance", "ses amies, ses projets, son argent à elle"], fam: ["la famille", "les dimanches, les parents, les cousins"], cal: ["le calme", "ni photographes, ni soirées à rallonge"], amb: ["son travail", "ses examens, ses clients, ses idées"] };
+  function carac(c = cp()) {
+    var _a, _b;
+    if (!c) return null;
+    if (!c.s) {
+      const k = Object.keys(TR).sort(() => R() - 0.5);
+      c.s = {};
+      k.forEach((t, i) => c.s[t] = i < 2 ? rd(1.5, 1.9) : i < 4 ? rd(1.05, 1.3) : i < 6 ? rd(0.75, 1) : rd(0.3, 0.55));
+      const f = { drôle: ["cal", 0.6], calme: ["cal", 1.7], franche: ["jal", 1.4], curieuse: ["tps", 1.4], ambitieuse: ["amb", 1.8] }[c.c];
+      if (f) c.s[f[0]] = f[1];
+      c.fid = rd(0.35, 1);
+      c.cf = (_a = c.cf) != null ? _a : 72;
+      c.ta = (_b = c.ta) != null ? _b : R() < 0.5 ? 0 : 1;
+      c.con = [];
+      c.n = c.n || "";
+      c.dep = c.dep || S().y * 100 + S().sea.i;
+    }
+    return c;
+  }
+  const rd = (a, b) => a + R() * (b - a), poids = (t) => {
+    const c = carac();
+    return c && c.s[t] || 1;
+  }, sem = () => S().y * 100 + S().sea.i, depuis = () => {
+    const c = carac();
+    return c ? Math.max(0, (S().y - Math.floor(c.dep / 100)) * 44 + S().sea.i - c.dep % 100) : 0;
+  };
+  function peser(fx, t) {
+    if (!cp() || !t) return fx;
+    const w = poids(t), c = cp();
+    if (!c.con.includes(t)) c.con.push(t);
+    return fx.replace(/cp([+-]\d+)/g, (m, d) => {
+      const v = Math.round(+d * w);
+      return "cp" + (v < 0 ? v : "+" + v);
+    });
+  }
+  const apres = (t, fx) => {
+    const m = /cp(-?\+?\d+)/.exec(fx || ""), w = poids(t);
+    return !m ? "" : +m[1] < 0 && w > 1.45 ? " Pour elle, ça compte vraiment." : +m[1] < 0 && w < 0.6 ? " Elle avait déjà oublié en se couchant." : +m[1] > 0 && w > 1.45 ? " Tu as touché juste." : "";
+  };
+  const EV = {
+    c_poub: { e: 1, tr: "men", t: "Les poubelles", x: "C’était ton tour de sortir les poubelles. Le sac est toujours là. Il commence à avoir une personnalité.", o: [["Descendre à 23 h, en pyjama", "cp+6 fo-1", "Un voisin t’a pris en photo. Tu as salué avec le sac."], ["Dire que tu as match demain", "cp-7", "« Le sac aussi, il a un match demain ? »"], ["Afficher un planning sur le frigo", "cp+7", "Elle est en vert, tu es en rouge. Tu es en retard de deux cases."]] },
+    c_vais: { e: 1, tr: "men", t: "La pile", x: "Dans l’évier, la vaisselle tient toute seule. C’est presque de l’architecture.", o: [["Tout laver, en chantant", "cp+7", "Une assiette cassée, onze sauvées. Beau ratio."], ["Laver juste ton verre", "cp-6", "Un verre. Un seul. Propre. Au milieu du champ de bataille."], ["Acheter un lave-vaisselle", "cp+4 ar-1s", "Il est très bien. Il faut juste le vider. C’est ton tour."]] },
+    c_chau: { e: 1, tr: "men", t: "La chaussette", x: "Une chaussette est posée sur la lampe du salon. Une seule. {cp} aimerait connaître son histoire.", o: [["Raconter la vérité", "cp+4 mo+4", "Tu fêtais un but, tout seul, devant la télé. Elle a demandé à voir la célébration."], ["Accuser le chien", "mo+3 cp-2", "Vous n’avez pas de chien. Ou alors il est très discret."], ["Ranger toute la maison", "cp+8 fo-3", "Tu as retrouvé la deuxième. Et un trophée, sous le lit."]] },
+    c_tele: { e: 1, tr: "tps", t: "Une seule télé", x: "Ce soir, il y a un grand match. Ce soir, il y a aussi le dernier épisode de sa série.", o: [["Regarder la série avec elle", "cp+8", "Tu as pleuré à la fin. Elle ne le dira à personne."], ["Regarder le match", "cp-5 mo+4", "Elle a regardé la fin sur son téléphone. Elle t’a tout raconté, pendant les prolongations."], ["Une mi-temps chacun", "cp+5 mo+3", "Personne n’a rien compris, ni au match, ni à la série."]] },
+    c_clim: { e: 1, tr: "cal", t: "Le thermostat", x: "Elle a froid. Tu as chaud. Le bouton a changé quatorze fois depuis midi.", o: [["Mettre un short", "cp+5", "En janvier, dans le salon, en short. C’est ça, l’amour."], ["Cacher la télécommande", "cp-5 mo+3", "Elle l’a trouvée en deux minutes. Elle a caché tes chaussures."], ["Couper à 21 degrés", "cp+4", "Accord signé. Il tiendra peut-être jusqu’à mardi."]] },
+    c_cou: { e: 1, tr: "cal", t: "La couette", x: "Cette nuit, tu avais toute la couette. Elle a dormi avec une serviette de plage.", o: [["Acheter une couette immense", "cp+7 ar-1s", "Elle fait trois mètres. Au réveil, tu l’avais toute. Encore."], ["T’excuser avec un petit déjeuner", "cp+6", "Tartines, café, et la serviette pliée en cygne."], ["Dire que tu bouges parce que tu rêves de matchs", "cp-2 mo+3", "« Alors marque, et rends-moi la couette. »"]] },
+    c_ronf: { e: 1, tr: "cal", t: "La preuve audio", x: "Elle dit que tu ronfles. Elle a un enregistrement de quatre minutes.", o: [["L’écouter jusqu’au bout", "cp+4 mo+5", "C’est impressionnant. On dirait un bus qui réfléchit."], ["Dire que c’est un montage", "cp-3 mo+2", "Elle a convoqué un témoin : le voisin du dessous."], ["Aller voir le médecin du club", "cp+6 fo+4", "Il t’a donné un petit appareil. Vous dormez enfin tous les trois."]] },
+    c_cour: { e: 1, tr: "men", t: "Les courses", x: "Elle t’a donné une liste de neuf choses. Tu es devant le rayon. Tu as perdu la liste.", o: [["L’appeler", "cp+4", "Elle t’a guidé rayon par rayon, comme un coach."], ["Improviser", "cp-4 mo+5", "Du fromage, des piles et un flamant rose gonflable. Il fallait du lait."], ["Tout prendre en double", "cp+3 ar-1s", "Vous avez du sel pour onze ans."]] },
+    c_deco: { e: 1, tr: "lib", t: "Jaune", x: "Elle veut repeindre le salon en jaune. Un jaune qui s’entend de loin.", o: [["Prendre un pinceau", "cp+8 mo+4", "Le salon est jaune. Toi aussi. Le chat du voisin aussi."], ["Proposer beige", "cp-5", "« Beige. » Elle l’a répété trois fois, comme une maladie."], ["Choisir la couleur au tirage au sort", "cp+4 mo+3", "C’est tombé sur le jaune. Tu soupçonnes un trucage."]] },
+    c_tel: { tr: "tps", t: "Onze vibrations", x: "Pendant le dîner, ton téléphone a vibré onze fois. Elle a compté à voix haute.", o: [["L’éteindre", "cp+8", "Le silence. Puis elle t’a raconté sa journée. Une très bonne journée."], ["Répondre : c’est ton agente", "cp-7", "C’était un concours de pêche. Tu as gagné une casquette."], ["Le donner au serveur", "cp+6 mo+3", "Il te l’a rendu au dessert. Il avait répondu à trois messages. Bien, en plus."]] },
+    c_cad: { tr: "att", si: () => (cp().cad || cp().dep) + 12 < sem(), t: "Rien depuis longtemps", x: "Tu ne lui as rien offert depuis des mois. Elle n’a rien dit. Sa sœur, si.", o: [["Des fleurs, ce soir", "cp+8 ar-1s", "Elle les a mises dans un saladier. Vous n’aviez pas de vase.", () => {
+      cp().cad = sem();
+    }], ["Un mot, collé sur le miroir", "cp+7", "Six mots. Elle l’a gardé dans son portefeuille.", () => {
+      cp().cad = sem();
+    }], ["Dire qu’elle a déjà tout", "cp-9", "C’était vrai. Ce n’était pas la question."]] },
+    c_an: { tr: "att", an: 1, si: () => depuis() >= 40, t: "Un an, aujourd’hui", x: "Elle a mis une robe. Elle attend que tu dises quelque chose. C’est la date de votre rencontre.", o: [["« Je m’en souviens comme d’hier »", "cp+9", "Tu te souvenais du plat, de la chanson et de la pluie. Pas de l’année."], ["Regarder ton téléphone sous la table", "cp-6", "« Tu cherches quoi ? » La date. Tu cherchais la date."], ["L’emmener là où vous vous êtes rencontrés", "cp+12 mo+5", "L’endroit a fermé. Vous avez mangé des frites sur le trottoir d’en face. C’était parfait."]] },
+    c_like: { tr: "jal", t: "1 h 04 du matin", x: "Tu as aimé la photo d’une actrice, à 1 h 04 du matin. Elle a vu.", o: [["Lui montrer ton téléphone", "cp+5", "Elle a surtout trouvé quarante vidéos de tacles.", () => conf(6)], ["Accuser ton pouce", "cp-3 mo+2", "Ton pouce est maintenant sous surveillance.", () => conf(-5)], ["Dire que ça ne regarde que toi", "cp-9", "Elle a hoché la tête. Trop calmement.", () => conf(-12)]] },
+    c_fan: { tr: "jal", t: "Un numéro dans ta poche", x: "Une supportrice a glissé son numéro dans ta veste. C’est {cp} qui l’a trouvé, en faisant une lessive.", o: [["Le déchirer sans regarder", "cp+6", "Elle a ramassé les morceaux. Elle les a déchirés aussi.", () => conf(6)], ["Dire que ça arrive tout le temps", "cp-6 mo+2", "« Tout le temps. » C’était la mauvaise partie de la phrase.", () => conf(-8)], ["Proposer d’appeler ensemble", "cp+4 mo+5", "C’était un restaurant de pizzas. Vous avez commandé.", () => conf(4)]] },
+    c_amie: { tr: "lib", t: "Quatre jours sans toi", x: "Elle part quatre jours avec ses amies. Tu n’es pas invité. Tu l’as appris par le calendrier.", o: [["Lui souhaiter un beau voyage", "cp+7", "Elle t’a envoyé une photo par jour. Et un magnet moche."], ["L’appeler toutes les deux heures", "cp-8", "Au sixième appel, ce sont ses amies qui ont répondu.", () => conf(-6)], ["En profiter pour tout ranger", "cp+9 fo-3", "Elle est rentrée. Elle a cru s’être trompée d’appartement."]] },
+    c_proj: { tr: "amb", t: "Son grand jour à elle", x: "Demain, elle présente son projet devant trente personnes. Elle a répété onze fois. Elle a peur.", o: [["L’écouter une douzième fois", "cp+10", "Tu as posé une vraie question. Elle a changé la page 4 grâce à toi."], ["Dire que tout ira bien", "cp+3", "Tout est allé bien. Elle aurait aimé que tu le voies."], ["Parler de ton match de samedi", "cp-9", "« Oui, samedi. Bien sûr. » Elle a fermé son ordinateur."]] },
+    c_bm: { e: 1, tr: "fam", t: "Trois valises", x: "Sa mère vient passer une semaine. Elle a trois valises, et un avis sur le 4-4-2.", o: [["L’accueillir comme une reine", "cp+8 fo-2 fa+2", "Elle t’appelle « mon fils ». Elle a aussi changé la place de tous les meubles."], ["T’entraîner deux fois par jour", "cp-7 a:end+1", "Tu n’as jamais été aussi en forme. Ni aussi absent."], ["Lui demander de t’apprendre une recette", "cp+7 fo+4", "Vous parlez maintenant par messages, sans passer par personne."]] },
+    c_ret: { e: 1, tr: "tps", t: "22 h 40", x: "Tu devais rentrer à 20 h. Le plat est froid. Elle est encore à table, avec un livre fermé.", o: [["T’excuser, et réchauffer le plat", "cp+4", "Vous avez mangé à 23 h. Elle a fini par sourire."], ["Dire que l’entraînement a duré", "cp-4", "« Tu aurais pu écrire. Trois mots. »"], ["La réveiller tôt pour un vrai petit déjeuner", "cp+7 fo-2", "6 h 30, des crêpes brûlées, et vous deux."]] },
+    c_dan: { tr: "tps", bon: 1, t: "Dans la cuisine", x: "Elle a mis une chanson. Elle danse avec une cuillère en bois. Elle te tend une main pleine de farine.", o: [["Danser", "cp+9 mo+7", "Vous avez brûlé le repas. Vous ne vous en êtes pas rendu compte."], ["Filmer", "cp+3 mo+4", "Tu l’as regardée cent fois, en déplacement."], ["Faire le DJ", "cp+6 mo+5", "Tu as mis l’hymne du club. Elle a dansé quand même."]] },
+    c_dim: { e: 1, tr: "cal", bon: 1, t: "Un dimanche parfait", x: "Pas de match. Pas de téléphone. Il pleut, et personne n’a besoin de vous.", o: [["Ne rien faire du tout", "cp+9 fo+10", "Vous avez parlé de rien pendant six heures. C’était passionnant."], ["Regarder de vieilles photos", "cp+8 mo+6", "Tu avais une coupe de cheveux terrible. Elle l’a mise en fond d’écran."], ["Cuisiner pour douze", "cp+7 fo-2", "Vous étiez deux. Les voisins sont montés un par un."]] },
+    c_lin: { e: 1, tr: "men", t: "Le maillot rose", x: "Tu as fait une lessive, tout seul. Tout ce qui était blanc est maintenant rose. Tout.", o: [["Le porter avec fierté", "cp+6 mo+5 su+2", "Trois coéquipiers t’ont demandé où tu l’avais acheté."], ["Dire que c’était prévu", "cp+2 mo+3", "Elle a levé un sourcil. Un sourcil rose, dans ton souvenir."], ["Promettre de ne plus jamais laver", "cp-6", "« C’est exactement ce que tu voulais. » Tu n’as pas nié assez vite."]] },
+    c_silen: { e: 1, tr: "tps", si: () => cp().l < 55, t: "« Rien »", x: "« Qu’est-ce qu’il y a ? — Rien. » Elle a dit « rien » de la façon la plus longue du monde.", o: [["T’asseoir, et attendre", "cp+9", "Au bout de vingt minutes, ce n’était plus rien. C’était tout."], ["Dire « d’accord »", "cp-9", "Ce n’était pas d’accord."], ["Lui apporter un thé", "cp+5", "Elle l’a pris. Elle a dit merci. C’est un début."]] },
+    /* avant de vivre ensemble */
+    c_rdv: { av: 1, tr: "tps", t: "Vingt minutes de retard", x: "Vous aviez rendez-vous. L’entraînement a débordé. Elle est toujours là, avec deux menus.", o: [["Courir, et arriver en survêtement", "cp+7", "Le serveur a hésité. Elle a dit : « Il est avec moi. »"], ["Lui écrire de commander sans toi", "cp-4", "Elle a commandé. Elle a mangé. Elle est rentrée."], ["Arriver avec des fleurs prises sur le chemin", "cp+8", "Elles venaient du rond-point. Elle ne l’a su que des années après."]] },
+    c_amis: { av: 1, tr: "fam", t: "Tes amis veulent la voir", x: "Tes amis veulent la rencontrer. Tous. En même temps. Ils ont préparé des questions.", o: [["Organiser un dîner", "cp+7 mo+5", "Elle a répondu à tout. Puis elle a posé les siennes. Ils transpiraient."], ["Attendre encore un peu", "cp+1", "Ils ont envoyé leurs questions par écrit. Il y en a quarante."], ["Leur montrer une photo", "cp-3 mo+3", "Ils l’ont trouvée floue. Elle était floue exprès."]] },
+    c_disc: { av: 1, tr: "cal", t: "Pas tout de suite", x: "Je t’aime bien. Mais je ne veux pas être « la copine de ». Pas tout de suite, pas dans les journaux.", d: 1, o: [["Le garder pour vous", "cp+9", "Vous vous voyez dans un café où personne n’aime le foot. Il existe."], ["Poster une photo de vous deux", "cp-11 su+4", "Quatre cent mille cœurs. Aucun d’elle.", () => conf(-10)], ["En parler ensemble, tranquillement", "cp+7", "Vous avez fixé vos règles. Elles tiennent sur une serviette en papier."]] },
+    /* les étapes : elle en parle quand c'est naturel, et tu peux toujours dire non */
+    c_ens: { et: 1, tr: "lib", d: 1, t: "Deux loyers", x: "Je paie un appartement où je ne dors jamais. Tu vois où je veux en venir ?", o: [["S’installer ensemble", "cp+9 mo+7", "Deux brosses à dents, une seule étagère. Et déjà un débat sur le rideau de douche.", () => {
+      cp().e = 1;
+      Vie.etatCp();
+    }], ["Pas encore", "cp-2", "« D’accord. Je garde mon rideau de douche, alors. »", () => {
+      cp().nE = sem() + 22;
+    }], ["Chacun chez soi, c’est bien aussi", "", "", () => {
+      cp().nE = sem() + 900;
+      const w = poids("lib");
+      cp().l = cl(cp().l + (w > 1.2 ? 5 : -8), 0, 100);
+      return w > 1.2 ? "« Ah, merci. Je n’osais pas le dire. » Chacun ses clés. Vous vous manquez, et c’est bon signe." : "Elle a souri, un peu trop vite. Elle n’en a plus reparlé.";
+    }]] },
+    c_mar: { et: 1, e: 1, tr: "fam", d: 1, t: "On en parle, ou pas ?", x: "Ma cousine se marie en juin. Ma mère m’a regardée pendant tout le repas. Et nous, on en parle, ou pas ?", o: [["« Oui, parlons-en »", "cp+6 mo+4", "Vous en avez parlé jusqu’à deux heures. Il ne reste plus qu’à poser la question.", () => {
+      Famille.prevu("dem", ri(2, 5));
+    }], ["« Pas maintenant »", "cp-2", "« Ce n’est pas un non ? » Ce n’est pas un non.", () => {
+      cp().nM = sem() + 40;
+    }], ["« Le mariage, ce n’est pas pour moi »", "", "", () => {
+      cp().nM = sem() + 9e4;
+      const w = poids("fam") < 1;
+      cp().l = cl(cp().l + (w ? 6 : -9), 0, 100);
+      return w ? "« Tant mieux. Moi non plus. » Vous avez trinqué à ne pas vous marier." : "Long silence. « D’accord. Je préfère le savoir. » Elle le pensait à moitié.";
+    }]] },
+    c_beb: { et: 1, e: 1, tr: "fam", d: 1, t: "Un prénom, ce matin", x: "Je me suis réveillée avec un prénom dans la tête. Comme ça. Je ne sais pas pourquoi je te le dis.", o: [["« Dis-le »", "cp+9 mo+8", "Elle l’a dit tout bas. Tu l’as trouvé beau. Vous n’avez plus parlé d’autre chose.", () => {
+      if (Vie.peutEnfant()) Famille.vouloir();
+    }], ["« Plus tard, peut-être »", "cp-1", "« Je le garde au chaud, alors. »", () => {
+      cp().nB = sem() + 60;
+    }], ["« Je ne veux pas d’enfant »", "", "", () => {
+      cp().nB = sem() + 9e4;
+      const w = poids("lib") > 1.1 || poids("amb") > 1.3;
+      cp().l = cl(cp().l + (w ? 4 : -13), 0, 100);
+      return w ? "« Moi non plus, je crois. C’était juste un joli prénom. » Vous l’avez donné à la plante." : "Elle a regardé par la fenêtre. « Merci d’être honnête. » Sa voix était toute petite.";
+    }]] },
+    /* trop de soirées, et le reste */
+    c_trop: { sp: 1, tr: "cal", d: 1, t: "Encore une soirée", x: "Troisième soirée en un mois. Je connais mieux ta veste que toi.", o: [["Lui promettre de lever le pied", "cp+6 mo-2", "Tu as rangé tes lunettes noires dans un tiroir.", () => {
+      F().so = [];
+    }], ["L’emmener à la prochaine", "cp+5", "Elle a dansé jusqu’à 4 heures. Le lendemain, c’est toi qui dormais."], ["Dire que tu as besoin de décompresser", "cp-10", "« Moi aussi. » Elle est partie décompresser chez sa sœur.", () => conf(-6)]] },
+    c_tent: { sp: 1, t: "La fin de la soirée", x: "Il est tard. Une femme rit à toutes tes phrases depuis une heure. Elle propose de continuer ailleurs, sans les autres.", o: [["Rentrer à la maison", "cp+3 mo+2", "{cp} avait laissé la lumière de l’entrée. Elle dormait sur le canapé, avec ton maillot."], ["Rester parler encore un peu", "mo+3", "", () => {
+      conf(-4);
+      if (R() < 0.3) {
+        cp().l = cl(cp().l - 6, 0, 100);
+        return "Une photo de vous deux circulait avant ton retour. Il ne s’est rien passé. Ça ne se voit pas sur la photo.";
+      }
+      return "Vous avez parlé une heure. Tu es rentré seul, à 3 h, en marchant doucement.";
+    }], ["Partir avec elle", "mo-6", "", () => trahir()]] },
+    c_pris: { sp: 1, t: "Le téléphone sur la table", x: "{cp} a posé ton téléphone sur la table, l’écran vers le haut. Elle ne dit rien. Elle attend.", o: [["Tout lui dire", "", "", () => dire(0)], ["Mentir", "", "", () => mentir()], ["Te taire", "cp-14", "", () => R() < 0.55 ? partir("Ton silence a répondu à ta place. Elle a pris son manteau.") : "Elle a attendu une heure. Puis elle a éteint la lumière. Vous n’en avez pas encore fini."]] },
+    c_conf: { sp: 1, tr: "jal", t: "Elle regarde l’heure", x: "Elle a pardonné. Mais quand tu rentres, elle regarde encore l’heure. Elle ne le fait pas exprès.", o: [["Lui écrire à chaque déplacement", "cp+5", "Au bout de deux mois, c’est elle qui a dit : « Tu peux arrêter, tu sais. »", () => conf(14)], ["Lui laisser le temps", "cp+3", "Un soir, elle n’a pas regardé l’heure. Tu l’as remarqué. Elle aussi.", () => conf(8)], ["Dire que c’est du passé", "cp-10", "Pour toi, oui.", () => conf(-10)]] },
+    /* et si c'était elle */
+    c_msg: { sp: 1, t: "Un message", x: "Son téléphone s’allume sur la table. « Hier, c’était trop court. » Ce n’est pas toi qui l’as écrit.", o: [["Lui demander, calmement", "mo-9", "Elle s’est assise. « Je voulais te le dire. Je ne savais pas comment. » Elle t’a tout raconté.", () => {
+      conf(-30);
+      Famille.suite("c_choix");
+    }], ["Ne rien dire", "mo-11 cp-6", "Tu as reposé le téléphone exactement au même endroit. Tu n’as pas dormi.", () => {
+      conf(-18);
+      Famille.prevu(R() < 0.6 ? "c_encore" : "c_fini", ri(7, 14));
+    }], ["Faire ta valise", "mo-9", "", () => partir("Tu as pris un sac, tes crampons et une photo. Pas celle du salon.")]] },
+    c_choix: { sp: 1, t: "Et maintenant ?", x: "Elle dit que c’est terminé, que c’était une erreur, et qu’elle comprendrait si tu partais.", o: [["Lui pardonner", "cp-6 mo-2", "Tu as dit : « On essaie. » C’est le mot le plus difficile que tu aies dit cette année.", () => pardonner()], ["Demander du temps", "cp-10 mo-3", "Tu dors chez un coéquipier. Il ronfle. Tu l’en remercies : tu n’étais pas seul.", () => {
+      Famille.prevu("c_temps", 3);
+    }], ["La quitter", "mo-6", "", () => partir("Elle n’a pas essayé de te retenir. Elle a plié tes chemises.")]] },
+    c_temps: { sp: 1, t: "Trois semaines plus tard", x: "Vous vous êtes retrouvés sur un banc, à mi-chemin. Elle a apporté tes lunettes. Tu les croyais perdues.", o: [["Revenir", "cp+6 mo+4", "Vous avez marché jusqu’à la maison sans parler. Devant la porte, elle t’a tendu tes clés.", () => pardonner()], ["Tourner la page", "mo-4", "", () => partir("Vous vous êtes serrés dans les bras. Chacun est reparti de son côté du parc.")]] },
+    c_encore: { sp: 1, t: "Encore", x: "Ça a recommencé. Cette fois, c’est un ami qui te l’a dit. Il aurait préféré ne pas être celui qui le dit.", o: [["Partir", "mo-8", "", () => partir("Il n’y a pas eu de cris. Juste une liste, et deux cartons.")], ["Pardonner encore", "cp-9 mo-9", "Tes amis ne comprennent pas. Toi non plus, pas tout à fait.", () => pardonner(1)], ["Aller voir quelqu’un, ensemble", "cp+3 mo-3", "Six séances. À la quatrième, vous avez ri. À la sixième, vous saviez.", () => {
+      cp().el = (cp().el || 0) + 1;
+      Famille.prevu(R() < 0.72 ? "c_fini" : "c_encore", ri(9, 16));
+    }]] },
+    c_fini: { sp: 1, t: "Elle n’a jamais recommencé", x: "Des mois ont passé. Ce soir, sans raison, elle t’a pris la main dans la rue.", o: [["La serrer", "cp+14 mo+8", "Vous avez fait trois fois le tour du quartier.", () => conf(22)], ["Lui dire que tu lui fais confiance", "cp+12 mo+6", "Elle n’a pas répondu tout de suite. Elle a hoché la tête. Longtemps.", () => conf(32)]] }
+  };
+  const conf = (d) => {
+    var _a;
+    const c = carac();
+    if (c) c.cf = cl(((_a = c.cf) != null ? _a : 72) + d, 0, 100);
+  };
+  function partir(t) {
+    const c = cp(), m = c && c.m, r = Famille.partir();
+    return t + (m ? " Il faudra divorcer." : "") + (m ? "" : " C’est fini entre vous.");
+  }
+  function trahir() {
+    const c = carac();
+    c.sec = { y: S().y, f: (c.sec ? c.sec.f : 0) + 1, b: 0 };
+    conf(-5);
+    return "Tu es rentré au petit matin. « C’était bien ? » Tu as dit oui. C’est tout ce que tu as dit. Tu n’as pas réussi à dormir.";
+  }
+  const pPardon = (b) => {
+    const c = carac();
+    return cl(0.2 + c.l * 62e-4 - (c.par || 0) * 0.34 - (poids("jal") - 1) * 0.28 + b, 0.03, 0.85);
+  };
+  function excuse(b) {
+    const c = carac(), f = c.sec ? c.sec.f : 1;
+    c.sec = null;
+    if (R() < pPardon(b)) {
+      c.par = (c.par || 0) + 1;
+      c.l = cl(c.l - 24, 14, 100);
+      conf(-40);
+      Famille.prevu("c_conf", ri(4, 8));
+      Famille.souvenir(`${c.n.split(" ")[0]} t’a pardonné.`);
+      return { ok: 1 };
+    }
+    return { ok: 0 };
+  }
+  function dire(b) {
+    const r = excuse(b);
+    return r.ok ? pk(["Elle est partie marcher deux heures. Elle est revenue. « Une fois. Il n’y en aura pas deux. »", "Elle a pleuré, puis elle a posé des questions. Toutes. Tu as répondu à toutes. Elle est restée."]) : partir(pk(["Elle a écouté jusqu’au bout. Puis elle a pris ses clés.", "« Merci de me l’avoir dit. » Elle a fermé la porte sans la claquer."]));
+  }
+  function mentir() {
+    const c = carac();
+    if (R() < cl(0.42 - (poids("jal") - 1) * 0.35 - (c.sec.f - 1) * 0.12, 0.05, 0.6)) {
+      conf(-14);
+      return "Elle a hoché la tête. Elle n’a pas souri. Tu viens de gagner du temps, pas autre chose.";
+    }
+    conf(-20);
+    const r = excuse(-0.24);
+    return r.ok ? "Elle savait déjà. Elle voulait voir si tu mentirais. Tu as menti. Elle dort dans l’autre chambre, mais elle est restée." : partir("Elle savait déjà tout. Le mensonge, c’était en trop.");
+  }
+  function pardonner() {
+    const c = carac();
+    c.el = (c.el || 0) + 1;
+    const p = cl((1.12 - c.fid) * 0.62 * (c.el > 1 ? 1.3 : 1), 0.06, 0.8);
+    Famille.prevu(R() < p ? "c_encore" : "c_fini", ri(9, 18));
+    return null;
+  }
+  function avouer() {
+    const c = carac();
+    if (!c || !c.sec) return null;
+    return dire(0.16);
+  }
+  function semaine(r) {
+    var _a;
+    const c = cp(), o = [];
+    if (!c) return o;
+    carac();
+    const f = F(), s = S();
+    c.cf = cl(c.cf + (c.cf < 70 ? 0.45 : 0.12), 0, 100);
+    if (c.e) {
+      const w = c.s.men;
+      c.l = cl(c.l + [-0.5, 0, 0.28, 0.2][(_a = c.ta) != null ? _a : 1] * w, 0, 100);
+      if (c.ta === 2) s.fo = cl(s.fo - 0.4, 0, 100);
+      if (c.ta === 3) {
+        const p = prixAide();
+        if (s.ar >= p) s.ar -= p;
+        else {
+          c.ta = 1;
+          o.push("Plus de budget pour l’aide à la maison : retour au moitié-moitié.");
+        }
+      }
+    }
+    if (c.cf < 30) c.l = cl(c.l - 0.4, 0, 100);
+    if (c.sec) {
+      c.sec.b++;
+      s.mo = cl(s.mo - 0.6, 0, 92);
+      if (!f.q.length && R() < 0.05 + 0.04 * c.s.jal + s.re * 11e-4 + c.sec.f * 0.02) Famille.file("c_pris");
+      else if (s.re > 32 && R() < 0.018 && typeof Nuits !== "undefined") {
+        Nuits.affaire("{fn} vu avec une autre femme".replace("{fn}", s.me.fn), 1, cl(40 + s.re * 0.5, 40, 90), "Une photo, prise à la sortie d’une soirée. Tout le monde l’a vue. Elle aussi.");
+        Famille.file("c_pris");
+      }
+    }
+    if (!c.sec && !f.q.length && depuis() > 18 && !(f.pl || []).some((x) => /^c_(encore|fini|temps)$/.test(x.k)) && !c.el) {
+      const p = (11e-4 + (c.l < 42 ? 55e-4 : c.l < 58 ? 18e-4 : 0) + (c.par ? 26e-4 : 0) + (c.loin ? 22e-4 : 0)) * (1.55 - c.fid);
+      if (R() < p) Famille.file("c_msg");
+    }
+    if (f.q.length) return o;
+    const n = sem(), pris = (k) => (f.pl || []).some((x) => x.k === k);
+    if (!c.e && c.l >= 62 && depuis() >= 9 && !(c.nE > n) && R() < 0.16) {
+      Famille.file("c_ens");
+      return o;
+    }
+    if (c.e && !c.m && !c.f && c.l >= 80 && depuis() >= 42 && C.age() >= 21 && !(c.nM > n) && !pris("dem") && R() < 0.09) {
+      Famille.file("c_mar");
+      return o;
+    }
+    if (c.e && c.l >= 76 && Vie.peutEnfant() && !V().gro && !pris("test") && depuis() >= 36 && !(c.nB > n) && R() < 0.06) {
+      Famille.file("c_beb");
+      return o;
+    }
+    if (R() < (c.e ? 0.105 : 0.06)) {
+      const L = [];
+      let t = 0;
+      for (const k in EV) {
+        const e = EV[k];
+        if (e.sp || e.et || e.e && !c.e || e.av && c.e || (f.vu[k] || 0) > s.y - (e.an || 2) || e.si && !e.si() || e.bon && c.l < 58) continue;
+        const w = (e.tr ? Math.pow(c.s[e.tr], 1.6) : 1) * (e.tr === "men" && c.ta >= 2 ? 0.3 : 1) * (e.bon && c.l > 78 ? 2 : 1);
+        t += w;
+        L.push([k, w]);
+      }
+      let z = R() * t;
+      for (const [k, w] of L) if ((z -= w) <= 0) {
+        f.vu[k] = s.y;
+        Famille.file(k);
+        break;
+      }
+    }
+    return o;
+  }
+  function soiree(n) {
+    const c = cp(), L = [], s = S();
+    const f = F(), t = sem();
+    f.so = [...(f.so || []).filter((x) => x > t - 13 && x <= t), t];
+    if (!c) return L;
+    carac();
+    const bar = n.k === "bar", d = (2 + (f.so.length - 1) * 2.2 + (bar ? 6 : 0)) * (c.s.cal * 0.6 + c.s.tps * 0.4);
+    c.l = cl(c.l - d, 0, 100);
+    conf(-(bar ? 9 : 2) - (f.so.length > 2 ? 4 : 0));
+    L.push(d > 10 ? `${c.n.split(" ")[0]} n’a pas dormi. Elle ne t’a pas demandé où tu étais. Elle savait.` : d > 5 ? `${c.n.split(" ")[0]} t’a attendu jusqu’à 2 heures.` : `${c.n.split(" ")[0]} dormait déjà. Elle t’avait laissé un verre d’eau.`);
+    if (f.so.length >= 3) Famille.file("c_trop");
+    if (R() < (bar ? 0.55 : 0.17)) Famille.file("c_tent");
+    return L;
+  }
+  const CAD = [["Des fleurs", "Celles qu’elle aime, si tu t’en souviens", 0.02, 7], ["Le livre qu’elle voulait", "Elle en parlait en mars", 0.02, 8], ["Un bijou", "Petit, choisi par toi", 0.35, 10], ["Un voyage surprise", "Trois jours, destination secrète", 1.2, 14]], prixC = (i) => Math.max(8, Math.round((S().ct ? S().ct.sal : 80) * CAD[i][2]));
+  function offrir(i) {
+    const c = carac(), s = S(), q = CAD[i];
+    if (!c || !q) return null;
+    const p = prixC(i);
+    if (s.ar < p) return { non: `Il te faut ${C.euro(p)}.` };
+    if (c.cad && sem() - c.cad < 3 && sem() >= c.cad) return { non: "Tu viens de lui offrir quelque chose. Laisse passer quelques matchs, sinon ça ne veut plus rien dire." };
+    s.ar -= p;
+    c.cad = sem();
+    const cher = i > 1 && c.s.lib > 1.35;
+    let d = Math.round(q[3] * c.s.att * (cher ? 0.35 : 1));
+    c.l = cl(c.l + d, 0, 100);
+    if (!c.con.includes("att")) c.con.push("att");
+    return { t: cher ? "Elle l’a trouvé beau. « Mais la prochaine fois, garde ton argent, et reste un soir de plus. »" : c.s.att > 1.4 ? "Elle n’a rien dit pendant dix secondes. Puis elle t’a serré très fort." : c.s.att < 0.6 ? "« Merci, c’est gentil. » Elle est vraiment contente. Elle aurait préféré une heure de ton temps." : "Elle a souri toute la soirée.", o: [[d, "Ton couple"], [-p, C.euro(p), 1]] };
+  }
+  const TA = [["Elle fait presque tout", "Elle ne dit rien. Pour l’instant."], ["Moitié-moitié", "Le planning est sur le frigo"], ["Tu fais ta part, et un peu plus", "Un peu de fatigue"], ["Une aide à la maison", ""]], prixAide = () => Math.max(12, Math.round((S().ct ? S().ct.sal : 60) * 0.015));
+  const climat = () => {
+    const c = carac();
+    if (!c) return "";
+    const v = c.l * 0.7 + c.cf * 0.3;
+    return v > 84 ? "Une vie à deux incroyable" : v > 66 ? "Une belle vie à deux" : v > 46 ? "Des hauts et des bas" : v > 28 ? "C’est compliqué en ce moment" : "Au bord de la rupture";
+  };
+  function bloc({ gb, jau }) {
+    const c = carac();
+    if (!c) return "";
+    const fort = Object.keys(TR).filter((t) => c.s[t] > 1.45 && c.con.includes(t)), peu = Object.keys(TR).filter((t) => c.s[t] < 0.6 && c.con.includes(t));
+    const an = S().y - Math.floor((c.dep || sem()) / 100);
+    return `<p class="s">${climat()}.${an > 0 ? ` Ensemble depuis ${an > 1 ? an + " ans" : "un an"}${c.ret ? ", deuxième chance" : ""}.` : c.ret ? " C’est votre deuxième chance." : ""}</p>${jau("Confiance", c.cf)}<p class="s">${fort.length ? `Ce qui compte pour elle : ${fort.map((t) => TR[t][0]).join(", ")}. ` : "Tu ne sais pas encore ce qui compte le plus pour elle. "}${peu.length ? `Ce qui la touche peu : ${peu.map((t) => TR[t][0]).join(", ")}.` : ""}</p>${gb("Lui offrir quelque chose", "cpg", "", "al pt")}${c.sec ? gb("Lui dire la vérité", "cpv", "", "al pt", "Avant qu’elle l’apprenne autrement") : ""}${c.e ? `<label>À la maison</label><div class="gr deux">${TA.map((x, i) => {
+      var _a;
+      return `<button class="ch" data-a="cpt" data-v="${i}" aria-pressed="${((_a = c.ta) != null ? _a : 1) === i}">${x[0]}<small>${i === 3 ? C.euro(prixAide()) + " par semaine" : x[1]}</small></button>`;
+    }).join("")}</div>` : ""}`;
+  }
+  const cadeaux = (gb, fx) => `${fx("Lui offrir quelque chose")}${CAD.map((q, i) => `<div class="st"><div><b>${q[0]}</b><small>${q[1]}</small></div><button class="et v" style="border:0;min-height:.8rem" data-a="cpg" data-v="${i}">${C.euro(prixC(i))}</button></div>`).join("")}${gb("Une autre fois", "fermer", "", "al pt")}`;
+  for (const k in EV) {
+    const e = EV[k];
+    Famille.EV[k] = () => ({ t: e.t, w: "cp", x: e.x, d: e.d, tr: e.tr, o: e.o });
+  }
+  return { TR, EV, carac, poids, peser, apres, semaine, soiree, offrir, avouer, bloc, cadeaux, climat, depuis, conf };
+})();
+if (typeof module !== "undefined") module.exports = Couple;

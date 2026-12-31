@@ -1,0 +1,284 @@
+"use strict";
+const Argent = (() => {
+  const cl = (v, a, b) => v < a ? a : v > b ? b : v, R = () => Math.random(), rd = (a, b) => a + R() * (b - a), ri = (a, b) => Math.floor(rd(a, b + 1)), pk = (a) => a[Math.floor(R() * a.length)], C = Car, M = Monde, S = () => C.S;
+  const MOY = { pl: 72e3, ch: 13e3, l1: 2600, l2: 1300, es: 42e3, es2: 3800, de: 37e3, de2: 6200, de3: 1900, it: 35e3, it2: 3200, fr: 21e3, fr2: 2700, nl: 8e3, pt: 7e3, tr: 14e3, be: 6500, sc: 5500, su: 5e3, at: 3600, gr: 5200, cz: 2600, no: 2500, ua: 2100, sk: 1e3, az: 3e3, ie: 900, sa: 48e3, br: 14e3, us: 11e3, in: 1400, eg: 1900, ma: 950, dz: 1200, tn: 800, za: 1900, ng: 140, ci: 140, cm: 95, sn: 95, se: 2400, dk: 4200, pl2: 2900, ro: 2600, ar: 4200, mx: 11e3, kr: 4200, cn: 8e3, au: 2900 };
+  const DIV = [1, 0.42, 0.2];
+  let cache = {};
+  const moyR = (c) => {
+    const k = c.L + (c.d || 0);
+    if (cache.w !== M.W) {
+      cache = { w: M.W };
+    }
+    if (cache[k] === void 0) {
+      const L = M.W.c.filter((x) => x.L === c.L && (x.d || 0) === (c.d || 0));
+      cache[k] = L.reduce((a, x) => a + x.r, 0) / Math.max(1, L.length);
+    }
+    return cache[k];
+  };
+  const base = (c) => {
+    var _a, _b;
+    const b = (_b = MOY[c.L]) != null ? _b : ((_a = MOY[M.racine(c.L)]) != null ? _a : 900) * ([1, 0.42, 0.2, 0.1][M.division(c) - 1 - (c.d ? 1 : 0)] || 0.1);
+    return b * (DIV[c.d] || (c.d ? 0.2 : 1)) * Math.exp(cl((c.r - moyR(c)) * 0.07, -1.3, 1.7));
+  };
+  const ROLE = { star: 1.5, tit: 1, rot: 0.62, esp: 0.26 };
+  const AGE = (a) => a <= 17 ? 0.4 : a === 18 ? 0.5 : a === 19 ? 0.62 : a === 20 ? 0.74 : a === 21 ? 0.86 : a <= 31 ? 1 : a <= 33 ? 0.9 : 0.72;
+  function salaire(g, c, ro, a = C.age(), re = S() ? S().re : 0) {
+    const e = g - M.niv(c.r), v = base(c) * (ROLE[ro] || 0.62) * cl(Math.exp(e * 0.1), 0.16, 3) * AGE(a) * (1 + re / 300);
+    return rond(Math.max(/^(cm|sn|ci|ng)/.test(c.L) ? 20 : /^(ma|dz|tn|eg|za)/.test(c.L) ? 35 : 60, v));
+  }
+  const rond = (v) => v < 200 ? Math.round(v / 5) * 5 : v < 2e3 ? Math.round(v / 20) * 20 : v < 2e4 ? Math.round(v / 100) * 100 : v < 1e5 ? Math.round(v / 500) * 500 : Math.round(v / 1e3) * 1e3;
+  const grille = (c) => {
+    const n = M.niv(c.r);
+    return [["Espoir", "esp", n - 9, 19], ["Rotation", "rot", n - 3, 25], ["Titulaire", "tit", n, 26], ["Joueur clé", "star", n + 5, 27]].map(([t, ro, g, a]) => [t, salaire(g, c, ro, a, 0), ro]);
+  };
+  const A = () => {
+    const s = S();
+    return s.arg = s.arg || { ep: 0, tr: "simple", fam: 0, pl: [], sp: [], of: [], j: [], su: 0 };
+  };
+  const TR = { simple: ["Simple", "Tu gardes presque tout", 0.1, 0, 0], confort: ["Confortable", "De bons restos, quelques sorties", 0.27, 0.5, 0.1], large: ["Large", "Tu invites tout le monde", 0.47, 0.9, 0.3], fou: ["Sans compter", "L’argent file entre tes doigts", 0.76, 1.2, 0.5] };
+  const FAM = [["Rien", 0], ["5 %", 0.05], ["10 %", 0.1], ["20 %", 0.2]];
+  const impot = () => {
+    var _a;
+    const p = Marche.pays(C.club()), z = Marche.zone(C.club());
+    return (_a = { sa: 0, ae: 0, qa: 0, us: 0.36, be: 0.38, nl: 0.42, en: 0.44, fr: 0.42, es: 0.44, de: 0.44, it: 0.42, pt: 0.4, se: 0.44, dk: 0.44 }[p]) != null ? _a : z === "A" ? 0.16 : z === "E" ? 0.34 : z === "S" ? 0.27 : 0.3;
+  };
+  const fz = () => Vie.fz();
+  const semaines = () => Math.max(1, 46 / Math.max(16, S().sea.cal.length));
+  const poche = () => {
+    const a = C.age(), c = C.club();
+    return a < 16 ? Math.max(2, Math.round((4 + a - 11) * fz() * 1.4)) : rond(cl(base(c) * 6e-3, 8 * fz() * 2, 260));
+  };
+  function compte() {
+    const s = S(), a = A();
+    if (!s.ct || !s.pro && !s.ct) {
+      const p = poche();
+      return { brut: p, imp: 0, ag: 0, eq: 0, sp: 0, loy: 0, tr: 0, fam: 0, net: p, jeune: 1 };
+    }
+    const w = semaines(), brut = s.ct.sal * w, sp = a.sp.reduce((x, q) => x + q.w, 0) * w, T = impot(), imp = (brut + sp) * T * (typeof Staff !== "undefined" ? Staff.impot() : 1), ag = (brut + sp) * 0.05;
+    let eq = 0;
+    for (const q in s.sv) eq += C.SERV[q] ? C.SERV[q][2] : 0;
+    eq *= brut;
+    if (typeof Staff !== "undefined") eq += Staff.cout() * w;
+    const loy = a.pl.reduce((x, p) => x + (PLA[p.k] ? p.v * PLA[p.k][3] / 52 * w : 0), 0), reste = Math.max(0, brut + sp - imp - ag - eq), tr = reste * TR[a.tr][2], fam = reste * a.fam;
+    return { brut, imp, ag, eq, sp, loy, tr, fam, net: brut + sp + loy - imp - ag - eq - tr - fam, w };
+  }
+  const mvt = (t, m) => {
+    const a = A();
+    a.j.unshift([S().d || "", t, Math.round(m)]);
+    a.j = a.j.slice(0, 16);
+  };
+  function semaine() {
+    const s = S(), a = A(), k = compte();
+    s.ar = Math.max(0, Math.round(s.ar + k.net));
+    a.ep = Math.round(a.ep * (1 + 0.025 / 52 * (k.w || 1)));
+    if (!k.jeune) {
+      s.mo = cl(s.mo + TR[a.tr][3] * 0.35, 0, 100);
+      if (TR[a.tr][4] && R() < TR[a.tr][4] * 0.3) s.di = cl(s.di - 0.6, 0, 100);
+      if (a.fam) s.fa = cl(s.fa + a.fam * 4, 0, 100);
+    }
+    for (const p of a.pl) {
+      const q = PLA[p.k];
+      p.v = Math.max(q[2] * fz() * 0.08, p.v * (1 + (q[4] + (typeof Staff !== "undefined" ? Staff.place() : 0) + gz() * q[5]) / 52 * (k.w || 1)));
+    }
+    a.sp = a.sp.filter((q) => q.f > s.y);
+    s.sea.pay = (s.sea.pay || 0) + k.net;
+    return k;
+  }
+  const gz = () => (R() + R() + R() + R() - 2) * 12;
+  function match(r) {
+    const s = S(), c = s.ct;
+    if (!c || !s.pro || !r.mn || r.nat) return 0;
+    const n = 1 - impot() - 0.05, b = (r.b || 0) * (c.pb || 0) + (r.v > 0 ? c.sal * 0.03 : 0) + (r.p || 0) * (c.pb || 0) * 0.4;
+    const v = Math.round(b * n);
+    if (v > 0) {
+      s.ar += v;
+      if (r.b && c.pb) mvt(r.b > 1 ? "Primes de but" : "Prime de but", v);
+    }
+    return v;
+  }
+  function mettre(p) {
+    const s = S(), v = Math.floor(s.ar * p);
+    if (v < 1) return 0;
+    s.ar -= v;
+    A().ep += v;
+    mvt("Mis de côté", -v);
+    return v;
+  }
+  function retirer(p) {
+    const s = S(), a = A(), v = Math.floor(a.ep * p);
+    if (v < 1) return 0;
+    a.ep -= v;
+    s.ar += v;
+    mvt("Repris sur l’épargne", v);
+    return v;
+  }
+  const PLA = { studio: ["Studio à louer", "Un locataire, un loyer, peu de surprises", 9e4, 0.05, 0.02, 0.05], cafe: ["Café du quartier", "Les supporters y viennent les soirs de match", 6e4, 0.1, 0, 0.22], ferme: ["Verger et petite ferme", "Ça pousse lentement, mais ça pousse", 13e4, 0.055, 0.02, 0.1], ecole: ["École de foot", "Elle rapporte peu, mais les supporters adorent", 18e4, 0.025, 0.02, 0.08], salle: ["Salle de sport", "Pleine en janvier, vide en août", 42e4, 0.085, 0.01, 0.2], fonds: ["Fonds en bourse", "Ça monte, ça descend, ça monte", 25e3, 0, 0.08, 0.32], label: ["Label de musique", "Un tube, ou rien du tout", 24e4, 0.06, 0.05, 0.55], immeuble: ["Petit immeuble", "Dix locataires, dix loyers", 12e5, 0.058, 0.025, 0.08] };
+  const prix = (k) => rond(PLA[k][2] * (k === "fonds" ? Math.max(0.1, fz()) : fz()));
+  function placer(k) {
+    const s = S(), a = A(), p = prix(k);
+    if (s.ar < p || a.pl.length >= 8) return null;
+    s.ar -= p;
+    const e = a.pl.find((x) => x.k === k && k === "fonds");
+    if (e) {
+      e.v += p;
+      e.a += p;
+    } else a.pl.push({ k, v: p, a: p, y: s.y });
+    mvt(PLA[k][0], -p);
+    if (k === "ecole") {
+      s.su = cl(s.su + 6, 0, 100);
+      s.re = cl(s.re + 1, 0, 100);
+    }
+    return p;
+  }
+  function vendre(i) {
+    const s = S(), a = A(), p = a.pl[i];
+    if (!p) return null;
+    const v = Math.round(p.v * 0.96);
+    a.pl.splice(i, 1);
+    s.ar += v;
+    mvt("Vente : " + PLA[p.k][0].toLowerCase(), v);
+    return { v, g: v - p.a, n: PLA[p.k][0] };
+  }
+  const fortune = () => {
+    const s = S(), a = A();
+    return s.ar + a.ep + a.pl.reduce((x, p) => x + p.v, 0);
+  };
+  const MAR = [["Kivuma", "crampons"], ["Nordal", "crampons"], ["Vantos", "crampons"], ["Arkoa", "crampons"], ["Zéphya", "boisson"], ["Telora", "téléphonie"], ["Miralu", "montres"], ["Soléo", "banque"], ["Pastado", "pâtes"], ["Ludéo", "jeux"]];
+  const juste = () => rond((typeof Staff !== "undefined" ? Staff.spon() : 1) * Math.max(15, 28 * Math.exp(S().re * 0.094) * (S().pro ? 1 : 0.35) * Math.max(0.35, fz())));
+  function chercherSp() {
+    const s = S(), a = A();
+    if (C.age() < 16 || s.re < 7 || a.of.length || a.sp.length >= 3) return null;
+    const L = MAR.filter((m2) => !a.sp.some((q) => q.n === m2[0] || m2[1] === "crampons" && q.ty === "crampons"));
+    if (!L.length) return null;
+    const m = pk(L), o = { n: m[0], ty: m[1], w: rond(juste() * rd(0.7, 1.15) * (m[1] === "crampons" ? 1.3 : 0.75)), an: ri(1, 3), es: 0 };
+    a.of = [o];
+    return o;
+  }
+  function signerSp() {
+    const s = S(), a = A(), o = a.of[0];
+    if (!o) return null;
+    a.of = [];
+    a.sp.push({ n: o.n, ty: o.ty, w: o.w, f: s.y + o.an });
+    const pr = o.w * 4;
+    s.ar += pr;
+    mvt(o.n + ", signature", pr);
+    s.re = cl(s.re + 0.6, 0, 100);
+    return o;
+  }
+  function negSp() {
+    const a = A(), o = a.of[0];
+    if (!o) return null;
+    o.es++;
+    const r = juste() * 1.5 / o.w;
+    if (R() < cl(r * 0.42 - (o.es - 1) * 0.22, 0.06, 0.8)) {
+      o.w = rond(o.w * rd(1.12, 1.32) + 5);
+      return { ok: 1, t: `${o.n} monte à ${C.euro(o.w)} par semaine.` };
+    }
+    if (o.es >= 3 && R() < 0.6) {
+      a.of = [];
+      return { ok: 0, fin: 1, t: `${o.n} préfère signer un autre joueur.` };
+    }
+    return { ok: 0, t: `${o.n} refuse : ta réputation est à ${Math.round(S().re)} sur 100, et c’est elle qui fixe le prix.` };
+  }
+  const PAL = [["Raisonnable", 0.1], ["Ambitieux", 0.25], ["Énorme", 0.5]];
+  function chance(o, pc) {
+    const s = S(), c = M.W.c[o.k], juste2 = salaire(C.general(), c, o.ro), ri2 = o.sal * (1 + pc) / juste2, au = s.mk.of.filter((x) => x !== o && x.st !== "mort" && x.ty !== "pret").length;
+    return cl(1.42 - ri2 * 0.82 + (s.re - 20) * 3e-3 + au * 0.07 + (Marche.notes() - 6.8) * 0.12 - (o.es || 0) * 0.09, 0.04, 0.93);
+  }
+  function demander(o, q, pc) {
+    const s = S(), c = M.W.c[o.k];
+    const fin = () => {
+      if (o.es >= 4 && R() < 0.42) {
+        o.st = "mort";
+        return 1;
+      }
+      return 0;
+    };
+    if (q === "sal") {
+      const p = chance(o, pc), cible = rond(o.sal * (1 + pc));
+      o.es = (o.es || 0) + (pc >= 0.5 ? 1.6 : pc >= 0.25 ? 1 : 0.7);
+      if (R() < p) {
+        o.sal = Math.max(cible, o.sal + 5);
+        return { ok: 1, t: `Ils disent oui : ${C.euro(o.sal)} par semaine.` };
+      }
+      if (fin()) return { ok: 0, t: "Tu en demandes trop. Ils quittent la table." };
+      if (R() < 0.5) {
+        const n = rond(o.sal + (cible - o.sal) * rd(0.3, 0.5));
+        if (n > o.sal) {
+          o.sal = n;
+          return { ok: 1, t: `Ils coupent la poire en deux : ${C.euro(n)} par semaine.` };
+        }
+      }
+      return { ok: 0, t: o.sal >= salaire(C.general(), c, o.ro) ? `Ils refusent : tu es déjà au-dessus de ce qu’ils paient à ton niveau, environ ${C.euro(salaire(C.general(), c, o.ro))} par semaine.` : "Ils refusent : leur budget des salaires est presque plein." };
+    }
+    if (q === "pb") {
+      o.es = (o.es || 0) + 0.6;
+      if (R() < cl(0.6 - (o.pb ? 0.3 : 0) + (s.re - 20) * 4e-3 - (o.es - 1) * 0.1, 0.08, 0.88)) {
+        o.pb = rond(o.sal * (o.pb ? 0.16 : 0.08));
+        return { ok: 1, t: `Prime de but : ${C.euro(o.pb)} à chaque but, et un peu moins pour une passe décisive.` };
+      }
+      return fin() ? { ok: 0, t: "Trop de demandes d’un coup. Ils quittent la table." } : { ok: 0, t: "Ils refusent : ce club paie un salaire fixe, sans prime par but." };
+    }
+    if (q === "ps") {
+      o.es = (o.es || 0) + 0.8;
+      if (R() < cl(0.5 + (o.ty === "libre" ? 0.25 : 0) - (o.ps ? 0.3 : 0) + (s.re - 20) * 4e-3 - (o.es - 1) * 0.1, 0.06, 0.88)) {
+        o.ps = rond(o.sal * (o.ty === "libre" ? 18 : 9) * (o.ps ? 1.6 : 1));
+        return { ok: 1, t: `Prime à la signature : ${C.euro(o.ps)}, versée tout de suite.` };
+      }
+      return fin() ? { ok: 0, t: "Trop de demandes d’un coup. Ils quittent la table." } : { ok: 0, t: o.ty === "libre" || o.ty === "prol" || o.ty === "pro" ? "Ils refusent : ils préfèrent mettre cet argent dans ton salaire." : "Ils refusent : ils ont déjà payé " + (o.m ? C.mio(o.m) + " " : "") + "pour ton transfert." };
+    }
+    const r = Marche.negocier(o, q);
+    return r;
+  }
+  function signe(o) {
+    const s = S();
+    if (s.ct) {
+      if (o.pb) s.ct.pb = o.pb;
+      if (o.ps) {
+        const v = Math.round(o.ps * (1 - impot() - 0.05));
+        s.ar += v;
+        mvt("Prime à la signature", v);
+      }
+    }
+  }
+  function augmenter(pc) {
+    const s = S(), c = C.club();
+    if (!s.ct || !s.pro) return { ok: 0, t: "Il faut d’abord un contrat professionnel." };
+    if (s.pret) return { ok: 0, t: "Pendant un prêt, c’est ton club d’origine qui te paie." };
+    if (s.mk.au === s.y) return { ok: 0, t: "Tu as déjà demandé cette saison. Ton club ne rouvrira pas le dossier." };
+    s.mk.au = s.y;
+    const p = chanceAu(pc);
+    if (R() < p) {
+      const n = Math.max(s.ct.sal + 5, rond(s.ct.sal * (1 + pc)));
+      s.ct.sal = n;
+      s.mo = cl(s.mo + 6, 0, 100);
+      return { ok: 1, t: `Accordé : tu passes à ${C.euro(n)} par semaine.` };
+    }
+    s.di = cl(s.di - (pc > 0.3 ? 6 : 3), 0, 100);
+    return { ok: 0, t: Marche.notes() < 6.8 ? "Refusé : la direction te demande d’abord de meilleurs matchs." : s.ct.sal > salaire(C.general(), c, Marche.roleVu(c)) ? "Refusé : tu es déjà bien payé pour ton statut." : "Refusé pour cette saison : le budget est bouclé." };
+  }
+  const chanceAu = (pc) => {
+    const s = S(), j = salaire(C.general(), C.club(), Marche.roleVu(C.club()));
+    return cl(1.3 - s.ct.sal * (1 + pc) / j * 0.85 + (Marche.notes() - 6.8) * 0.3 + (s.di - 50) * 6e-3, 0.03, 0.92);
+  };
+  const mot = (p) => p > 0.66 ? "bonnes chances" : p > 0.4 ? "une chance sur deux" : p > 0.2 ? "risqué" : "très risqué";
+  function bilan() {
+    const s = S(), a = A(), o = [];
+    for (const p of a.pl.slice()) {
+      const q = PLA[p.k];
+      if (p.k === "label" && R() < 0.12) {
+        p.v *= 2.1;
+        o.push("Ton label de musique a sorti un tube : il vaut deux fois plus.");
+      } else if (p.k === "cafe" && R() < 0.09) {
+        p.v *= 0.55;
+        o.push("Le café du quartier a pris l’eau : gros travaux, il vaut presque moitié moins.");
+      } else if (p.k === "salle" && R() < 0.08) {
+        p.v *= 0.7;
+        o.push("Une autre salle de sport a ouvert en face : la tienne perd de la valeur.");
+      }
+    }
+    return o;
+  }
+  return { MOY, base, salaire, grille, rond, A, TR, FAM, PLA, PAL, prix, impot, compte, semaine, match, mettre, retirer, placer, vendre, fortune, chercherSp, signerSp, negSp, chance, demander, signe, augmenter, chanceAu, mot, bilan, poche, mvt };
+})();
+if (typeof module !== "undefined") module.exports = Argent;

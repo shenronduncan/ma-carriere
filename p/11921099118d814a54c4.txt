@@ -1,0 +1,369 @@
+"use strict";
+const Plateau = (() => {
+  const C = Car, S = () => C.S, R = () => Math.random(), cl = (v, a, b) => v < a ? a : v > b ? b : v, ri = (a, b) => Math.floor(a + R() * (b - a + 1)), pk = (a) => a[Math.floor(R() * a.length)], lp = (a, b, t) => a + (b - a) * t, PI = Math.PI, sn = Math.sin, E = (t) => Vis.esc(String(t != null ? t : ""));
+  const FE = ["long", "chignon", "tresses", "afro", "boucle"], HAB = ["#7a1f3d", "#1f5f4a", "#40407a", "#8a5a12", "#b03a5b", "#1f7f8c", "#c2571a", "#5a2a6b"];
+  const gris = (c, a) => a > 66 ? "#e4e4e8" : a > 56 ? "#b4b4ba" : a > 48 ? "#77757a" : c;
+  const tenue = (c, f) => f ? { m: c, s: "#2b2d36", b: "#2b2d36", pan: 1, ml: c, n: "transparent" } : { m: c, s: "#33507e", b: "#33507e", pan: 1, n: "transparent" };
+  const perso = (o) => ({ num: "", nom: "", dos: "", t: 0, peau: "#8a5a3a", chev: "#17110f", sty: "court", ech: 1, kit: tenue(o.c || pk(HAB), o.f), ...o });
+  const taille = (a) => a < 2 ? 0.38 : a < 4 ? 0.5 : a < 7 ? 0.6 : a < 10 ? 0.7 : a < 13 ? 0.8 : a < 16 ? 0.9 : 1;
+  const fonc = (h, f) => {
+    const n = parseInt(String(h).slice(1), 16) || 0, v = (q) => Math.max(0, Math.min(255, Math.round(q * f))).toString(16).padStart(2, "0");
+    return "#" + v(n >> 16) + v(n >> 8 & 255) + v(n & 255);
+  };
+  function surv(c = C.club()) {
+    const c1 = c.c1, so = Vis.lum(c1) > 0.82 ? fonc(c1, 0.62) : c1;
+    return { m: so, s: "#20242e", b: "#20242e", pan: 1, ml: so, cap: Vis.lum(so) < 0.14 ? "#4a5166" : fonc(so, 0.78), mo: ["ray", "#ffffff"], n: "transparent" };
+  }
+  function moi(o = {}) {
+    const s = S(), a = C.age();
+    return { num: "", nom: "", dos: "", moi: 1, capu: +s.sty.capu || 0, peau: s.me.peau, chev: gris(C.CHEV[s.me.chev] || s.me.chev, a), sty: s.me.sty, barbe: a >= 17 ? s.me.barbe : "", lun: +s.sty.lun || 0, ech: taille(a), acc: { bo: Boutique.soulier(s.sty.ten) || s.sty.bo || "#f1f1ee" }, kit: App._ville(), ...o };
+  }
+  function monde(J) {
+    const T = Cine.monde(J);
+    J.forEach((p, i) => {
+      p.t = i;
+    });
+    return { T, J, kits: J.map((p) => p.kit) };
+  }
+  const pos = (p, x, y, a, z = 0) => {
+    p.x = x;
+    p.y = y;
+    p.a = a;
+    p.z = p.z1 = z;
+    p.vx = p.vy = 0;
+    return p;
+  }, ge = (p, k) => Cine.geste(p, k), marche = (p, dt, vx, vy) => {
+    p.x += vx * dt;
+    p.y += vy * dt;
+    p.vx = vx;
+    p.vy = vy;
+    p.ph = (p.ph || 0) + dt * 4.6;
+    p.an = null;
+  };
+  const plan = (x, y, d, h, tz, hf, v, a = 0) => ({ x: x + sn(PI + a) * d, y: y + Math.cos(PI + a) * d, h, tx: x, ty: y, tz, hf, v });
+  const ciel = (X, W, H, a, b) => {
+    const g = X.createLinearGradient(0, 0, 0, H * 0.7);
+    g.addColorStop(0, a);
+    g.addColorStop(1, b);
+    X.fillStyle = g;
+    X.fillRect(0, 0, W, H);
+  }, rond = (X, q, r, c) => {
+    X.fillStyle = c;
+    X.beginPath();
+    X.arc(q[0], q[1], r, 0, 7);
+    X.fill();
+  }, ellip = (X, q, a, b, c) => {
+    X.fillStyle = c;
+    X.beginPath();
+    X.ellipse(q[0], q[1], a, b, 0, 0, 7);
+    X.fill();
+  };
+  const arbre = (X, pj, poly, x, y, h, c = "#2f7d3a") => {
+    const a = pj(x, y, 0), b = pj(x, y, h);
+    if (b[3] < 1.5) return;
+    X.strokeStyle = "#6b4a2b";
+    X.lineWidth = Math.max(2, b[2] * 0.28);
+    X.beginPath();
+    X.moveTo(a[0], a[1]);
+    X.lineTo(b[0], b[1]);
+    X.stroke();
+    for (const [dx, dz, r] of [[-0.7, -0.1, 1], [0.7, 0, 1.05], [0, 0.6, 1.2]]) rond(X, [b[0] + dx * b[2], b[1] - dz * b[2]], r * b[2], c);
+  };
+  const DE = {
+    plage: () => ({ X, W, H, pj, poly, t }) => {
+      ciel(X, W, H, "#5fb4ea", "#d9f0fb");
+      const s = pj(9, 60, 16);
+      if (s[3] > 1) rond(X, s, W * 0.08, "#fff3b0");
+      poly([[-60, 8, 0], [60, 8, 0], [60, 90, 0], [-60, 90, 0]], "#1f8fbf");
+      for (let i = 0; i < 5; i++) {
+        const y = 8.4 + i * 2.6 + sn(t * 0.8 + i) * 0.5;
+        poly([[-60, y, 0.01], [60, y, 0.01], [60, y + 0.35, 0.01], [-60, y + 0.35, 0.01]], i ? "#7fd0ea" : "#f4fbff");
+      }
+      poly([[-60, -20, 0], [60, -20, 0], [60, 8 + sn(t * 0.8) * 0.5, 0], [-60, 8 + sn(t * 0.8) * 0.5, 0]], "#f0d79b");
+      for (const [x, y, c] of [[-3.6, 4, "#e5202b"], [4.4, 5.2, "#1f6fd0"]]) {
+        poly([[x - 0.05, y, 0], [x + 0.05, y, 0], [x + 0.05, y, 2.5], [x - 0.05, y, 2.5]], "#8a6a3a");
+        for (let i = 0; i < 4; i++) poly([[x - 1.5 + i * 0.75, y, 2.1], [x - 0.75 + i * 0.75, y, 2.1], [x, y, 2.95]], i % 2 ? "#ffffff" : c);
+      }
+    },
+    parc: () => ({ X, W, H, pj, poly, t }) => {
+      ciel(X, W, H, "#7cc4ee", "#e8f5fb");
+      poly([[-60, -20, 0], [60, -20, 0], [60, 70, 0], [-60, 70, 0]], "#6fb457");
+      poly([[-60, 9, 0.01], [60, 9, 0.01], [60, 11, 0.01], [-60, 11, 0.01]], "#d8c79c");
+      for (let i = 0; i < 7; i++) arbre(X, pj, poly, -13 + i * 4.4, 14 + i * 7 % 5, 2.6 + i % 3 * 0.5, i % 2 ? "#3a8a43" : "#2f7a3a");
+      poly([[-1.9, 1.2, 0.02], [1.9, 1.2, 0.02], [2.1, 3.6, 0.02], [-2.1, 3.6, 0.02]], "#d8323a");
+      for (let i = 0; i < 4; i++) poly([[-1.9 + i, 1.2, 0.03], [-1.45 + i, 1.2, 0.03], [-1.5 + i * 1.03, 3.6, 0.03], [-1.98 + i * 1.03, 3.6, 0.03]], "#ffffff");
+      const q = pj(1.3, 2.4, 0.2);
+      if (q[3] > 1) {
+        X.fillStyle = "#b8793a";
+        X.fillRect(q[0] - q[2] * 0.3, q[1] - q[2] * 0.22, q[2] * 0.6, q[2] * 0.36);
+      }
+    },
+    montagne: () => ({ X, W, H, pj, poly }) => {
+      ciel(X, W, H, "#4f9fdc", "#dff0fa");
+      for (const [x, h, c] of [[-16, 17, "#7f93a8"], [2, 22, "#6f8499"], [18, 15, "#8a9db0"]]) {
+        poly([[x - 16, 60, 0], [x + 16, 60, 0], [x, 60, h]], c);
+        poly([[x - 4.6, 59.9, h * 0.72], [x + 4.6, 59.9, h * 0.72], [x, 59.9, h]], "#ffffff");
+      }
+      poly([[-60, -20, 0], [60, -20, 0], [60, 58, 0], [-60, 58, 0]], "#5f9a4f");
+      poly([[-1.6, -20, 0.01], [1.6, -20, 0.01], [0.5, 40, 0.01], [-0.5, 40, 0.01]], "#c9b083");
+      for (let i = 0; i < 6; i++) arbre(X, pj, poly, (i % 2 ? 1 : -1) * (5 + i * 1.4), 10 + i * 4, 2.4, "#2f6a45");
+    },
+    marche: () => ({ X, W, H, pj, poly, texte, t }) => {
+      ciel(X, W, H, "#f2b86a", "#fdeccb");
+      poly([[-40, -20, 0], [40, -20, 0], [40, 30, 0], [-40, 30, 0]], "#c9a27a");
+      for (let i = 0; i < 5; i++) {
+        const x = -7.6 + i * 3.2, c = ["#e5202b", "#1f7a4d", "#e8a01c", "#1f5f9f", "#7a1f3d"][i];
+        poly([[x, 5, 0], [x + 2.7, 5, 0], [x + 2.7, 5, 1], [x, 5, 1]], "#8a5a2f");
+        for (let k = 0; k < 6; k++) {
+          const q = pj(x + 0.35 + k * 0.4, 4.95, 1.12);
+          if (q[3] > 1) rond(X, q, q[2] * 0.17, ["#f28c1a", "#d8323a", "#5fa83a", "#f2d21a"][(k + i) % 4]);
+        }
+        for (let k = 0; k < 4; k++) poly([[x - 0.1 + k * 0.72, 4.6, 2.5], [x + 0.62 + k * 0.72, 4.6, 2.5], [x + 0.62 + k * 0.72, 6, 3.1], [x - 0.1 + k * 0.72, 6, 3.1]], k % 2 ? "#ffffff" : c);
+      }
+    },
+    jardin: () => ({ X, W, H, pj, poly, t }) => {
+      ciel(X, W, H, "#8ecbee", "#f2f8fb");
+      poly([[-40, -20, 0], [40, -20, 0], [40, 40, 0], [-40, 40, 0]], "#69b055");
+      poly([[-6, 12, 0], [4.5, 12, 0], [4.5, 12, 4.2], [-6, 12, 4.2]], "#f1e4c8");
+      poly([[-6.6, 11.9, 4.2], [5.1, 11.9, 4.2], [-0.8, 11.9, 7]], "#b5523a");
+      poly([[-1.6, 11.9, 0], [0.1, 11.9, 0], [0.1, 11.9, 2.6], [-1.6, 11.9, 2.6]], "#6b4a2b");
+      for (const x of [-4.8, 1.6]) poly([[x, 11.9, 1.5], [x + 1.7, 11.9, 1.5], [x + 1.7, 11.9, 3], [x, 11.9, 3]], "#9fd0ea");
+      arbre(X, pj, poly, 8, 10, 2.8);
+      for (const [a, b] of [[[6, 6.2, 0], [6, 6.2, 1.5]], [[8.6, 6.2, 0], [8.6, 6.2, 1.5]], [[6, 6.2, 1.5], [8.6, 6.2, 1.5]]]) {
+        const p = pj(...a), q = pj(...b);
+        X.strokeStyle = "#fff";
+        X.lineWidth = Math.max(2, p[2] * 0.09);
+        X.beginPath();
+        X.moveTo(p[0], p[1]);
+        X.lineTo(q[0], q[1]);
+        X.stroke();
+      }
+    },
+    /* la tribune, vue du terrain : les gens autour de toi */
+    tribune: (o) => ({ X, W, H, pj, poly, texte, t }) => {
+      ciel(X, W, H, o.nuit ? "#0a0f20" : "#1c2437", o.nuit ? "#1a2238" : "#3a4560");
+      const c1 = o.c1 || "#c70101", c2 = o.c2 || "#ffffff";
+      for (let r = 7; r >= 0; r--) {
+        const y = 1.5 + r * 1.05, z = 0.5 + r * 0.5;
+        poly([[-20, y - 0.5, z - 0.5], [20, y - 0.5, z - 0.5], [20, y - 0.5, z], [-20, y - 0.5, z]], "#2a3040");
+        for (let i = 0; i < 19; i++) {
+          const x = (i - 9) * 0.98 + r % 2 * 0.45, k0 = (i * 13 + r * 29) % 17, sa = o.fete ? Math.abs(sn(t * 6 + k0)) * 0.22 : Math.max(0, sn(t * 1.4 + k0)) * 0.03, q = pj(x, y, z + 0.95 + sa);
+          if (q[3] < 1.4) continue;
+          const k = q[2] * 0.13;
+          ellip(X, [q[0], q[1] + k * 2.6], k * 1.8, k * 2, k0 % 5 === 0 ? "#23262f" : k0 % 3 ? c1 : c2);
+          rond(X, q, k, ["#8a5a3a", "#dba987", "#5a3825", "#c68e63", "#f1c9a5", "#7a4c34"][k0 % 6]);
+          ellip(X, [q[0], q[1] - k * 0.5], k, k * 0.7, ["#17110f", "#3b2416", "#17110f", "#7a4a22", "#caa24a", "#17110f"][k0 * 2 % 6]);
+          if (k0 % 7 === 0 && o.fete) poly([[x - 0.5, y - 0.1, z + 1.5 + sa], [x + 0.5, y - 0.1, z + 1.5 + sa], [x + 0.5, y - 0.1, z + 1.75 + sa], [x - 0.5, y - 0.1, z + 1.75 + sa]], k0 % 2 ? c1 : c2);
+        }
+      }
+      poly([[-20, 0.55, -1], [20, 0.55, -1], [20, 0.55, 0.1], [-20, 0.55, 0.1]], "#2a3040");
+      for (let i = -3; i <= 3; i++) poly([[i * 0.98 - 0.42, 0.42, 0], [i * 0.98 + 0.42, 0.42, 0], [i * 0.98 + 0.42, 0.42, 0.95], [i * 0.98 - 0.42, 0.42, 0.95]], c1);
+    },
+    /* le salon : le canapé, vu depuis la télé */
+    salon: (o) => ({ X, W, H, pj, poly, texte, t }) => {
+      X.fillStyle = "#231b2b";
+      X.fillRect(0, 0, W, H);
+      poly([[-9, 4, 0], [9, 4, 0], [9, 4, 5.4], [-9, 4, 5.4]], "#5a4663");
+      poly([[-9, -8, 0], [9, -8, 0], [9, 4, 0], [-9, 4, 0]], "#6d4a35");
+      poly([[-3.4, -3, 0.01], [3.4, -3, 0.01], [3.6, 1.4, 0.01], [-3.6, 1.4, 0.01]], "#8a2f3a");
+      for (const [x, z, w, h, c] of [[-3.4, 2.6, 1.3, 1, "#e9d9a6"], [-1.4, 2.9, 1, 1.2, o.c1 || "#c70101"], [2.2, 2.7, 1.6, 1.1, "#9fd0ea"]]) {
+        poly([[x, 3.95, z], [x + w, 3.95, z], [x + w, 3.95, z + h], [x, 3.95, z + h]], "#2a1c12");
+        poly([[x + 0.1, 3.94, z + 0.1], [x + w - 0.1, 3.94, z + 0.1], [x + w - 0.1, 3.94, z + h - 0.1], [x + 0.1, 3.94, z + h - 0.1]], c);
+      }
+      const b = pj(4.6, 2.6, 2.9);
+      if (b[3] > 1) {
+        const g = X.createRadialGradient(b[0], b[1], 0, b[0], b[1], b[2] * 2.4);
+        g.addColorStop(0, "rgba(255,214,140,.55)");
+        g.addColorStop(1, "rgba(255,214,140,0)");
+        X.fillStyle = g;
+        X.fillRect(b[0] - b[2] * 3, b[1] - b[2] * 3, b[2] * 6, b[2] * 6);
+      }
+      poly([[4.5, 2.6, 0], [4.7, 2.6, 0], [4.7, 2.6, 2.3], [4.5, 2.6, 2.3]], "#3a2a1c");
+      poly([[4.1, 2.6, 2.3], [5.1, 2.6, 2.3], [4.9, 2.6, 3.1], [4.3, 2.6, 3.1]], "#ffe2a8");
+      poly([[-2.7, 0.75, 0], [2.7, 0.75, 0], [2.7, 0.75, 1.35], [-2.7, 0.75, 1.35]], "#2f6a62");
+      poly([[-2.7, -0.15, 0.5], [2.7, -0.15, 0.5], [2.7, 0.75, 0.5], [-2.7, 0.75, 0.5]], "#3a7f75");
+      poly([[-2.7, -0.16, 0], [2.7, -0.16, 0], [2.7, -0.16, 0.5], [-2.7, -0.16, 0.5]], "#285a53");
+      for (const s of [-1, 1]) poly([[s * 2.55, -0.2, 0], [s * 3.05, -0.2, 0], [s * 3.05, -0.2, 0.95], [s * 2.55, -0.2, 0.95]], "#2f6a62");
+      const f = 0.05 + 0.04 * sn(t * 9) + 0.03 * sn(t * 23);
+      X.fillStyle = `rgba(120,190,255,${f})`;
+      X.fillRect(0, 0, W, H);
+    }
+  };
+  function rangs(J, max = 4) {
+    const me = J.filter((p) => p.moi), au = J.filter((p) => !p.moi), pt = au.filter((p) => p.ech < 0.86), gr = au.filter((p) => p.ech >= 0.86);
+    let b = gr.slice(0, max - 1), f = [...pt, ...gr.slice(max - 1)].slice(0, max);
+    if (!b.length && f.length && f.length < max) {
+      const L = [...f];
+      L.splice(Math.floor(L.length / 2), 0, ...me);
+      return [L, []];
+    }
+    const m = Math.floor(b.length / 2);
+    b = [...b.slice(0, m), ...me, ...b.slice(m)];
+    return f.length ? [b, f] : [b, []];
+  }
+  function balade(J0, de) {
+    const [b, f] = rangs(J0), J = [...b, ...f], M = monde(J), n = b.length;
+    const e = n > 3 ? 0.66 : n > 2 ? 0.8 : 0.92;
+    b.forEach((p, i) => pos(p, (i - (n - 1) / 2) * e, 5.5, PI));
+    f.forEach((p, i) => pos(p, (i - (f.length - 1) / 2) * (f.length > 3 ? 0.62 : 0.7) + (f.length === n ? 0.12 : 0), 4.6, PI));
+    let t = 0;
+    return { ...M, dur: 5, pas(dt) {
+      t += dt;
+      for (const p of J) p.ti += dt;
+      if (t < 2.7) for (const p of J) marche(p, dt, 0, -1.2);
+      else J.forEach((p, i) => {
+        p.vx = p.vy = 0;
+        ge(p, p.ech < 0.86 ? "saute" : i % 3 === 1 ? "poing" : "salut");
+      });
+    }, o: { decor: DE[de]({}) }, cams: () => [plan(0, b[0].y, n > 3 ? 6.6 : n > 2 ? 6 : 5.4, 1.55, 0.95, n > 3 ? 0.36 : n > 2 ? 0.4 : 0.46, 0.6, 0.1 * sn(t * 0.5))] };
+  }
+  function ballon(J, de) {
+    const M = monde(J);
+    const T = M.T;
+    T.B.off = 0;
+    pos(J[0], 7.3, 6, PI * 1.1);
+    J.slice(1).forEach((p, i) => pos(p, 3.2 - i * 1.3, 1.6 - i * 0.4, 0.6));
+    let t = 0, k = J[1] || J[0];
+    return { ...M, dur: 5.5, pas(dt) {
+      t += dt;
+      for (const p of J) p.ti += dt;
+      if (t < 1.5) {
+        Cine.aller(k, 5.6, 3.4, 2.6, dt);
+        T.B.x = k.x + 0.35;
+        T.B.y = k.y + 0.5;
+        T.B.z = 0.11;
+        J.slice(2).forEach((p, i) => Cine.aller(p, 4 - i, 2.2 - i * 0.5, 2.2, dt));
+      } else {
+        const u = cl((t - 1.5) / 0.8, 0, 1);
+        if (u < 1 && k.an !== "frappe") {
+          k.an = "frappe";
+          k.ti = 0;
+        }
+        T.B.x = lp(k.x + 0.35, 8.1, u);
+        T.B.y = lp(k.y + 0.5, 6.7, u);
+        T.B.z = 0.11 + sn(u * PI) * 0.5;
+        J[0].pl = u * 0.8;
+        J[0].x = lp(7.3, 6.7, u);
+        if (u >= 1) {
+          J.slice(1).forEach((p, i) => {
+            p.vx = p.vy = 0;
+            ge(p, i % 2 ? "poing" : "saute");
+          });
+        }
+      }
+    }, o: { decor: DE[de || "jardin"]({}) }, cams: () => [plan(5.6, 3.6, 7.4, 2.1, 0.7, 0.32, 0.58, -0.45)] };
+  }
+  function assis(J0, de, o = {}) {
+    const tr = de === "tribune", [b, f] = rangs(J0, 3), J = [...b, ...f], M = monde(J), n = b.length;
+    b.forEach((p, i) => pos(p, (i - (n - 1) / 2) * (tr ? 0.9 : 1), tr ? 0 : 0.2, PI, 0));
+    f.forEach((p, i) => tr ? pos(p, (i - (f.length - 1) / 2) * 0.9 + (f.length === n ? 0.45 : 0), 1.05, PI, 0.5) : pos(p, (i - (f.length - 1) / 2) * 0.95, -1.05, PI, 0));
+    let t = 0;
+    const S0 = { ...M, dur: 6, fete: 0, pas(dt) {
+      t += dt;
+      J.forEach((p, i) => {
+        p.ti += dt;
+        p.vx = p.vy = 0;
+        ge(p, S0.fete ? i % 2 ? "saute" : "poing" : S0.geste || (!tr && i >= n ? "assis" : "banc"));
+      });
+    }, cams: () => [plan(0, 0, o.d || (n > 2 ? 5.6 : 4.8), f.length && tr ? 1.75 : 1.5, 0.95, o.hf || (n > 2 ? 0.37 : 0.46), 0.58, 0.12 * sn(t * 0.4) + (o.a || 0))] };
+    S0.o = { decor: DE[de]({ ...o, get fete() {
+      return S0.fete;
+    } }) };
+    return S0;
+  }
+  function seul(J, de, g = "salut", o = {}) {
+    const M = monde(J), n = J.length;
+    J.forEach((p, i) => pos(p, (i - (n - 1) / 2) * 0.95, 2.6, PI));
+    let t = 0;
+    return { ...M, dur: 5, pas(dt) {
+      t += dt;
+      J.forEach((p, i) => {
+        p.ti += dt;
+        ge(p, Array.isArray(g) ? g[i % g.length] : g);
+      });
+    }, o: { decor: DE[de](o) }, cams: () => [plan(0, 2.6, (o.d || 4.6) - t * 0.08, 1.5, 1.05, o.hf || 0.52, 0.58, 0.12 * sn(t * 0.5))] };
+  }
+  let L0 = null;
+  function ouvrir(cfg, fin) {
+    if (L0) L0.sortir(1);
+    const el = document.createElement("div");
+    el.className = "cine gala plt";
+    el.innerHTML = '<canvas></canvas><div class="cin-t" aria-live="polite"></div><div class="gal-d"></div><div class="cin-b"><button class="gb al">Passer</button></div>';
+    document.body.append(el);
+    const q = (z2) => el.querySelector(z2), ti = q(".cin-t"), dd = q(".gal-d"), bt = q(".cin-b button");
+    Rendu.lier(q("canvas"));
+    Rendu.options({ ...Video.optR(), ...cfg.opt || {} });
+    Rendu.taille();
+    Rendu.vider();
+    let P = cfg.pas.slice(), i = -1, z = null, sc = null, t = 0, lt = performance.now(), raf = 0, ouv = 1;
+    function va(n) {
+      i = n;
+      z = P[i];
+      if (!z) return sortir();
+      t = 0;
+      sc = typeof z.sc === "function" ? z.sc() : z.sc || sc;
+      if (z.fete) Rendu.fete(z.fete);
+      if (z.son && Son[z.son]) Son[z.son]();
+      ti.innerHTML = (z.t ? `<b class="pt">${E(z.t)}</b>` : "") + (z.s ? `<small>${E(z.s)}</small>` : "") + (z.q ? `<p class="gal-q">${E(z.q)}</p>` : "");
+      ti.classList.remove("on");
+      void ti.offsetWidth;
+      ti.classList.add("on");
+      dd.innerHTML = "";
+      const der = i === P.length - 1 && !z.c;
+      bt.hidden = !!z.c;
+      bt.textContent = der ? cfg.fin || "Continuer" : "Passer";
+      bt.classList.toggle("al", !der);
+      if (z.c) {
+        dd.innerHTML = (z.cq ? `<p>${E(z.cq)}</p>` : "") + z.c.map((c, k) => `<button class="gb${k ? " al" : ""}" data-k="${k}">${E(c[0])}${c[2] ? `<small>${E(c[2])}</small>` : ""}</button>`).join("");
+        dd.querySelectorAll("[data-k]").forEach((b) => b.onclick = () => {
+          const r = z.c[+b.dataset.k][1]();
+          if (Array.isArray(r)) P.splice(i + 1, 0, ...r);
+          va(i + 1);
+        });
+      }
+    }
+    function boucle(n) {
+      if (!ouv) return;
+      raf = requestAnimationFrame(boucle);
+      const dt = cl((n - lt) / 1e3, 0, 0.05);
+      lt = n;
+      if (!sc) return;
+      t += dt;
+      sc.pas(dt);
+      const V = sc.cams();
+      Rendu.cine(sc.T, { kits: sc.kits, ag: 0, fl: 0, ...sc.o }, dt, V);
+      if (!z.c && i < P.length - 1 && t > (z.d || sc.dur || 4)) va(i + 1);
+    }
+    function sortir(m) {
+      if (!ouv) return;
+      ouv = 0;
+      cancelAnimationFrame(raf);
+      removeEventListener("resize", rz);
+      el.remove();
+      Son.silence();
+      L0 = null;
+      if (!m && fin) fin();
+    }
+    const rz = () => Rendu.taille();
+    addEventListener("resize", rz);
+    bt.onclick = () => va(i + 1);
+    q("canvas").onclick = () => {
+      if (!z.c && i < P.length - 1 && t > 0.7) va(i + 1);
+    };
+    if (cfg.amb) Son.ambiance(cfg.amb);
+    L0 = { el, sortir, va, get i() {
+      return i;
+    }, get z() {
+      return z;
+    }, get sc() {
+      return sc;
+    }, P };
+    va(0);
+    raf = requestAnimationFrame(boucle);
+    return L0;
+  }
+  return { DE, surv, moi, perso, taille, gris, monde, balade, ballon, assis, seul, ouvrir, pos, plan, tenue, FE, HAB, get L0() {
+    return L0;
+  } };
+})();
+if (typeof module !== "undefined") module.exports = Plateau;

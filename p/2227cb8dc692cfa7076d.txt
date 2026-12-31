@@ -1,0 +1,317 @@
+"use strict";
+const Nation = (() => {
+  const C = Car, M = Monde, S = () => C.S, W = () => M.W, R = () => Math.random(), cl = (v, a, b) => v < a ? a : v > b ? b : v, ri = (a, b) => Math.floor(a + R() * (b - a + 1)), pk = (a) => a[Math.floor(R() * a.length)], ga = () => R() + R() + R() - 1.5, E = (t) => Vis.esc(String(t != null ? t : "")), pl = (n, m) => n + " " + m + (n > 1 ? "s" : "");
+  const B = () => {
+    const s = S();
+    return s.sls = s.sls || { niv: {}, j: {}, fil: null, sys: "", ch: "", inv: [], pal: [], rel: 50, av: -99, his: [] };
+  }, na = () => S().me.nat, PY = () => M.D.pays, sem = () => S().y * 100 + S().sea.i;
+  function charger() {
+    const P = PY(), n = B().niv;
+    for (const k in P) {
+      const p = P[k];
+      if (p.b0 === void 0) p.b0 = p[4];
+      p[4] = Math.round((p.b0 + (n[k] || 0)) * 10) / 10;
+    }
+  }
+  function bouger(k, v, mot) {
+    var _a, _b;
+    const b = B(), p = PY()[k];
+    if (!p) return 0;
+    const a = b.niv[k] || 0;
+    b.niv[k] = Math.round(cl(a + v, -9, cl(96 - ((_a = p.b0) != null ? _a : p[4]), 0, 11)) * 100) / 100;
+    p[4] = Math.round((((_b = p.b0) != null ? _b : p[4]) + b.niv[k]) * 10) / 10;
+    if (k === na() && Math.abs(v) >= 0.05) b.der = [Math.round(v * 10) / 10, mot || ""];
+    return b.niv[k] - a;
+  }
+  const rangs = () => {
+    const P = PY(), L = Object.keys(P).sort((a, b) => P[b][4] - P[a][4]), z = P[na()][3], c = L.filter((k) => P[k][3] === z);
+    return { m: L.indexOf(na()) + 1, n: L.length, z: c.indexOf(na()) + 1, zn: c.length, Z: { A: "d’Afrique", E: "d’Europe", S: "d’Amérique du Sud", N: "d’Amérique du Nord", I: "d’Asie", O: "d’Océanie" }[z] || "du continent", L };
+  };
+  const GRP = (p) => p === 0 ? 0 : p < 4 ? 1 : p < 7 ? 2 : 3, GN = ["Gardiens", "Défenseurs", "Milieux", "Attaquants"], QUO = [3, 9, 8, 8], RES = [1, 5, 5, 4], PO = ["GB", "DC", "DG", "DD", "MDC", "MC", "MOC", "AG", "AD", "BU"], gr = (q) => {
+    var _a;
+    return (_a = q.g) != null ? _a : GRP(q.p);
+  };
+  const EQ = () => {
+    const e = PY()[na()][3] === "E";
+    return [["A", "Équipe A", 99, 0], [e ? "U21" : "U23", e ? "Espoirs U21" : "Espoirs U23", e ? 21 : 23, 13], ["U20", "U20", 20, 19], ["U17", "U17", 17, 31], ["U15", "U15", 15, 38]];
+  }, eq = (k) => EQ().find((e) => e[0] === k);
+  const moi = () => {
+    const s = S(), x = C.perfs ? C.perfs() : { n: 6.7, k: 0 }, g = C.general(), pf = cl((x.n - 6.7) * 3.2, -3, 4) * Math.min(1, (x.k || 0) / 4);
+    return { moi: 1, n: s.me.fn + " " + s.me.ln, p: GPO(), g: /^M[GD]$/.test(s.pos) ? 2 : void 0, po: s.pos, a: C.age(), o: g, sc: g + pf + s.re * 0.02, k: s.k };
+  }, GPO = () => {
+    var _a;
+    return (_a = Stats.POI[S().pos]) != null ? _a : 5;
+  };
+  function remplir(k) {
+    const b = B(), s = S(), e = eq(k), c = s.y + "|" + k;
+    if (k === "A") {
+      if (b.fil && b.fil.c === c) return b.fil.L;
+    } else if (b.j[k] && b.j[k].c === c) return b.j[k].L;
+    const f = PY()[na()][4], L = [], n = k === "A" ? 46 : 44, m = k === "A" ? f - 12 : f - e[3];
+    for (let i = 0; i < n; i++) {
+      const p = [0, 1, 1, 1, 2, 3, 4, 5, 5, 6, 7, 8, 9, 9][i % 14];
+      L.push([M.nomAlea(na()), p, Math.round((m + ga() * (k === "A" ? 6 : 6.5)) * 10) / 10, k === "A" ? ri(20, 33) : ri(Math.max(13, e[2] - 2), e[2])]);
+    }
+    const o = { c, L };
+    if (k === "A") b.fil = o;
+    else b.j[k] = o;
+    return L;
+  }
+  let mem = null;
+  function liste(k) {
+    var _a, _b, _c;
+    const s = S(), cle = [na(), s.y, s.sea.i, k, s.k, s.t0, (B().inv || []).length, C.general()].join();
+    if (mem && mem[cle]) return mem[cle];
+    const n = na(), e = eq(k) || EQ()[0], L = [], vu = /* @__PURE__ */ new Set();
+    const add = (q) => {
+      var _a2;
+      if (vu.has(q.n)) return;
+      vu.add(q.n);
+      q.sc = (_a2 = q.sc) != null ? _a2 : q.o;
+      L.push(q);
+    };
+    if (k === "A") {
+      for (const c of W().c) for (const p of c.j) if (p.c === n) add({ n: p.n, p: p.p, o: p.o, a: W().y - p.a, k: c.i, c, f: p.f, u: p.u, sc: p.o + (c.d ? -1.5 : 0) + (W().y - p.a > 33 ? -2 : 0) });
+    }
+    if (k !== "A") {
+      const at = s.jc || [];
+      for (const j of at) if (j.c === n && (j.a || C.age()) <= e[2]) add({ n: j.n, p: (_a = j.p) != null ? _a : 5, o: C.nivJ(C.ageJ(), C.club().r) + (j.d || 0), a: j.a || C.age(), k: s.k, u: j.u });
+      for (const c of W().c) for (const p of c.j) if (p.c === n && W().y - p.a <= e[2] && W().y - p.a >= e[2] - 4 && p.o < PY()[n][4] - 3) add({ n: p.n, p: p.p, o: p.o, a: W().y - p.a, k: c.i, f: p.f, u: p.u });
+    }
+    if (typeof Potes !== "undefined") {
+      for (const x of Potes.tous()) if (x.ft && x.x === "h" && Potes.age(x) <= e[2] && (k !== "A" || x.ft === 2)) add({ n: x.n, p: (_b = x.pp) != null ? _b : x.pp = ri(1, 9), o: Math.round(PY()[n][4] - (k === "A" ? 9 : e[3]) + (x.ft === 2 ? 2 : -2)), a: Potes.age(x), k: (_c = x.pk) != null ? _c : -1, pote: x.id });
+    }
+    for (const i of B().inv || []) if (i.k === k && i.v === s.y) add({ n: i.n, p: i.p, o: i.o, a: i.a, k: i.c, inv: 1 });
+    for (const q of remplir(k)) add({ n: q[0], p: q[1], o: q[2], a: q[3], k: -1 });
+    if (C.age() <= e[2]) add(moi());
+    L.sort((a, b) => b.sc - a.sc);
+    const c28 = [], c15 = [], m = [0, 0, 0, 0], r = [0, 0, 0, 0];
+    for (const q of L) {
+      const g2 = gr(q);
+      if (m[g2] < QUO[g2]) {
+        m[g2]++;
+        c28.push(q);
+        q.st = 2;
+      } else if (r[g2] < RES[g2]) {
+        r[g2]++;
+        c15.push(q);
+        q.st = 1;
+      } else q.st = 0;
+    }
+    const me = L.find((q) => q.moi), g = me ? gr(me) : 0, G = me ? L.filter((q) => gr(q) === g) : [], o = { k, L, c28, c15, c60: L.slice(0, 60), me, rg: me ? L.indexOf(me) + 1 : 0, rp: me ? G.indexOf(me) + 1 : 0, gp: G.length, g, seuil: G[QUO[g] - 1] ? G[QUO[g] - 1].sc : 0 };
+    mem = mem && Object.keys(mem).length < 8 ? mem : {};
+    mem[cle] = o;
+    return o;
+  }
+  function appel() {
+    const s = S(), a = C.age();
+    if (s.bl) return null;
+    const b = B(), n = sem(), T = (k) => {
+      const z = liste(k);
+      if (!z.me) return 0;
+      if (z.me.st === 2) return 1;
+      return z.me.st === 1 && hz(k) < 0.38 ? 1 : 0;
+    }, hz = (k) => M.hz ? M.hz(n % 997, k.charCodeAt(1) || 65, s.k % 89) : R();
+    if (a >= 15 && (s.re >= 12 || a >= 18) && T("A")) return "A";
+    const E2 = EQ();
+    for (const [k, , mx] of E2.slice(1)) {
+      const mn = { U15: 13, U17: 14, U20: 16, U21: 18, U23: 18 }[k];
+      if (a >= mn && a <= mx && T(k)) return k;
+    }
+    return null;
+  }
+  const FO = () => M.FO && M.FO.length ? M.FO : ["4-3-3", "4-4-2", "4-2-3-1", "3-5-2", "3-4-3", "5-3-2", "4-5-1"];
+  const coach = () => {
+    const b = B();
+    if (!b.ch) {
+      b.ch = M.nomAlea(na());
+      b.sys = pk(["4-3-3", "4-2-3-1", "4-4-2"].filter((f) => FO().includes(f)));
+      b.car = pk(["prudent", "joueur", "têtu", "curieux"]);
+    }
+    return b.ch;
+  }, systeme = () => {
+    coach();
+    return B().sys || "4-3-3";
+  };
+  const caps = () => S().sel.A || 0, poids = () => {
+    const s = S(), z = liste("A");
+    return cl(caps() * 1.1 + (s.cap ? 8 : 0) + (z.me && z.rg ? Math.max(0, 34 - z.rg) : 0) + s.re * 0.22, 0, 100);
+  };
+  const peut = () => {
+    const e = C.age(), z = EQ().find((q) => q[0] !== "A" && (S().sel[q[0]] || 0) > 0);
+    return caps() > 0 || !!z && e >= 16;
+  };
+  function conseiller(f) {
+    const b = B(), n = sem();
+    coach();
+    if (n - b.av < 4) return { t: `${b.ch} a dit qu’il réfléchissait. Laisse-lui quelques matchs.`, non: 1 };
+    b.av = n;
+    const p = cl(0.16 + poids() * 7e-3 + (b.car === "curieux" ? 0.16 : b.car === "têtu" ? -0.14 : 0) + (b.rel - 50) * 4e-3, 0.05, 0.86);
+    if (R() < p) {
+      b.sys = f;
+      b.rel = cl(b.rel + 3, 0, 100);
+      return { t: pk([`Il a dessiné le ${f} sur une serviette. Puis il a gardé la serviette.`, `« Le ${f}… J’y pensais. » Personne n’y pensait. Vous allez jouer comme ça.`]), oui: 1 };
+    }
+    b.rel = cl(b.rel - 1, 0, 100);
+    return { t: pk(["« Merci. » Il a dit ça comme on ferme une porte. Doucement.", "« Tu joues, je choisis. » Il souriait. Un peu.", `Il a écouté jusqu’au bout. Puis il a demandé l’heure du bus.`]), non: 1 };
+  }
+  const vrai = (n) => typeof Vues !== "undefined" && Vues.vrai ? Vues.vrai(n) : false;
+  function candidats() {
+    const b = B(), s = S(), n = na(), c = s.y + "";
+    if (b.ca && b.ca.c === c) return b.ca.L;
+    const f = PY()[n][4], L = [], GR = Object.keys(PY()).filter((k) => k !== n && PY()[k][4] >= f - 4 && /^(E|N)$/.test(PY()[k][3])).sort((x, y) => PY()[y][4] - PY()[x][4]).slice(0, 9), X = [];
+    for (const c2 of W().c) for (const p of c2.j) if (GR.includes(p.c) && W().y - p.a <= 25 && p.o >= f - 11 && p.o <= f + 7 && !vrai(p.n) && (p.u * 7919 + (W().gr || 1) % 1e3 * 13) % 23 === 3) X.push([p, c2]);
+    X.sort(() => R() - 0.5);
+    for (const [p, c2] of X.slice(0, 3)) L.push({ t: "bi", n: p.n, u: p.u, p: p.p, o: p.o, a: W().y - p.a, c: c2.i, de: p.c });
+    while (L.length < 4 && GR.length) {
+      const g = pk(GR), l = W().c.filter((q) => (M.ligue(q.L) || {}).p === g);
+      L.push({ t: "bi", n: M.nomAlea(R() < 0.6 ? n : g), p: ri(1, 9), o: Math.round(f + ga() * 7 - 1), a: ri(18, 24), c: l.length ? pk(l).i : -1, de: g, neuf: 1 });
+    }
+    for (let i = 0; i < 3; i++) L.push({ t: "je", n: M.nomAlea(n), p: ri(1, 9), o: Math.round(f - ri(4, 11)), a: ri(17, 20), c: -1, neuf: 1 });
+    b.ca = { c, L };
+    return L;
+  }
+  const chanceOui = (q) => {
+    const f = PY()[na()][4];
+    if (q.t === "je") return cl(0.3 + (q.o - (liste("A").seuil - 7)) * 0.07, 0.06, 0.9);
+    const g = PY()[q.de], au = q.o - (g[4] - 3);
+    return cl(0.62 - au * 0.055 + (f - 74) * 0.012 + S().re * 2e-3 + (caps() > 9 ? 0.06 : 0), 0.05, 0.92);
+  };
+  function proposer(i) {
+    const b = B(), L = candidats(), q = L[i];
+    if (!q || q.fait) return null;
+    q.fait = 1;
+    const p = chanceOui(q), n = q.n.split(" ")[0], g = q.de ? PY()[q.de][0] : "";
+    if (R() < p) {
+      (b.inv = b.inv || []).push({ n: q.n, p: q.p, o: q.o, a: q.a, c: q.c, k: "A", v: S().y });
+      if (q.u) for (const c of W().c) {
+        const j = c.j.find((x) => x.u === q.u);
+        if (j) {
+          j.c = na();
+          break;
+        }
+      }
+      bouger(na(), cl((q.o - (PY()[na()][4] - 6)) * 0.03, 0.05, 0.4), `${n} rejoint l’équipe`);
+      q.oui = 1;
+      mem = null;
+      return { oui: 1, t: q.t === "je" ? pk([`${coach()} est allé le voir jouer. Sous la pluie. Il est revenu avec un numéro de téléphone.`, `« Il a quel âge ? » Puis : « Il vient. »`]) : pk([`${n} a appelé sa grand-mère avant de répondre. C’est elle qui a dit oui.`, `« J’attendais qu’on me le demande. » ${n} vient.`, `Il a hésité trois jours. Puis il t’a envoyé une photo de lui, enfant, avec le maillot du pays.`]) };
+    }
+    q.non = 1;
+    return { t: q.t === "je" ? pk(["« Trop tôt. » Il a quand même noté le nom.", `${coach()} préfère attendre un an. Le petit, lui, s’entraîne déjà plus fort.`]) : q.o > PY()[q.de][4] - 4 ? `${n} t’a remercié. Longuement. Il attend l’appel ${duP(q.de)}, et il a de bonnes raisons de l’attendre.` : pk([`${n} ne se sent pas prêt à choisir. « Demande-moi l’année prochaine. »`, `« Ma tête dit oui, mon club dit non. » Il n’a pas voulu en dire plus.`]) };
+  }
+  const duP = (k) => typeof Scn !== "undefined" && Scn.duP ? Scn.duP(k) : "de " + PY()[k][0];
+  function apresMatch(r) {
+    if (!r || !r.nat) return;
+    const T = r.c === "T", ad = PY()[r.o], me = PY()[na()];
+    if (r.nat !== "A") {
+      bouger(na(), (r.v > 0 ? 0.03 : r.v < 0 ? -0.02 : 0) * (T ? 2 : 1), r.v > 0 ? "les jeunes gagnent" : "les jeunes perdent");
+      return;
+    }
+    const d = ad ? ad[4] - me[4] : 0, v = r.v > 0 ? cl(0.16 + d * 0.022, 0.04, 0.7) : r.v === 0 ? cl(d * 0.014, -0.1, 0.25) : -cl(0.17 - d * 0.02, 0.04, 0.6);
+    bouger(na(), v * (T ? 1.9 : 1), r.v > 0 ? `victoire ${T ? "en tournoi" : ""} contre ${ad ? ad[0] : "eux"}`.replace("  ", " ") : r.v < 0 ? `défaite contre ${ad ? ad[0] : "eux"}` : `nul contre ${ad ? ad[0] : "eux"}`);
+    if (ad) bouger(r.o, -v * 0.6);
+    B().his = [[S().y, Math.round(me[4] * 10) / 10], ...(B().his || []).filter((h) => h[0] !== S().y)].slice(0, 14);
+  }
+  const TOU = (z, y) => y >= 2030 && (y - 2030) % 4 === 0 ? ["Coupe du monde", "M"] : z === "A" ? y === 2027 || y % 4 === 0 ? ["Coupe d’Afrique des nations", "A"] : null : z === "N" ? y % 2 === 1 ? ["Gold Cup", "N"] : null : z === "I" ? y % 4 === 3 ? ["Coupe d’Asie", "I"] : null : z === "E" && y % 2 === 1 ? ["Ligue des nations", "E"] : y % 4 === 0 ? [{ E: "Euro", S: "Copa América", N: "Gold Cup", I: "Coupe d’Asie", O: "Coupe d’Océanie" }[z] || "Coupe continentale", z] : null;
+  const ptsLN = () => (S().res || []).filter((r) => r.nat === "A" && r.y === S().y && /^Ligue des nations/.test(r.nc || "")).reduce((a, r) => a + (r.v > 0 ? 3 : r.v === 0 ? 1 : 0), 0);
+  function rdv(eq2, y, m) {
+    if (eq2 !== "A") return null;
+    const z = PY()[na()][3], tit = (t, a) => ((B().pal || []).find((p) => p[1] === t && p[0] === a) || [])[2];
+    if (m === 3 && (y + 1) % 4 === 2) {
+      const e = tit("Euro", y - 1), c = tit("Copa América", y - 1);
+      if (e && c && e !== c && (e === na() || c === na())) return { nc: "Finalissima", na: e === na() ? c : e, ti: 1 };
+    }
+    if (z === "E" && y % 2 === 0 && m > 7) return { nc: "Ligue des nations" };
+    if (z === "N" && y % 2 === 0) {
+      if (m > 7) return { nc: "Ligue des nations CONCACAF" };
+      if (m === 3 && ptsLN() >= 6) return { nc: "Finale de la Ligue des nations CONCACAF", ti: 1 };
+    }
+    if (z === "A" && y >= 2029 && m > 7) {
+      if (m < 11) return { nc: "Ligue des nations africaine" };
+      if (ptsLN() >= 4) return { nc: "Finale de la Ligue des nations africaine", ti: 1 };
+    }
+    return null;
+  }
+  function ete(gagne) {
+    const b = B(), s = S(), y = s.y + 1, P = PY(), vu = /* @__PURE__ */ new Set();
+    b.pal = b.pal || [];
+    for (const z of ["A", "E", "S", "N", "I"]) {
+      const t = TOU(z, y);
+      if (!t || vu.has(t[0])) continue;
+      vu.add(t[0]);
+      if (b.pal.some((p) => p[0] === y && p[1] === t[0])) continue;
+      let L = Object.keys(P).filter((k) => t[1] === "M" || P[k][3] === t[1]).sort((a, c) => P[c][4] - P[a][4]).slice(0, t[1] === "M" ? 14 : 9);
+      const mz = t[1] === "M" || P[na()][3] === t[1];
+      let w;
+      if (mz && gagne === t[0]) w = na();
+      else {
+        if (mz) L = L.filter((k) => k !== na() || !s.sea.t);
+        const q = L.map((k) => Math.pow(1.17, P[k][4] - 70)), S0 = q.reduce((a, c) => a + c, 0);
+        let x = R() * S0, i = 0;
+        while (i < L.length - 1 && (x -= q[i]) > 0) i++;
+        w = L[i];
+      }
+      const f2 = pk(L.filter((k) => k !== w).slice(0, 6));
+      bouger(w, w === na() ? 2.2 : 1.5, `${t[0]} gagnée`);
+      bouger(f2, 0.7, `finale : ${t[0]}`);
+      b.pal.unshift([y, t[0], w, f2]);
+    }
+    b.pal = b.pal.slice(0, 18);
+    for (const k in P) {
+      const a = b.niv[k] || 0;
+      bouger(k, -a * 0.12 + ga() * 0.42);
+    }
+    if (R() < 0.22) {
+      b.ch = "";
+      coach();
+    }
+    b.ca = null;
+    mem = null;
+  }
+  let vue = { k: "", l: 28 };
+  const tete = (q, ha) => q.moi ? Vis.face({ peau: S().me.peau, sty: S().me.sty, chev: C.CHEV[S().me.chev] || S().me.chev, barbe: C.age() >= 17 ? S().me.barbe : "non", age: C.age(), haut: ha, fond: "#dfe3ea" }) : q.f ? Vis.photo({ n: q.n, f: q.f }, { c1: ha }) : Vis.face({ ...C.look({ u: q.u || [...q.n].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7) % 1e6 }, na()), age: q.a, haut: ha, fond: "#dfe3ea" }), club = (q) => q.k >= 0 && W().c[q.k] ? W().c[q.k].n : "Joue au pays";
+  const defaut = () => {
+    const a = C.age();
+    for (const [k, , mx] of [...EQ()].reverse()) if (k !== "A" && a <= mx) return k;
+    return "A";
+  };
+  function statut(k) {
+    const z = liste(k), e = eq(k);
+    if (!z.me) return "";
+    const g = GN[z.g].toLowerCase();
+    return z.me.st === 2 ? `Tu es dans les 28. ${z.rp}${z.rp > 1 ? "e" : "er"} sur ${z.gp} ${g}.` : z.me.st === 1 ? `Tu es réserviste. Si quelqu’un se blesse, tu pars. ${z.rp}e sur ${z.gp} ${g}.` : `Tu es ${z.rp}e sur ${z.gp} ${g}, ils en prennent ${QUO[z.g]}. Il te manque environ ${Math.max(1, Math.round(z.seuil - z.me.sc))} ${Math.round(z.seuil - z.me.sc) > 1 ? "points" : "point"} de niveau ou de forme.`;
+  }
+  function onglet({ gb, ca, jau }) {
+    charger();
+    const k0 = vue.k && eq(vue.k) ? vue.k : defaut(), z = liste(k0), P = PY()[na()], r = rangs(), b = B(), v = Math.round((P[4] - P.b0) * 10) / 10, ha = typeof App !== "undefined" && App._natC ? App._natC(na()).c1 : "#1f7a4d";
+    coach();
+    const L = vue.l === 60 ? z.c60 : vue.l === 15 ? z.c15 : z.c28;
+    let h = ca(P[0], "", `<div class="qui"><span class="av dr">${Vis.drapeau(na(), 1)}</span><div><b>Niveau ${Math.round(P[4])}</b><small>${r.z}${r.z > 1 ? "e" : "er"} ${r.Z}, ${r.m}${r.m > 1 ? "e" : "er"} sur ${r.n} pays</small></div></div>${jau("Force", cl((P[4] - 45) * 2, 3, 100))}<p class="s">${v >= 0.3 ? `En hausse : +${String(v).replace(".", ",")} depuis le début.` : v <= -0.3 ? `En baisse : ${String(v).replace(".", ",").replace("-", "−")} depuis le début.` : "Stable pour l’instant."}${b.der && b.der[1] ? ` Dernier mouvement : ${E(b.der[1])}.` : ""}</p>`);
+    h += ca("Où tu en es", "", EQ().filter((e) => C.age() <= e[2] && (e[0] === "A" ? C.age() >= 15 : C.age() >= e[2] - (e[0] === "U20" || /U2[13]/.test(e[0]) ? 4 : 3))).map((e) => `<div class="st"><div><b>${e[1]}${S().sel[e[0]] ? " · " + pl(S().sel[e[0]], "match") : ""}</b><small>${statut(e[0])}</small></div></div>`).join("") || '<p class="s">Les premières listes arrivent à 13 ans.</p>');
+    h += ca("La liste", `${E(eq(k0)[1])}, choisie par ${E(b.ch)}.`, `<div class="gr">${EQ().map((e) => `<button class="ch" data-a="nak" data-v="k:${e[0]}" aria-pressed="${e[0] === k0}">${e[0] === "A" ? "A" : e[0]}</button>`).join("")}</div><div class="gr trois">${[[28, "Les 28"], [15, "Les 15 réservistes"], [60, "Les 60 plus forts"]].map(([n, t]) => `<button class="ch" data-a="nak" data-v="l:${n}" aria-pressed="${vue.l === n}">${t}</button>`).join("")}</div>` + (vue.l === 60 ? L.map((q, i) => lig(q, ha, i + 1)).join("") : GN.map((t, g) => {
+      const G = L.filter((q) => gr(q) === g);
+      return G.length ? `<label>${t}</label>${G.map((q) => lig(q, ha)).join("")}` : "";
+    }).join("")));
+    h += ca("Le sélectionneur", `${E(b.ch)}, plutôt ${b.car || "prudent"}. Il joue en ${b.sys}.`, peut() ? gb("Conseiller un système", "nac", "", "al pt") + (caps() > 0 || C.age() >= 17 ? gb("Proposer un joueur", "nap", "", "al pt") : "") : '<p class="s">Joue d’abord un match avec le maillot du pays. Ensuite, il t’écoutera.</p>');
+    if ((b.pal || []).length) h += ca("Les derniers tournois", "", b.pal.slice(0, 8).map((p) => `<div class="li"><span>${p[0]} · ${E(p[1])}</span><b>${E((PY()[p[2]] || ["?"])[0])}</b></div>`).join(""));
+    return h;
+  }
+  const lig = (q, ha, i) => `<div class="lm${q.moi ? " mj0" : ""}">${i ? `<span class="rgn">${i}</span>` : ""}<span class="av">${tete(q, ha)}</span><div><b>${E(q.n)}</b><small>${q.po || PO[q.p]} · ${pl(q.a, "an")} · ${E(club(q))}${q.pote ? " · ton pote" : q.inv ? " · convaincu par toi" : ""}</small></div><b class="not" style="--c:${q.o >= 80 ? "#1ea55b" : q.o >= 65 ? "#5a9e2c" : "#8a8f98"}">${Math.round(q.o)}</b></div>`;
+  const feuilleSys = ({ fx, gb }) => `${fx("Quel système ?")}<p class="s">Il joue en ${B().sys}. Plus tu comptes dans le groupe, plus il t’écoute.</p><div class="gr trois">${FO().map((f) => `<button class="ch" data-a="nas" data-v="${f}" aria-pressed="${f === B().sys}">${f}</button>`).join("")}</div>${gb("Une autre fois", "fermer", "", "al")}`;
+  const feuilleJou = ({ fx, gb }) => `${fx("Proposer un joueur")}<p class="s">Des jeunes du pays, et des joueurs qui ont deux passeports. Chacun répond comme il veut. Une fois par an.</p>${candidats().map((q, i) => {
+    const p = chanceOui(q);
+    return `<div class="st"><div><b>${E(q.n)}</b><small>${PO[q.p]} · ${pl(q.a, "an")} · niveau ${Math.round(q.o)} · ${q.de ? "aussi " + E(PY()[q.de][1]) + ", " + E(club({ k: q.c })) : "jeune du championnat"}<br>${q.oui ? "Il a dit oui." : q.non ? "Il a dit non." : p > 0.6 ? "Il a l’air d’accord" : p > 0.32 ? "Il hésite" : "Ce sera difficile"}</small></div>${q.fait ? "" : `<button class="et v" style="border:0;min-height:.8rem" data-a="naj" data-v="${i}">Appeler</button>`}</div>`;
+  }).join("")}${gb("Fermer", "fermer", "", "al")}`;
+  function carteMatch({ gb, ca }, f) {
+    if (!f || f.c !== "N" && f.c !== "T" || !f.eq) return "";
+    const z = liste(f.eq);
+    return ca("La liste est tombée", `${E(B().ch || coach())} a choisi 28 joueurs. ${z.me && z.me.st === 1 ? "Tu étais réserviste. Un blessé, et te voilà." : "Tu en fais partie."}`, gb("Voir la liste", "nal", f.eq, "al pt"));
+  }
+  return { rdv, ptsLN, B, charger, bouger, rangs, liste, appel, coach, systeme, conseiller, candidats, proposer, apresMatch, ete, onglet, feuilleSys, feuilleJou, carteMatch, peut, EQ, TOU, set vue(v) {
+    Object.assign(vue, v);
+    mem = null;
+  }, get vue() {
+    return vue;
+  } };
+})();
+if (typeof module !== "undefined") module.exports = Nation;

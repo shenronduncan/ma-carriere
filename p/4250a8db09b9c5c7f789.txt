@@ -1,0 +1,114 @@
+"use strict";
+const Son = /* @__PURE__ */ (() => {
+  let AC = null, foule = null, vol = null, on = 1;
+  function ac() {
+    if (!on) return null;
+    try {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      if (AC.state === "suspended") AC.resume();
+    } catch (e) {
+      AC = null;
+    }
+    return AC;
+  }
+  function br(d, f, q, g, w = 0) {
+    const a = ac();
+    if (!a) return;
+    const n = a.sampleRate * d | 0, b = a.createBuffer(1, n, a.sampleRate), c = b.getChannelData(0);
+    for (let i = 0; i < n; i++) c[i] = Math.random() * 2 - 1;
+    const s = a.createBufferSource(), fl = a.createBiquadFilter(), v = a.createGain(), t = a.currentTime + w;
+    s.buffer = b;
+    fl.type = "bandpass";
+    fl.frequency.value = f;
+    fl.Q.value = q;
+    v.gain.setValueAtTime(1e-4, t);
+    v.gain.linearRampToValueAtTime(g, t + Math.min(0.15, d * 0.1));
+    v.gain.exponentialRampToValueAtTime(1e-4, t + d);
+    s.connect(fl).connect(v).connect(a.destination);
+    s.start(t);
+  }
+  function no(f, f2, d, g, ty = "sine", w = 0) {
+    const a = ac();
+    if (!a) return;
+    const o = a.createOscillator(), v = a.createGain(), t = a.currentTime + w;
+    o.type = ty;
+    o.frequency.setValueAtTime(f, t);
+    o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    v.gain.setValueAtTime(g, t);
+    v.gain.exponentialRampToValueAtTime(1e-4, t + d);
+    o.connect(v).connect(a.destination);
+    o.start(t);
+    o.stop(t + d);
+  }
+  return {
+    frappe(k = 1) {
+      no(170, 55, 0.13, 0.42 * k);
+      br(0.06, 1500, 0.7, 0.2 * k);
+    },
+    passe() {
+      no(150, 70, 0.08, 0.2);
+      br(0.04, 1200, 0.8, 0.08);
+    },
+    sifflet(w = 0) {
+      no(2300, 2250, 0.26, 0.06, "square", w);
+      no(2380, 2330, 0.26, 0.04, "square", w);
+    },
+    but() {
+      br(2.8, 900, 0.5, 0.5);
+      br(2.4, 1700, 0.8, 0.22, 0.1);
+    },
+    oh() {
+      br(1.1, 500, 0.9, 0.32);
+    },
+    poteau() {
+      no(900, 820, 0.5, 0.24, "triangle");
+    },
+    tacle() {
+      br(0.16, 380, 0.8, 0.35);
+    },
+    ok() {
+      no(620, 930, 0.12, 0.1);
+    },
+    clic() {
+      no(480, 520, 0.05, 0.05);
+    },
+    tambour(d = 2.6) {
+      for (let i = 0; i < d * 15; i++) br(0.07, 190 + i % 3 * 14, 1.1, 0.05 + 0.13 * i / (d * 15), i / 15);
+    },
+    trophee() {
+      [523, 659, 784, 1047].forEach((f, i) => no(f, f, 0.35, 0.1, "triangle", i * 0.12));
+    },
+    ambiance(g = 0.1) {
+      const a = ac();
+      if (!a || foule || !g) return;
+      const n = a.sampleRate * 3, b = a.createBuffer(1, n, a.sampleRate), c = b.getChannelData(0);
+      let l = 0;
+      for (let i = 0; i < n; i++) {
+        l = l * 0.97 + (Math.random() * 2 - 1) * 0.03;
+        c[i] = l * 4;
+      }
+      const s = a.createBufferSource();
+      vol = a.createGain();
+      s.buffer = b;
+      s.loop = true;
+      vol.gain.value = g;
+      s.connect(vol).connect(a.destination);
+      s.start();
+      foule = s;
+    },
+    silence() {
+      try {
+        foule && foule.stop();
+      } catch (e) {
+      }
+      foule = null;
+    },
+    get actif() {
+      return on;
+    },
+    set actif(v) {
+      on = v ? 1 : 0;
+      if (!on) this.silence();
+    }
+  };
+})();

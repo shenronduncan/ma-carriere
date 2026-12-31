@@ -1,0 +1,137 @@
+"use strict";
+const Presence = (() => {
+  const S = () => Car.S, C = Car, R = () => Math.random(), ri = (a, b) => Math.floor(a + R() * (b - a + 1)), pk = (a) => a[Math.floor(R() * a.length)], cl = (v, a, b) => Math.max(a, Math.min(b, v)), E = (t) => Vis.esc(String(t));
+  const NAT = (f) => f.c === "N" || f.c === "T", jours = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5), pl = (n, m) => n + " " + m + (n > 1 ? "s" : "");
+  const EV = { ma: ["Tu as de la fièvre depuis hier soir", "Si tu joues, tu vas perdre beaucoup d’énergie."], dl: ["Tu as une gêne à la cuisse", "Si tu joues, tu risques une vraie blessure."], ex: ["Tu as un examen le même jour", "Si tu choisis le match, tes parents ne seront pas contents."], fa: ["", "Si tu choisis le match, ta famille sera déçue."], en: ["Ton enfant est malade", "Si tu choisis le match, on te le reprochera à la maison."] };
+  const FA = ["Ton grand-père est à l’hôpital", "Ton oncle se marie ce jour-là", "Ta mère a besoin de toi à la maison"];
+  function evenement(f) {
+    if (f.ev !== void 0) return f.ev;
+    const s = S(), e = f.dc;
+    if (e !== "tit" && e !== "banc") return "";
+    f.ev = "";
+    if (f.r === 0 || R() > 0.15) return "";
+    const a = C.age(), m = +f.d.slice(5, 7), L = ["ma", "ma", "fa"];
+    if (s.opt.bl !== "non") L.push("dl", "dl");
+    if (a < 19) L.push(.../^(12|3|5|6)$/.test(m) ? ["ex", "ex", "ex"] : ["ex"]);
+    if (s.vie && s.vie.enf && s.vie.enf.length) L.push("en");
+    f.ev = pk(L);
+    if (f.ev === "fa") {
+      const z = Foyer.un(4, 16), L2 = FA.filter((t) => !(/grand-père/.test(t) && s.dcd && s.dcd.gf) && !(/oncle/.test(t) && s.dcd && s.dcd.on) && !(/mère/.test(t) && s.dcd && s.dcd.ma));
+      if (z) L2.push(Foyer.titre(z) + " a son spectacle ce jour-là");
+      f.et = L2.length ? pk(L2) : "Ta famille a besoin de toi ce jour-là";
+    }
+    return f.ev;
+  }
+  const texte = (f) => f.ev === "fa" ? f.et : (EV[f.ev] || [""])[0];
+  function raisons(f) {
+    const s = S(), a = C.age(), fo = Math.round(s.fo), L = s.res.filter((r2) => r2.mn >= 60).slice(-1)[0], ec = L ? jours(L.d, f.d) : 99, o = [], r = (k, n, ok, t, c) => o.push({ k, n, ok: !!ok, t, c });
+    r("ma", "Je suis malade", f.ev === "ma", f.ev === "ma" ? "C’est vrai : tu as de la fièvre." : "C’est faux : le médecin va t’examiner.", "malade");
+    r("dl", "J’ai mal, je risque de me blesser", f.ev === "dl", f.ev === "dl" ? "C’est vrai : ta cuisse tire." : "C’est faux : le médecin ne trouvera rien.", "gêne à la cuisse");
+    r("fo", "Je suis épuisé", s.fo < 45, s.fo < 45 ? `C’est vrai : ton énergie est à ${fo}.` : `Ton énergie est à ${fo}. Il faut être sous 45.`, "épuisé");
+    r("tr", "J’enchaîne trop de matchs", ec <= 3, ec <= 3 ? `C’est vrai : tu as joué il y a ${pl(ec, "jour")}.` : "C’est faux : tu as eu le temps de récupérer.", "matchs trop rapprochés");
+    if (a < 20) r("ex", "J’ai un examen", f.ev === "ex", f.ev === "ex" ? "C’est vrai : il est le même jour." : "C’est faux : rien à l’école ce jour-là.", "examen");
+    r("fa", "Ma famille a besoin de moi", f.ev === "fa" || s.fa < 35, f.ev === "fa" ? f.et + "." : s.fa < 35 ? `C’est vrai : ta famille va mal (${Math.round(s.fa)} sur 100).` : "C’est faux : tout va bien à la maison.", "famille");
+    if (s.vie && s.vie.enf && s.vie.enf.length) r("en", "Mon enfant est malade", f.ev === "en", f.ev === "en" ? "C’est vrai : il a besoin de toi." : "C’est faux : il va très bien.", "enfant malade");
+    r("nv", "Je n’ai pas envie", 0, "Ce n’est pas une raison.", "pas envie");
+    r("so", "J’ai une soirée", 0, "Ce n’est pas une raison.", "une soirée");
+    if (f.dc === "banc") r("bo", "Je ne veux pas du banc", 0, "Le coach prendra ça très mal.", "refus du banc");
+    if (s.pro && !NAT(f) && (s.mk && (s.mk.dt || s.mk.li))) r("mk", "Je veux partir, je ne joue plus ici", 0, "Le coach et la direction prendront ça très mal.", "bras de fer");
+    return o.sort((x, y) => y.ok - x.ok);
+  }
+  const OUI = { ma: ["Reste au lit. Bois de l’eau et reviens en forme.", "Merci de m’avoir prévenu tôt. Soigne-toi."], dl: ["Tu as bien fait de le dire. On ne joue pas avec une cuisse.", "Le médecin confirme. Tu restes au repos."], fo: ["Tu as besoin de souffler. Repose-toi, on a besoin de toi longtemps.", "D’accord. Dors, et reviens avec des jambes."], tr: ["C’est vrai, je t’ai beaucoup demandé. Prends ce match pour récupérer."], ex: ["L’école d’abord. Ramène une bonne note.", "Va à ton examen. Le ballon sera encore là demain."], fa: ["La famille passe avant. Va, on s’occupe du reste.", "Prends le temps qu’il faut. On pense à toi."], en: ["Occupe-toi de ton enfant. Ici, on se débrouille."] };
+  const NON = { ma: ["Le médecin t’a vu : tu n’as rien. Ne me mens plus."], dl: ["Le médecin n’a rien trouvé. Tu te moques de tes coéquipiers."], fo: ["Fatigué ? Tes chiffres disent le contraire."], tr: ["Tu as eu toute la semaine pour récupérer."], ex: ["J’ai appelé l’école. Il n’y a aucun examen."], fa: ["J’ai eu ta mère au téléphone. Elle te croyait au match."], en: ["Ton enfant va très bien, et tu le sais."], nv: ["Pas envie ? Alors tu regarderas les autres jouer.", "Vingt joueurs rêvent de ta place. Pense à eux ce soir."], so: ["Une soirée. Très bien. Ta place, elle, ne t’attend pas."], bo: ["Le banc fait partie de l’équipe. Toi, ce soir, non."], mk: ["Tant que tu es ici, tu respectes ce maillot."] };
+  function absent(k) {
+    const s = S(), f = C.fixe(), nat = NAT(f), r = raisons(f).find((x) => x.k === k);
+    if (!r) return null;
+    const A = s.abs && s.abs.y === s.y ? s.abs : s.abs = { y: s.y, v: 0, n: 0 }, o = [], add = (q, v, n) => {
+      const a = s[q];
+      s[q] = cl(s[q] + v, 0, 100);
+      const d = Math.round(s[q] - a);
+      if (d) o.push([d, n]);
+    };
+    f.dc = "abs";
+    f.ab = r.ok ? 1 : 2;
+    if (r.ok) {
+      A.v++;
+      f.wy = `Absent avec une bonne raison : ${r.c}.`;
+      if (k === "ex" || k === "fa" || k === "en") add("fa", 6, "Famille");
+      add("fo", k === "fo" || k === "tr" || k === "ma" || k === "dl" ? 6 : 2, "Énergie");
+      return { ok: 1, dit: r.n + ".", rep: pk(OUI[k]), o, ec: 0 };
+    }
+    A.n++;
+    f.wy = `Absent sans bonne raison : ${r.c}.`;
+    add("co", -(nat ? 4 : 10 + A.n * 4 + (k === "mk" || k === "bo" ? 4 : 0)), s.pro || f.ap ? "Coach" : "Éducateur");
+    add("ve", -5, "Vestiaire");
+    add("su", -3, "Supporters");
+    let ec = 0, am = 0;
+    if (s.pro) {
+      add("di", -5, "Direction");
+      if (s.ct && !nat) {
+        am = Math.min(s.ar, Math.round(s.ct.sal));
+        s.ar -= am;
+        if (am) o.push([-am, C.euro(am) + " d’amende", 1]);
+      }
+    }
+    const p = A.n >= 3 ? 1 : A.n === 2 ? 0.75 : s.co < 45 ? 0.6 : 0.35;
+    if (R() < p) {
+      if (nat) s.selb = ec = ri(1, 2);
+      else {
+        ec = ri(1, 2) + A.n;
+        s.ec = { n: ec, t: r.c };
+      }
+    }
+    return { ok: 0, dit: r.n + ".", rep: pk(NON[k]), o, ec, nat };
+  }
+  const ecarte = (f) => {
+    const s = S();
+    return !!(s.ec && s.ec.n > 0 && f && !NAT(f));
+  };
+  const motif = () => {
+    const s = S();
+    return `Le coach t’a écarté du groupe (${s.ec.t}). Encore ${pl(s.ec.n, "match")}.`;
+  };
+  function passe(e) {
+    const s = S();
+    if (e === "ec" && s.ec) {
+      s.ec.n--;
+      if (s.ec.n <= 0) {
+        s.ec = null;
+        s.fl.ecf = 1;
+      }
+    }
+  }
+  function apres(r, f) {
+    const s = S(), o = [];
+    if (s.fl.ecf) {
+      s.fl.ecf = 0;
+      o.push("Le coach te reprend dans le groupe");
+    }
+    if (!r.mn || !r.ev) return o;
+    const k = r.ev;
+    if (k === "ma") {
+      s.fo = cl(s.fo - 14, 0, 100);
+      o.push("Joué avec la fièvre : énergie − 14");
+    } else if (k === "dl") {
+      if (!s.bl && s.opt.bl !== "non" && R() < 0.42) {
+        C.blesser(pk([0, 0, 2]));
+        o.push("Ta cuisse a lâché");
+      } else o.push("Ta cuisse a tenu");
+    } else {
+      s.fa = cl(s.fa - (k === "ex" ? 5 : 7), 0, 100);
+      o.push(k === "ex" ? "Examen manqué : famille − 5" : "Tu n’étais pas là pour les tiens : famille − 7");
+      if (k === "en" && s.vie && s.vie.cp) s.vie.cp.l = cl(s.vie.cp.l - 6, 0, 100);
+    }
+    return o;
+  }
+  const ligne = (f) => f.ev && (f.dc === "tit" || f.dc === "banc") ? `<p class="evj"><b>${E(texte(f))}.</b> ${EV[f.ev][1]}</p>` : "";
+  function fiche(gb, fx) {
+    const f = C.fixe(), s = S(), A = s.abs && s.abs.y === s.y ? s.abs : { n: 0 };
+    return `${fx("Ne pas aller au match")}<p>Dis pourquoi au coach. Une vraie raison passe sans histoire. Une mauvaise le fâche, et il peut t’écarter.</p>${A.n ? `<p class="s">Cette saison, tu as déjà manqué ${pl(A.n, "match")} sans bonne raison.</p>` : ""}${raisons(f).map((r) => `<button class="rai ${r.ok ? "ok" : "ko"}" data-a="absk" data-v="${r.k}"><span><b>${r.n}</b><small>${r.t}</small></span><i>${r.ok ? "Valable" : "Pas valable"}</i></button>`).join("")}${gb("Finalement, j’y vais", "fermer")}`;
+  }
+  function reponse(k, gb, fx, chips) {
+    const r = absent(k);
+    if (!r) return "";
+    return `${fx(r.ok ? "Le coach comprend" : r.nat ? "Le sélectionneur est fâché" : "Le coach est fâché")}<p class="moi">${E(r.dit)}</p><p class="dit">${E(r.rep)}</p>${r.o.length ? chips(r.o) : ""}${r.ec ? `<p class="evj ko">${r.nat ? `Il ne t’appellera pas pour ${pl(r.ec, "rassemblement")}.` : `Il t’écarte du groupe pour ${pl(r.ec, "match")}. Tu peux t’excuser dans tes contacts.`}</p>` : r.ok ? '<p class="s">Personne ne t’en veut. Tu gardes ta place.</p>' : '<p class="s">Cette fois, il ne t’écarte pas. La prochaine, il le fera sûrement.</p>'}${gb("Continuer", "fermer")}`;
+  }
+  return { evenement, raisons, absent, ecarte, motif, passe, apres, ligne, fiche, reponse, NAT };
+})();

@@ -1,0 +1,560 @@
+"use strict";
+const Prix = (() => {
+  const M = Monde, C = Car, S = () => C.S, W = () => M.W, R = () => Math.random(), cl = (v, a, b) => v < a ? a : v > b ? b : v, E = (t) => Vis.esc(String(t != null ? t : "")), cb = (i) => W().c[i] || { n: "?", j: [] }, pl = (n, m, p) => n + " " + (n > 1 ? p || m + "s" : m), v1 = (n) => n >= 9.95 ? "10" : Number(n || 0).toFixed(1).replace(".", ","), NB = 160;
+  const moi = () => S().me.fn + " " + S().me.ln, zone = (p) => (M.D.pays[p] || [, , , ""])[3], gs = (...k) => Favori.gs(...k);
+  const BASE = { lj: "Joueur de la saison", lb: "Meilleur buteur", lp: "Meilleur passeur", le: "Meilleur espoir", lg: "Meilleur gardien", lt: "Équipe type", lc: "Entraîneur de la saison" };
+  const VN = { en: { lb: "Golden Boot", lp: "Playmaker", lj: "Player of the Season", le: "Young Player of the Season", lg: "Golden Glove", lc: "Manager of the Season" }, es: { lb: "Pichichi", lg: "Zamora", lj: "MVP" }, de: { lb: "Torjägerkanone", lj: "Spieler der Saison", le: "Rookie der Saison" }, it: { lb: "Capocannoniere", lj: "MVP Serie A" }, fr: { lj: "UNFP", le: "UNFP", lg: "UNFP", lt: "UNFP", lc: "UNFP" }, pt: { lb: "Bola de Prata" }, nl: { le: "Johan Cruijff Prijs" }, be: { lj: "Soulier d’or belge" }, tr: { lb: "Gol Kralı" }, sc: { lj: "PFA Scotland" }, us: { lb: "Golden Boot", lj: "Landon Donovan MVP", lc: "Sigi Schmid" }, br: { lb: "Artilheiro", lj: "Bola de Ouro" }, mx: { lj: "Balón de Oro" } };
+  const nomP = (id, lid) => {
+    const l = M.ligue(lid) || {}, x = (VN[l.p] || {})[id];
+    return BASE[id] + (x && (!M.sup(lid) || l.p === "en") ? ` (${x})` : "");
+  };
+  let CA = /* @__PURE__ */ new Map(), CK = "";
+  const cle = () => {
+    const s = S(), z = s.sea;
+    return [W().y, W().gr, s.res.length, z ? z.i : 0, z ? z.clos : 0, z ? z.k0 : 0, z ? z.e : "", s.k].join();
+  }, memo = (k, f) => {
+    const c = cle();
+    if (CK !== c) {
+      CK = c;
+      CA = /* @__PURE__ */ new Map();
+    }
+    if (!CA.has(k)) CA.set(k, f());
+    return CA.get(k);
+  };
+  function voix(L, sd, id, q = 1) {
+    const A = L.slice().sort((a, b) => b.s - a.s || (b.moi || 0) - (a.moi || 0)).slice(0, q + 15), n = A.map(() => 0);
+    for (let t = 0; t < NB; t++) {
+      const v = A.map((x, i) => {
+        var _a;
+        return [x.s + sd * gs(W().y, id, t, x.moi ? 1 : ((_a = x.u) != null ? _a : i) + 2), i];
+      }).sort((a, b) => b[0] - a[0]);
+      for (let i = 0; i < q && i < v.length; i++) n[v[i][1]]++;
+    }
+    return A.map((x, i) => ({ ...x, ch: n[i] / NB })).sort((a, b) => b.ch - a.ch || b.s - a.s);
+  }
+  function totaux(L, q, rem, id, co = () => 1) {
+    const k = q === "b" ? 0 : 1, ta = (x) => (x[q] + 6 * (x.t ? x.t[k] : 0.18)) / (x.m + 6), A = L.slice().sort((a, b) => (b[q] + rem * ta(b)) * co(b) - (a[q] + rem * ta(a)) * co(a) || (b.moi || 0) - (a.moi || 0)).slice(0, 16), n = A.map(() => 0);
+    if (!A.length) return [];
+    if (!rem) {
+      const h = Math.max(...A.map((x) => x[q] * co(x))), g = A.filter((x) => x[q] * co(x) === h).length;
+      return A.map((x) => ({ ...x, ch: h && x[q] * co(x) === h ? 1 / g : 0 })).sort((a, b) => b.ch - a.ch || b[q] * co(b) - a[q] * co(a));
+    }
+    for (let t = 0; t < NB; t++) {
+      let b = -1, o = 0;
+      A.forEach((x, i) => {
+        var _a;
+        const e = rem * ta(x), v = (x[q] + e + Math.sqrt(e) * gs(W().y, id, t, x.moi ? 1 : ((_a = x.u) != null ? _a : i) + 2)) * co(x);
+        if (v > b) {
+          b = v;
+          o = i;
+        }
+      });
+      n[o]++;
+    }
+    return A.map((x, i) => ({ ...x, ch: n[i] / NB })).sort((a, b) => b.ch - a.ch || b[q] * co(b) - a[q] * co(a));
+  }
+  const vierge = (x, T) => {
+    const t = T.find((q) => q.i === x.c);
+    return t && t.j && x.m ? Math.round(x.m * Math.exp(-(t.bc / t.j) * 1.02)) : 0;
+  };
+  const gardiens = (L, T) => L.filter((x) => x.po === 0).map((x) => {
+    const cs = vierge(x, T);
+    return { ...x, cs, s: x.s + (x.m ? cs / x.m * 1.7 : 0) };
+  });
+  const tj = (x) => x.m ? `note ${v1(x.no)} · ${pl(x.b, "but")}, ${pl(x.p, "passe")}` : "pas encore de match", tb = (x) => `${pl(x.b, "but")} en ${pl(x.m, "match")}`, tp = (x) => `${pl(x.p, "passe décisive", "passes décisives")} en ${pl(x.m, "match")}`, tg = (x) => `${pl(x.cs, "match")} sans encaisser, note ${v1(x.no)}`, te = (x) => `${x.rg}${x.rg === 1 ? "er" : "e"}, ${pl(x.pt, "point")} en ${pl(x.j, "match")}`;
+  function bancs(T, plus = 0) {
+    const F = T.map((t) => t.i).sort((a, b) => W().f[b] - W().f[a]);
+    return T.map((t, i) => {
+      const c = cb(t.i), k = c.k && c.k.n;
+      return k ? { n: k, u: 9e5 + t.i, c: t.i, na: c.k.na || c.k.c || "", rg: i + 1, pt: t.pt, j: t.j, s: (t.j ? t.pt / t.j * (t.j / (t.j + 5)) + 1.35 * (5 / (t.j + 5)) : 1.35) * 1.15 + (F.indexOf(t.i) - i) * 0.045 + (i === 0 ? 0.15 : 0) + plus, ban: 1 } : null;
+    }).filter(Boolean);
+  }
+  const PLA = [[(x) => x.po === 0, 1], [(x) => x.po === 2, 1], [(x) => x.po === 1, 2], [(x) => x.po === 3, 1], [(x) => x.po >= 4 && x.po <= 6, 3], [(x) => x.po === 7, 1], [(x) => x.po === 9, 1], [(x) => x.po === 8, 1]];
+  const onze = (L, sd, id) => PLA.flatMap(([f, q], i) => voix(L.filter(f), sd, id * 10 + i, q).slice(0, q));
+  const tours = (lid, d) => {
+    const ids = M.equipes(lid, d);
+    return M.calendrier(ids, M.tours(ids.length)).length - (ids.length % 2 ? M.tours(ids.length) : 0);
+  };
+  function ligue(lid, d = 0) {
+    return memo("l" + lid + ":" + d, () => {
+      const s = S(), z = s.sea, mi = z && z.e === "pro" && lid === z.L.id && (z.L.d || 0) === d, T = Stats.table(lid, d), L0 = Stats.ligue(lid, d);
+      if (!L0.length || !T.length) return [];
+      const n = (M.ligue(lid) || { n: "?" }).n, fin = mi && z.clos, a = fin ? 1 : Stats.avance(), j = Math.max(...T.map((t) => t.j)), rem = fin ? 0 : Math.max(0, tours(lid, d) - j), sd = 0.15 + 0.3 * (1 - a), L = Favori.scores(L0, T), J = L.filter((x) => x.a <= 21), G = gardiens(L, T), o = [], add = (id, L2, q, tx, g) => {
+        if (L2.length) o.push({ id, n: nomP(id, lid), i: n, L: L2, q, tx, g, sd });
+      };
+      add("lj", voix(L, sd, 13), 1, tj);
+      add("lb", totaux(L, "b", rem, 11), 1, tb, "b");
+      add("lp", totaux(L, "p", rem, 12), 1, tp, "p");
+      add("le", voix(J, sd, 14), 1, (x) => `${x.a} ans, ${tj(x)}`);
+      add("lg", voix(G, sd * 0.8, 16), 1, tg);
+      add("lc", voix(bancs(T), 0.12 + 0.2 * (1 - a), 17), 1, te);
+      add("lt", onze(L, sd * 0.7, 15), 11, (x) => x.po === 0 ? "gardien, note " + v1(x.no) : tj(x));
+      return o;
+    });
+  }
+  function jeunes() {
+    return memo("jeunes", () => {
+      const s = S(), z = s.sea;
+      if (!z || z.e === "pro") return [];
+      const T = C.tableau(), L = Favori.scores(Stats.jeunes(T), T).map((x, i) => ({ ...x, u: x.moi ? -1 : i })), n = Coupes.nom("Y", z.L.id, z.e), a = z.clos ? 1 : Stats.avance(), j = Math.max(0, ...T.map((t) => t.j)), nt = T.length, tr = z.L.tr || 1, rem = z.clos ? 0 : Math.max(0, M.calendrier(T.map((t) => t.i), tr).length - (nt % 2 ? tr : 0) - j), sd = 0.15 + 0.3 * (1 - a), o = [], add = (id, n2, L2, tx, g) => {
+        if (L2.length) o.push({ id, n: n2, i: n, L: L2, q: 1, tx, g, sd });
+      };
+      add("lj", "Meilleur joueur", voix(L, sd, 13), tj);
+      add("lb", "Meilleur buteur", totaux(L, "b", rem, 11), tb, "b");
+      add("lp", "Meilleur passeur", totaux(L, "p", rem, 12), tp, "p");
+      return o;
+    });
+  }
+  function club() {
+    return memo("club", () => {
+      const s = S(), z = s.sea;
+      if (!z) return [];
+      const c = cb(z.k0), yo = z.e !== "pro", ca = Stats.carnet().m, t = C.cumul(Object.fromEntries(Object.entries(z.st).filter(([q]) => q !== "N" && q !== "T"))), rem = z.clos ? 0 : z.cal.slice(z.i).filter((f) => !/^(N|T|AM|TP)$/.test(f.c)).length, L0 = Object.entries(ca).map(([n, v], i) => {
+        const p = yo ? null : c.j.find((q) => q.n === n);
+        return { n, u: p ? p.u : i, c: z.k0, m: v[0], b: v[1], p: v[2], no: v[0] ? v[3] / v[0] : 0, a: p ? W().y - p.a : C.age(), na: p ? p.c : "", t: p ? Stats.taux(p, Stats.moyenne(c)) : [0.12, 0.1] };
+      });
+      if (t.m) L0.push({ n: moi(), moi: 1, u: -1, c: z.k0, m: t.m, b: t.b, p: t.p, no: t.n / t.m, a: C.age(), na: s.me.nat, t: Stats.moiT() });
+      if (!L0.length) return [];
+      const mx = Math.max(1, ...L0.map((x) => x.m)), L = L0.map((x) => ({ ...x, s: (x.m ? (x.no * x.m + 6.85 * 4) / (x.m + 4) + (x.b + 0.7 * x.p) / (x.m + 2) * 0.55 : 6) - Math.max(0, 0.5 - x.m / mx) * 2 })), sd = 0.13 + 0.22 * (1 - (z.clos ? 1 : Stats.avance())), o = [], add = (id, n, L2, tx, g) => {
+        if (L2.length) o.push({ id, n, i: { k: z.k0 }, L: L2, q: 1, tx, g, sd });
+      };
+      add("ca", "Joueur de l’année du club", voix(L, sd, 23), tj);
+      add("cb", "Meilleur buteur du club", totaux(L, "b", rem, 21), tb, "b");
+      add("cp", "Meilleur passeur du club", totaux(L, "p", rem, 22), tp, "p");
+      if (!yo) add("cj", "Jeune de l’année du club", voix(L.filter((x) => x.a <= 21), sd, 24), tj);
+      return o;
+    });
+  }
+  const OR = "#b8860b", CO5 = { pl: 2, es: 2, it: 2, de: 2, fr: 2 }, AN = [["bo", "Ballon d’or", { t: "BO", co: OR }, [10, 25]], ["ko", "Trophée Kopa", { t: "KO", co: OR }, [10, 25]], ["ya", "Trophée Yachine", { t: "YA", co: OR }, [10, 25]], ["mu", "Trophée Müller", { t: "MÜ", co: OR }, [10, 25]], ["en", "Entraîneur de l’année", { t: "EN", co: OR }, [10, 25]], ["se", "Soulier d’or européen", { t: "SO", co: OR }, [6, 3]], ["gb", "Golden Boy", { t: "GB", co: OR }, [11, 8]], ["fp", "Équipe mondiale de l’année (FIFPRO)", { t: "FP", co: "#333" }, [11, 9]], ["af", "Joueur africain de l’année (CAF)", { t: "CAF", co: "#0a7f3f" }, [12, 1]], ["aj", "Jeune joueur africain de l’année (CAF)", { t: "CAF", co: "#0a7f3f" }, [12, 1]], ["as", "Joueur asiatique de l’année (AFC)", { t: "AFC", co: "#0b5fa5" }, [12, 1]], ["cc", "Joueur de l’année (CONCACAF)", { t: "CO", co: OR }, [12, 1]], ["fi", "Joueur FIFA de l’année", { t: "FI", co: "#326295" }, [12, 15]], ["fg", "Gardien FIFA de l’année", { t: "FG", co: "#326295" }, [12, 15]], ["ra", "Roi d’Amérique", { t: "RA", co: "#1d8f4e" }, [12, 31]]];
+  const dateM = (id, y = S().y) => {
+    const a = AN.find((q) => q[0] === id);
+    return a ? C.jour(y + 1, a[3][0], a[3][1]) : "";
+  };
+  function monde() {
+    return memo("monde", () => {
+      const s = S(), L = Favori.planete(), a = s.sea && s.sea.clos ? 1 : Stats.avance(), sd = 0.2 + 0.25 * (1 - a), o = [], add = (id, L2, q, tx, g) => {
+        const n = AN.find((x) => x[0] === id);
+        if (L2.length > 1) o.push({ id, n: n[1], i: n[2], L: L2, q, tx, g, sd, d: dateM(id) });
+      }, lt = (x) => `${tj(x)} · ${cb(x.c).n}`, TT = {}, T = (l) => TT[l] = TT[l] || Stats.table(l), G = L.filter((x) => x.po === 0).map((x) => {
+        const cs = vierge(x, T(x.L));
+        return { ...x, cs, s: x.s + (x.m ? cs / x.m * 1.6 : 0) };
+      }), roi = a >= 1 ? Favori.roiEurope() : -1, g5 = (l) => CO5[l] || 1.5, rem = a >= 1 ? 0 : Math.round((1 - a) * 36);
+      add("bo", voix(L, sd, 31), 1, lt);
+      add("ko", voix(L.filter((x) => x.a <= 20), sd, 32), 1, (x) => `${x.a} ans, ${lt(x)}`);
+      add("ya", voix(G, sd * 0.8, 33), 1, (x) => `${tg(x)} · ${cb(x.c).n}`);
+      add("mu", totaux(L, "b", rem, 34), 1, (x) => `${tb(x)} · ${cb(x.c).n}`, "b");
+      add("en", voix([...new Set(L.map((x) => x.L))].flatMap((l) => {
+        var _a;
+        return bancs(T(l), (_a = Favori.PL[l]) != null ? _a : -0.4);
+      }).map((x) => ({ ...x, s: x.s + (x.c === roi ? 0.5 : 0) })), 0.14 + 0.2 * (1 - a), 35), 1, (x) => `${te(x)} · ${cb(x.c).n}`);
+      add("se", totaux(L.filter((x) => x.z === "E"), "b", rem, 36, (x) => g5(x.L)), 1, (x) => `${tb(x)}, ${String(Math.round(x.b * g5(x.L) * 10) / 10).replace(".", ",")} points`, "b");
+      add("gb", voix(L.filter((x) => x.a <= 20 && x.z === "E"), sd, 37), 1, (x) => `${x.a} ans, ${lt(x)}`);
+      add("fp", onze(L, sd * 0.8, 38), 11, (x) => x.po === 0 ? `gardien, note ${v1(x.no)} · ${cb(x.c).n}` : lt(x));
+      for (const [id, z] of [["af", "A"], ["as", "I"], ["cc", "N"]]) add(id, voix(L.filter((x) => zone(x.na) === z), sd, id.charCodeAt(0)), 1, lt);
+      add("aj", voix(L.filter((x) => zone(x.na) === "A" && x.a <= 21), sd, 40), 1, (x) => `${x.a} ans, ${lt(x)}`);
+      add("fi", voix(L, sd + 0.06, 41), 1, lt);
+      add("fg", voix(G, sd, 42), 1, (x) => `${tg(x)} · ${cb(x.c).n}`);
+      const am = L.filter((x) => x.z === "S");
+      if (am.length > 8) add("ra", voix(am, sd, 43), 1, lt);
+      return o;
+    });
+  }
+  function chances(n, ci, jn) {
+    const o = [], c = cb(ci), s = S(), z = s.sea, add = (A, o2) => {
+      for (const a of A) {
+        const x = a.L.find((q) => q.n === n && !q.moi && q.c === ci);
+        if (x && x.ch >= 0.02) o.push({ n: a.n + (o2 ? " · " + a.i : ""), p: x.ch, q: a.q, i: a.i });
+      }
+    };
+    try {
+      if (jn) {
+        if (z && z.k0 === ci) {
+          add(jeunes(), 1);
+          add(club());
+        }
+      } else if (c.j && M.ligue(c.L)) {
+        add(monde());
+        add(ligue(c.L, c.d || 0), 1);
+        if (z && z.e === "pro" && ci === z.k0) add(club());
+      }
+    } catch (e) {
+      if (typeof console !== "undefined") console.error("prix " + (e && e.message));
+    }
+    return o.sort((a, b) => b.p - a.p).slice(0, 8);
+  }
+  function gagnes(n) {
+    const G = S().pxg || {}, o = [];
+    for (const y of Object.keys(G).sort((a, b) => b - a)) for (const l in G[y]) if (l !== "bo") for (const id in G[y][l]) {
+      const x = G[y][l][id];
+      if (id !== "lt" && id !== "fp" && Array.isArray(x) && x[0] === n) o.push([l === "m" ? (AN.find((a) => a[0] === id) || ["", "?"])[1] : nomP(id, l) + " · " + (M.ligue(l) || { n: "" }).n, +y]);
+    }
+    return o;
+  }
+  let NC = null, NK = "";
+  const combien = (n) => {
+    const G = S().pxg;
+    if (!G) return 0;
+    const k = [S().id, S().res.length, S().y, Object.keys(G).length].join();
+    if (NK !== k || !NC) {
+      NK = k;
+      NC = /* @__PURE__ */ new Map();
+      for (const y in G) for (const l in G[y]) for (const id in G[y][l]) {
+        const x = G[y][l][id];
+        if (id !== "lt" && id !== "fp" && l !== "bo" && Array.isArray(x) && typeof x[0] === "string") NC.set(x[0], (NC.get(x[0]) || 0) + 1);
+      }
+    }
+    return NC.get(n) || 0;
+  }, mot = (p, q) => Favori.NIV[Favori.niveau(p, q > 1)], pct = (p) => p >= 0.995 ? "99 %" : p < 0.01 ? "< 1 %" : Math.round(p * 100) + " %";
+  function carteJ(n, ci, jn, r) {
+    const L = chances(n, ci, jn), G = jn ? [] : gagnes(n);
+    return `<div class="fjs">Ses chances de prix</div>${L.length ? L.map((x) => `<div class="fjr"><span>${E(x.n)}</span><b style="width:auto;white-space:nowrap">${pct(x.p)}</b></div>`).join("") : '<p class="fjn">Pas en course pour l’instant.</p>'}${G.length ? `<div class="fjs">Ses prix</div>${G.slice(0, 8).map((x) => `<div class="fjr"><span>${E(x[0])}</span><b style="width:auto">${x[1]}/${x[1] + 1}</b></div>`).join("")}` : ""}`;
+  }
+  function equipe({ ca }) {
+    const s = S(), z = s.sea;
+    if (!z || z.clos) return "";
+    const o = [], pro = z.e === "pro", add = (A, o2) => {
+      for (const a of A) for (const x of a.L) if (!x.moi && !x.ban && x.c === z.k0 && x.ch >= 0.05) o.push([a, x, o2]);
+    };
+    try {
+      if (pro) {
+        add(monde());
+        add(ligue(z.L.id, z.L.d || 0), 1);
+      } else add(jeunes(), 1);
+    } catch (e) {
+    }
+    if (!o.length) return "";
+    const v = /* @__PURE__ */ new Map();
+    for (const q of o.sort((a, b) => b[1].ch - a[1].ch)) {
+      const L = v.get(q[1].n) || [];
+      if (L.length < 2) L.push(q);
+      v.set(q[1].n, L);
+    }
+    return ca("Tes coéquipiers en course", "Touche un nom pour voir toutes ses chances.", [...v].slice(0, 7).map(([n, L]) => {
+      const x = L[0][1], p = pro && x.u !== void 0 ? ` data-a="pxj" data-v="${x.c}:p${x.u}"` : (() => {
+        const j = (s.jc || []).find((q) => q.n === n);
+        return j ? ` data-a="pxj" data-v="${x.c}:j${j.u}"` : " disabled";
+      })();
+      return `<button class="pxl"${p}><div><b>${E(n)}</b><small>${L.map(([a, y]) => E(a.n.replace(/ \([^)]*\)$/, "")) + " " + pct(y.ch)).join(" · ")}</small></div><span class="et ${mot(x.ch)[1] === "awa" || mot(x.ch)[1] === "awb" ? "v" : ""}">${mot(x.ch)[0]}</span></button>`;
+    }).join(""));
+  }
+  const noter = (id, g, x) => {
+    const f = S().fl;
+    (f.pxr = f.pxr || {})[id] = g ? 1 : x || "";
+  };
+  function tirer(a) {
+    const L = a.L.slice(0, 16);
+    if (!L.length) return null;
+    if (a.g) return L[0];
+    return L.map((x, i) => {
+      var _a;
+      return [x, x.s + a.sd * 0.8 * gs(W().y, a.id.charCodeAt(0) * 31 + a.id.charCodeAt(1), 999, x.moi ? 1 : ((_a = x.u) != null ? _a : i) + 2)];
+    }).sort((p, q) => q[1] - p[1])[0][0];
+  }
+  const ligne = (a, x) => [x.moi ? moi() : x.n, x.c, a.tx(x), x.moi ? 1 : 0];
+  function gagnantsL(l, d, r) {
+    const w = {};
+    for (const a of ligue(l, d)) {
+      if (a.id === "lt") {
+        w.lt = a.L.map((x2) => x2.moi ? moi() : x2.n);
+        continue;
+      }
+      let x = null;
+      if (r && r[a.id] !== void 0) x = r[a.id] === 1 ? a.L.find((q) => q.moi) : a.L.find((q) => q.n === r[a.id]);
+      x = x || tirer(r ? { ...a, L: a.L.filter((q) => !q.moi) } : a);
+      if (x) w[a.id] = ligne(a, x);
+    }
+    return w;
+  }
+  function clore() {
+    const s = S(), y = s.y, z = s.sea, G = s.pxg = s.pxg || {}, r = s.fl.pxr || {}, o = G[y] = G[y] || {}, my = z.e === "pro" && !z.L.d ? z.L.id : null;
+    CK = "";
+    for (const l of new Set([my, "pl", "es", "it", "de", "fr"].filter(Boolean))) if (!o[l]) try {
+      o[l] = gagnantsL(l, 0, l === my ? r : null);
+    } catch (e) {
+    }
+    try {
+      const A = monde(), vt = new Set((s.vt || []).filter((v) => v.y === y).map((v) => v.id));
+      s.pxm = (s.pxm || []).filter((q) => q.y >= y - 1 && q.y !== y);
+      for (const a of A) {
+        const nb = a.id === "bo" ? 30 : a.q > 1 ? 11 : 10, L = (a.id === "bo" ? tout(a) : a.L).slice(0, nb), g = a.q > 1 ? null : tirer({ ...a, L: a.L.filter((q) => !q.moi) });
+        s.pxm.push({ id: a.id, n: a.n, i: a.i, d: a.d, y, q: a.q, g: g ? L.findIndex((q) => q.n === g.n && !q.moi) : -1, L: L.map((x) => [...ligne(a, x), x.na || ""]) });
+      }
+      const b = s.pxm.find((q) => q.id === "bo" && q.y === y);
+      if (b) {
+        s.bo30 = { y, d: C.jour(y + 1, 9, 4) };
+      }
+    } catch (e) {
+      if (typeof console !== "undefined") console.error("prix " + (e && e.message));
+    }
+    const K = Object.keys(G).sort((a, b) => a - b);
+    while (K.length > 9) delete G[K.shift()];
+    s.fl.pxr = {};
+    s.fl.pxl = 0;
+  }
+  const tout = (a) => {
+    const L = Favori.planete().slice().sort((x, y) => y.s - x.s).slice(0, 30);
+    return L;
+  };
+  const pousser = (x) => {
+    const f = S().fl;
+    if (!f.pa || !f.pa.length) {
+      f.paR = 0;
+      f.gv = null;
+    }
+    f.pa = (f.pa || []).concat(x).slice(-34);
+  };
+  const invite = (q) => q.L.some((x) => x[3]) || S().pro && q.L.some((x) => x[1] === S().k);
+  const autre = (n, i, d, g, L) => ({ n, o: 1, g: 0, p: 0, i, d, w: g[2] || "", gg: g[0], gc: g[1], nm: L.map((x) => x[0]).slice(0, 4) });
+  function reste(x, r) {
+    if (!r.x) return;
+    pousser([autre(x.n, x.i, x.d, [r.x, trouve(r.x), ""], (x.nm || []).map((n) => [n]))]);
+  }
+  const trouve = (n) => {
+    const z = S().sea, c = z && cb(z.k0);
+    if (c && c.j && c.j.some((p) => p.n === n)) return z.k0;
+    for (const q of W().c) if (!q.d && q.j.some((p) => p.n === n)) return q.i;
+    return z ? z.k0 : 0;
+  };
+  function gala() {
+    const s = S(), z = s.sea, f = s.fl, r = f.pxr || {};
+    if (!z || z.e !== "pro" || f.pxl || r.lj === void 0) return;
+    f.pxl = 1;
+    const vu = new Set((f.pa || []).map((x) => x.n)), A = ligue(z.L.id, z.L.d || 0), n = (M.ligue(z.L.id) || { n: "" }).n, o = [];
+    for (const id of ["lg", "lc", "le"]) {
+      const a = A.find((q) => q.id === id);
+      if (!a || r[id] !== void 0) continue;
+      const x = tirer({ ...a, L: a.L.filter((q) => !q.moi) });
+      if (!x) continue;
+      const nm = a.n + " · " + n;
+      if (!vu.has(nm)) o.push(autre(nm, n, s.d, ligne(a, x), a.L.filter((q) => !q.moi).map((q) => [q.n])));
+      noter(id, 0, x.n);
+    }
+    if (o.length) pousser(o);
+  }
+  function tomber() {
+    const s = S();
+    if (!s.d) return;
+    gala();
+    const b = s.bo30;
+    if (b && !b.vu && s.d >= b.d) {
+      const q = (s.pxm || []).find((x) => x.id === "bo" && x.y === b.y);
+      b.vu = 1;
+      if (q) {
+        s.fl.b30 = 1;
+        const m = q.L.findIndex((x) => x[3]) + 1, k = s.pro ? q.L.filter((x) => x[1] === s.k && !x[3]).map((x) => x[0]) : [];
+        dire(m ? `Tu es dans les 30 nommés au Ballon d’or.` : k.length ? `${k.slice(0, 2).join(" et ")} ${k.length > 1 ? "sont nommés" : "est nommé"} au Ballon d’or.` : "Les 30 nommés au Ballon d’or sont connus.");
+      }
+    }
+    const L = (s.pxm || []).filter((q) => q.d <= s.d);
+    if (!L.length) return;
+    s.pxm = s.pxm.filter((q) => q.d > s.d);
+    const G = s.pxg = s.pxg || {}, V = s.fl.pxv || {}, GRP = { bo: 1, ko: 1, ya: 1, mu: 1, en: 1, gb: 2, fp: 3, af: 4, aj: 4, as: 5, cc: 6, fi: 7, fg: 7, ra: 8, se: 9 }, soir = /* @__PURE__ */ new Set(), o = [];
+    for (const q of L) {
+      const w = G[q.y] = G[q.y] || {}, m = w.m = w.m || {}, v = V[q.id + q.y];
+      if (q.q > 1) {
+        m[q.id] = q.L.map((x) => x[0]);
+        continue;
+      }
+      let g = null;
+      if (v) g = v === 1 ? q.L.find((x) => x[3]) : q.L.find((x) => x[0] === v);
+      if (!g) g = q.L[q.g] || q.L.find((x) => !x[3]);
+      if (!g) continue;
+      m[q.id] = g.slice(0, 4);
+      if (q.id === "bo") {
+        const r = q.L.slice();
+        r.sort((a, b2) => (b2 === g) - (a === g));
+        w.bo = r.slice(0, 10).map((x) => [x[0], x[1], x[2], x[3]]);
+        dire(`Ballon d’or ${q.y + 1} : ${g[0]}${g[3] ? ", c’est toi !" : "."}`);
+      }
+      if (invite(q) && q.id !== "se") soir.add(GRP[q.id]);
+      if (v === void 0 || v !== 1 && !(s.fl.pa || []).some((x) => x.n === q.n)) o.push([q, g]);
+    }
+    {
+      const p = o.filter(([q]) => soir.has(GRP[q.id]));
+      if (p.length) pousser(p.map(([q, g]) => autre(q.n, q.i, q.d, g, q.L)));
+    }
+    for (const k in V) delete V[k];
+  }
+  const dire = (t) => {
+    const s = S();
+    s.nv = s.nv || [];
+    s.nv.unshift([s.d || "", t]);
+    s.nv = s.nv.slice(0, 24);
+  };
+  const eq = (i) => i >= 0 && W().c[i] ? `<span class="eq pxe">${Vis.ecu(cb(i))}</span>` : '<span class="pxe"></span>', ic = (i) => typeof i === "string" ? Palma.icone(i) : i && i.k !== void 0 ? Vis.ecu(cb(i.k)) : i ? `<i style="background:${i.co}">${E(i.t)}</i>` : Palma.icone("Prix");
+  const jr = (d) => {
+    const x = (d || "").split("-");
+    return x.length < 3 ? "" : (+x[2] === 1 ? "1er" : +x[2]) + " " + ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"][+x[1] - 1] + " " + x[0];
+  };
+  const rang = (x, i, tx, q) => {
+    const p = x.u !== void 0 && !x.moi && !x.ban && x.c >= 0 && (cb(x.c).j || []).some((j) => j.u === x.u) ? ` data-a="pxj" data-v="${x.c}:p${x.u}"` : " disabled", me = x.moi ? " cmoi" : S().pro && x.c === S().k ? " eqp" : "";
+    return `<button class="pxl${me}"${p}><em>${i + 1}</em>${eq(x.c)}<div><b>${E(x.moi ? moi() : x.n)}</b><small>${E(tx(x))}</small><s><i style="width:${Math.max(2, Math.round(x.ch * 100))}%"></i></s></div><span>${pct(x.ch)}</span></button>`;
+  };
+  function carte(a, sub, ca) {
+    const o = sub.pxo === a.id, L = a.L, n = a.q > 1 ? 11 : o ? 10 : 3, mi = L.findIndex((x) => x.moi), h = (a.q > 1 ? L : L.slice(0, n)).map((x, i) => rang(x, i, a.tx, a.q)).join("") + (a.q < 2 && !o && mi >= 3 ? rang(L[mi], mi, a.tx) : "");
+    return `<section class="c"><div class="tbh"><span class="em lg pxi">${ic(a.i)}</span><div><b>${E(a.n)}</b><small>${a.d ? "Annonce le " + jr(a.d) : a.q > 1 ? "Les onze les mieux placés" : "Les chances de chacun"}</small></div></div>${h}${a.q < 2 && L.length > 3 ? `<button class="gb al pt" data-a="pxo" data-v="${o ? "" : a.id}">${o ? "Voir moins" : "Voir les dix premiers"}</button>` : ""}</section>`;
+  }
+  function choixL(sub) {
+    const s = S(), z = s.sea, o = [["m", "Le monde"]];
+    if (z && z.e !== "pro") o.push(["j", Coupes.nom("Y", z.L.id, z.e)]);
+    o.push(["k", "Ton club"]);
+    const my = z ? z.L.id : "", top = M.D.ligues.filter((l) => l.z).sort((a, b) => (b.id === my) - (a.id === my) || b.f - a.f);
+    for (const l of top) o.push(["l" + l.id, l.n + " (" + (M.D.pays[l.p] || ["?"])[0] + ")"]);
+    return o;
+  }
+  function tous({ ca, sub }) {
+    const s = S(), z = s.sea;
+    if (!z) return "";
+    const k = sub.pxz || (z.e === "pro" ? "l" + z.L.id : "j"), O = choixL(sub);
+    let A = [];
+    try {
+      A = k === "m" ? monde() : k === "j" ? jeunes() : k === "k" ? club() : ligue(k.slice(1), z.e === "pro" && k.slice(1) === z.L.id ? z.L.d || 0 : 0);
+    } catch (e) {
+      if (typeof console !== "undefined") console.error("prix " + (e && e.message));
+    }
+    return ca("", "", `<select data-c="pxz" aria-label="Choisir un championnat ou un prix">${O.map(([v, t]) => `<option value="${v}" ${v === k ? "selected" : ""}>${E(t)}</option>`).join("")}</select><p class="s" style="margin-top:.16rem">Les matchs, les buts, les passes, les notes et un peu la réputation. Touche un joueur pour voir sa fiche.</p>`) + (A.length ? A.map((a) => carte(a, sub, ca)).join("") : ca("Rien pour l’instant", "", '<p class="s">La saison n’a pas encore commencé ici.</p>'));
+  }
+  function palmares({ ca, sub }) {
+    const s = S(), G = s.pxg || {}, Y = Object.keys(G).sort((a, b) => b - a), LG = [...new Set(Y.flatMap((y) => Object.keys(G[y]).filter((k2) => k2 !== "m" && k2 !== "bo")))], my = s.sea ? s.sea.L.id : "", k = sub.pxp && (sub.pxp === "m" || LG.includes(sub.pxp)) ? sub.pxp : "m";
+    if (!Y.length) return ca("Le palmarès", "", '<p class="s">Il se remplit à la fin de chaque saison : tous les gagnants, de ton championnat au Ballon d’or.</p>');
+    const rw = (n, i, x) => `<div class="pxl${x[3] ? " cmoi" : s.pro && x[1] === s.k ? " eqp" : ""}"><span class="em lg pxi">${ic(i)}</span><div><b>${E(x[0])}</b><small>${E(n)}${x[2] ? " · " + E(x[2]) : ""}</small></div>${eq(x[1])}</div>`;
+    return ca("", "", `<select data-c="pxp" aria-label="Choisir un palmarès"><option value="m" ${k === "m" ? "selected" : ""}>Le monde</option>${LG.sort((a, b) => (b === my) - (a === my)).map((l) => `<option value="${l}" ${l === k ? "selected" : ""}>${E((M.ligue(l) || { n: l }).n)}</option>`).join("")}</select>`) + Y.map((y) => {
+      const w = G[y][k === "m" ? "m" : k];
+      if (!w) return "";
+      let h = "";
+      if (k === "m") {
+        for (const a of AN) if (Array.isArray(w[a[0]]) && a[0] !== "fp") h += rw(a[1], a[2], w[a[0]]);
+        if (G[y].bo) h += `<p class="s" style="margin-top:.16rem"><b>Le classement du Ballon d’or :</b> ${G[y].bo.map((x, i) => i + 1 + ". " + E(Favori.court(x[0]))).join(", ")}.</p>`;
+      } else for (const id in BASE) if (Array.isArray(w[id]) && id !== "lt") h += rw(nomP(id, k), (M.ligue(k) || { n: "" }).n, w[id]);
+      const T = w.lt || w.fp;
+      if (T && T.length) h += `<p class="s" style="margin-top:.16rem"><b>${k === "m" ? "L’équipe mondiale" : "L’équipe type"} :</b> ${T.map((n) => E(Favori.court(n))).join(", ")}.</p>`;
+      return h ? ca("Saison " + y + "/" + (+y + 1), "", h) : "";
+    }).join("");
+  }
+  function carte30({ ca, gb }) {
+    const s = S();
+    if (!s.fl.b30 || !s.bo30) return "";
+    const q = (s.pxm || []).find((x) => x.id === "bo" && x.y === s.bo30.y);
+    if (!q) {
+      s.fl.b30 = 0;
+      return "";
+    }
+    const m = q.L.findIndex((x) => x[3]) + 1, k = s.pro ? q.L.filter((x) => x[1] === s.k && !x[3]) : [], L = q.L.slice().sort((a, b) => a[0] < b[0] ? -1 : 1);
+    return ca("Les 30 nommés au Ballon d’or", (m ? "Tu es dans la liste. " : "") + (k.length ? `Dans ton équipe : ${k.map((x) => x[0]).join(", ")}. ` : "") + `La cérémonie est le ${jr(q.d)}.${m || k.length ? " Tu y es invité." : ""}`, `<div class="px30">${L.map((x) => `<span class="${x[3] ? "cmoi" : s.pro && x[1] === s.k ? "eqp" : ""}">${eq(x[1])}${E(x[3] ? moi() : x[0])}</span>`).join("")}</div>${gb("D’accord", "px3")}`);
+  }
+  const PI = Math.PI, sn = Math.sin, JUS = () => C.age() < 18;
+  function decorFete(o) {
+    return ({ X, W: L, H, pj, poly, texte, t }) => {
+      const g = X.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, "#12081f");
+      g.addColorStop(1, "#2a1238");
+      X.fillStyle = g;
+      X.fillRect(0, 0, L, H);
+      poly([[-9, 5, 0], [9, 5, 0], [9, 5, 6], [-9, 5, 6]], "#1d1030");
+      for (let i = 0; i < 9; i++) for (let k = 0; k < 3; k++) {
+        const on = Math.sin(t * 3 + i * 1.7 + k * 2.3) > 0.1, x = -4.4 + i * 1.05, z = 3.1 + k * 0.72;
+        poly([[x, 4.95, z], [x + 0.86, 4.95, z], [x + 0.86, 4.95, z + 0.54], [x, 4.95, z + 0.54]], on ? [o.c, "#ffd54a", "#5ad1ff", "#ff6fb5"][(i + k) % 4] : "#2b1a40");
+      }
+      poly([[-9, -9, 0], [9, -9, 0], [9, 5, 0], [-9, 5, 0]], "#1a1026");
+      for (let i = 0; i < 8; i++) for (let k = 0; k < 7; k++) {
+        const f = (Math.sin(t * 2.4 + i * 2.1 + k * 1.3) + 1) / 2;
+        poly([[-4 + i, -3 + k, 0.01], [-3.08 + i, -3 + k, 0.01], [-3.08 + i, -2.08 + k, 0.01], [-4 + i, -2.08 + k, 0.01]], `rgba(${(i + k) % 3 === 0 ? "255,111,181" : (i + k) % 3 === 1 ? "90,209,255" : "255,213,74"},${0.1 + 0.3 * f})`);
+      }
+      poly([[-1.6, 4.2, 0], [1.6, 4.2, 0], [1.6, 4.2, 1.05], [-1.6, 4.2, 1.05]], "#0c0814");
+      poly([[-1.6, 4.19, 0.5], [1.6, 4.19, 0.5], [1.6, 4.19, 0.62], [-1.6, 4.19, 0.62]], o.c);
+      const q = pj(0, 4.9, 5.45);
+      if (q[3] > 1) texte(o.t, "#fff", q[0], q[1], q[2] * 0.42, q[2] * 4.4);
+      for (const s of [-1, 1]) {
+        poly([[s * 4.6, 2.4, 0], [s * 6.2, 2.4, 0], [s * 6.2, 2.4, 0.95], [s * 4.6, 2.4, 0.95]], "#5d2a4a");
+        for (let i = 0; i < 4; i++) {
+          const p = pj(s * (4.8 + i * 0.4), 2.35, 1.12);
+          if (p[3] > 1) {
+            X.fillStyle = ["#ffb52e", "#ff6fb5", "#7be0a0", "#5ad1ff"][i];
+            X.fillRect(p[0] - p[2] * 0.05, p[1] - p[2] * 0.14, p[2] * 0.1, p[2] * 0.24);
+          }
+        }
+      }
+      X.save();
+      X.globalCompositeOperation = "lighter";
+      for (let i = 0; i < 5; i++) {
+        const a = pj(0, 2, 6.2), b2 = t * 0.8 + i * 1.256, p = pj(Math.sin(b2) * 5, 1 + Math.cos(b2) * 3, 0);
+        if (a[3] > 1 && p[3] > 1) {
+          const h = X.createLinearGradient(a[0], a[1], p[0], p[1]);
+          h.addColorStop(0, "rgba(255,255,255,.2)");
+          h.addColorStop(1, "rgba(255,255,255,0)");
+          X.strokeStyle = h;
+          X.lineWidth = p[2] * 0.5;
+          X.beginPath();
+          X.moveTo(a[0], a[1]);
+          X.lineTo(p[0], p[1]);
+          X.stroke();
+        }
+      }
+      X.restore();
+      const b = pj(0, 2, 5.9);
+      if (b[3] > 1) {
+        X.fillStyle = "#e8ecf5";
+        X.beginPath();
+        X.arc(b[0], b[1], b[2] * 0.26, 0, 7);
+        X.fill();
+        for (let i = 0; i < 10; i++) {
+          X.fillStyle = Math.sin(t * 5 + i * 3) > 0 ? "#ffffff" : "#9aa3b8";
+          X.fillRect(b[0] + Math.sin(i * 2.4) * b[2] * 0.17, b[1] + Math.cos(i * 1.7) * b[2] * 0.17, b[2] * 0.05, b[2] * 0.05);
+        }
+      }
+    };
+  }
+  const COS = ["#23262f", "#2b3350", "#1d1d20", "#3a2a4a", "#1f3a34"], cos = (c, f) => f ? { m: c, s: c, b: c, pan: 1, ml: c, n: "transparent" } : { m: c, s: "#1b1e27", b: "#1b1e27", pan: 1, ml: c, r: "#f4f4f4", n: "transparent" };
+  function gars(n = 4) {
+    const s = S(), c = C.club(), pr = C.prem0(), L = pr ? c.j.slice().sort((a2, b) => b.o - a2.o).slice(0, 16) : (s.jc || []).slice(), a = [], P = s.pto || {};
+    L.sort((x, y) => (P[y.n] ? 1 : 0) - (P[x.n] ? 1 : 0));
+    const T = L.slice(0, Math.max(n + 3, 7));
+    while (a.length < n && T.length) a.push(T.splice(a.length < 2 ? 0 : Math.floor(R() * T.length), 1)[0]);
+    return a.map((p, i) => ({ n: p.n, j: p, ...Plateau.perso({ ...C.look(p, p.c), kit: cos(COS[i % 5]), ech: Plateau.taille(C.age() < 13 ? C.age() : pr ? 25 : C.age()) }) }));
+  }
+  const coach = () => {
+    const k = C.club().k || { n: "Le coach" }, h = [...String(k.n)].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7);
+    return { n: C.prem0() ? k.n : "Ton éducateur", ...Plateau.perso({ ...C.look({ u: h }, (M.ligue(C.club().L) || { p: "fr" }).p), chev: "#8f8f96", sty: "court", kit: cos("#2a2d38") }) };
+  };
+  function fete(te2, x, fin) {
+    const s = S(), c = C.club(), G = gars(5), K = coach(), ad = C.age() >= 18, cp = ad && Vie.V().cp, FA = cp ? Plateau.perso({ peau: cp.peau, chev: cp.chev, sty: cp.sty === "tresses" ? "tresses" : "long", f: 1, kit: cos(cp.haut || "#7a1f3d", 1) }) : Plateau.perso({ peau: s.me.peau, sty: "chignon", f: 1, kit: cos("#7a1f3d", 1), ech: 0.96 }), me = () => Plateau.moi({ kit: te2, tro: 0 });
+    const sc = (an, tro, serre) => () => {
+      const J = [{ ...me(), tro: tro === 0 ? x.f || "cr" : 0 }, ...G.map((g, i) => ({ ...g, tro: tro === i + 1 ? x.f || "cr" : 0 })), { ...K }, { ...FA }], T = Plateau.monde(J), P = [[0, 0, PI], [-1, 0.35, PI * 0.92], [1.02, 0.4, PI * 1.08], [-1.95, 1.15, PI * 0.85], [1.95, 1.2, PI * 1.15], [-0.55, 1.65, PI], [2.75, 0.35, PI * 1.3], [-2.75, 0.45, PI * 0.7]];
+      J.forEach((p, i) => Plateau.pos(p, P[i][0] * (serre || 1), P[i][1], P[i][2]));
+      let t = 0;
+      return { ...T, dur: 5, pas(dt) {
+        t += dt;
+        J.forEach((p, i) => {
+          p.ti = (p.ti || 0) + dt;
+          p.z = p.z1;
+          p.vx = p.vy = 0;
+          Cine.geste(p, an(i, t));
+        });
+      }, o: { decor: decorFete({ c: c.c1, t: x.n.toUpperCase().slice(0, 22) }) }, cams: () => [Plateau.plan(0, 0.5, 6.6 - Math.min(0.9, t * 0.16), 1.7, 1.05, 0.4, 0.6, 0.16 * sn(t * 0.45))] };
+    };
+    const D = ["danse", "makossa", "azonto", "saute", "ndombolo", "bikutsi", "applaudit"], bal = (i, t) => D[(i + Math.floor(t / 2.4)) % D.length], ap = (f) => Scn.appliquer(f), n1 = Favori.court(G[0] ? G[0].n : "Un copain"), n2 = Favori.court(G[1] ? G[1].n : "Un autre");
+    return Plateau.ouvrir({ fin: "Rentrer", amb: 0.06, pas: [{ sc: sc(bal), t: "La fête", s: ad ? `Toute l’équipe est venue. ${n1} a déjà perdu sa veste.` : `La salle du club, jus de fruits et musique. ${n1} a déjà renversé son verre.`, fete: ["#ffd54a", "#fff", c.c1], c: [
+      ["Danser au milieu", () => {
+        ap("mo+7 ve+4 fo-4");
+        return [{ sc: sc((i) => i === 0 ? "makossa" : "applaudit"), s: `Ils ont fait un cercle. Même le coach tape dans ses mains, à contretemps.`, d: 6, fete: ["#ffd54a", "#fff", c.c1] }];
+      }],
+      ["Faire passer le trophée", () => {
+        ap("ve+8 mo+4");
+        return [{ sc: sc((i, t) => i === 1 ? "coupeh" : i === 0 ? "applaudit" : "saute", 1), s: `${n1} le lève comme si c’était le sien. ${n2} demande s’il peut dormir avec.`, d: 6 }];
+      }],
+      [cp ? "Danser avec " + (cp.n || "elle") : "Danser avec ta famille", () => {
+        ap(cp ? "mo+8 ve+2" : "fa+8 mo+5");
+        return [{ sc: sc((i) => i === 0 || i === 7 ? "danse" : i === 6 ? "applaudit" : "saute", 9, 0.94), s: cp ? "La chanson s’arrête. Vous, non." : "Ta mère connaît tous les pas. Tes coéquipiers prennent des notes.", d: 6 }];
+      }],
+      ["Remercier tout le monde et rentrer tôt", () => {
+        ap("co+4 fo+3 re+1");
+        return [{ sc: sc((i) => i === 0 ? "salut" : "applaudit"), s: "Le coach te regarde partir. Il a presque souri.", d: 5 }];
+      }]
+    ] }] }, fin);
+  }
+  function apres(gb, fx, x) {
+    return `${fx("Et maintenant ?")}<p>${C.age() < 18 ? "Le club a préparé une petite fête, avec les copains, les familles et le coach." : "Les gars t’attendent. La musique a déjà commencé."}</p>${gb("Aller à la fête", "pxf")}${gb("Rentrer dormir", "fermer", "", "al pt")}`;
+  }
+  return { equipe, nomP, voix, totaux, ligue, jeunes, club, monde, chances, gagnes, combien, carteJ, noter, clore, reste, tomber, tous, palmares, carte30, gars, coach, cos, fete, apres, trouve, AN, BASE };
+})();
+if (typeof module !== "undefined") module.exports = Prix;

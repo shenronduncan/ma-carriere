@@ -1,0 +1,255 @@
+"use strict";
+const Boutique = (() => {
+  const C = Car, S = () => C.S, R = () => Math.random(), cl = (v, a, b) => v < a ? a : v > b ? b : v, pk = (a) => a[Math.floor(R() * a.length)], E = (t) => Vis.esc(String(t != null ? t : "")), pl = (n, m) => n + " " + m + (n > 1 ? "s" : "");
+  const prix = (p) => p ? Math.max(1, Math.round(p * Vie.fz())) : 0, B = () => Maison.B0(), sem = () => S().y * 100 + S().sea.i;
+  const payer = (p, t) => {
+    const s = S();
+    if (s.ar < p) return 0;
+    s.ar -= p;
+    if (p) Argent.mvt(t, -p);
+    return 1;
+  }, manque = (p) => `Il te manque ${C.euro(Math.ceil(p - S().ar))}.`;
+  const COUPE = [["Prêt-à-porter", 190, "Simple, et déjà bien coupé"], ["Demi-mesure", 850, "Le tailleur a pris onze mesures"], ["Sur mesure", 4800, "Quatre essayages, tes initiales dedans"], ["Grand couturier", 18e3, "Une pièce unique. Elle a son propre cintre"]];
+  const CC = [["#23262f", "noir"], ["#1f2a44", "bleu nuit"], ["#34539a", "bleu roi"], ["#6d7480", "gris"], ["#7a1f3d", "bordeaux"], ["#1f4a3a", "vert sapin"], ["#b8956a", "camel"], ["#efe9dc", "ivoire"], ["#d29aa8", "rose poudré"], ["#5a3a2a", "chocolat"]], MOT = [["", "Uni"], ["ray", "Fines rayures"], ["pois", "Petits motifs"]], CHM = [["#f6f6f4", "blanche"], ["#bcd4ec", "bleu ciel"], ["#17181c", "noire"], ["#f3d3dc", "rose"], ["#f2e3b8", "crème"]], COL = [["cv", "Cravate"], ["np", "Nœud papillon"], ["", "Col ouvert"]], CVC = ["#c8102e", "#1f2a44", "#e9b93a", "#17181c", "#2f8f4a", "#7a3f8f", "#d29aa8", "#9aa1ad"], SO = [["#16181d", "Noires"], ["#6a4527", "Marron"], ["#f4f4f4", "Blanches"], ["#c70101", "Rouges"]], PAN = [["#2f4a78", "Jean"], ["#1c1e24", "Noir"], ["#b8a27a", "Beige"], ["#6d7480", "Gris"], ["#efe9dc", "Blanc"], ["#5b6238", "Kaki"]];
+  const HAU = { ts: ["Tee-shirt uni", 15, (c, p) => ({ m: c, s: p, b: p }), "#c70101"], tr: ["Tee-shirt rayé", 22, (c, p) => ({ m: c, s: p, b: p, mo: ["ray", "#ffffff"] }), "#1f2a44"], po: ["Polo", 38, (c, p) => ({ m: c, s: p, b: p, r: "#ffffff" }), "#1f4a3a"], ch: ["Chemise", 45, (c, p) => ({ m: c, s: p, b: p, ml: c, r: "#ffffff" }), "#bcd4ec"], sc: ["Sweat à capuche", 55, (c, p) => ({ m: c, s: p, b: p, ml: c, cap: Vis.ombre ? Vis.ombre(c) : "#33363f" }), "#6d7480"], pu: ["Pull en laine", 60, (c, p) => ({ m: c, s: p, b: p, ml: c, mo: ["ray", "#ffffff"] }), "#7a1f3d"], su: ["Survêtement assorti", 90, (c) => ({ m: c, s: c, b: c, ml: c, r: "#ffffff" }), "#1f2a44", 1], te: ["Veste d’université", 110, (c, p) => ({ m: c, s: p, b: p, ml: "#f1f1ee", mo: ["lettre", "#f1f1ee"] }), "#1f4a3a"], bo: ["Bomber", 140, (c, p) => ({ m: c, s: p, b: p, ml: c, r: "#9aa1ad" }), "#5b6238"], wa: ["Ensemble en wax sur mesure", 160, (c) => ({ m: c, s: c, b: c, ml: c, mo: ["pois", "#1f3a8a", "#fcd116"] }), "#e07b1f", 1], li: ["Ensemble en lin", 180, (c) => ({ m: c, s: c, b: c, ml: c }), "#e9dfc8", 1], do: ["Doudoune", 260, (c, p) => ({ m: c, s: p, b: p, ml: c, mo: ["boud", "#00000055"] }), "#c70101"], cu: ["Perfecto", 320, (c, p) => ({ m: c, s: p, b: p, ml: c, r: "#c9d2df" }), "#1d1d20"], bb: ["Boubou brodé sur mesure", 350, (c) => ({ m: c, s: c, b: c, ml: c, mo: ["brod", "#e9b93a", "#ffffff"] }), "#1f2a44", 1], ma: ["Grand manteau", 420, (c, p) => ({ m: c, s: p, b: p, ml: c, r: "#f1f1ee" }), "#b8956a"], se: ["Veste à paillettes", 900, (c, p) => ({ m: c, s: "#17181c", b: "#17181c", ml: c, r: "#17181c", mo: ["pois", "#ffffff", "#e9b93a"] }), "#c9a227", 1] };
+  const COH = ["#c70101", "#ffffff", "#1c1e24", "#1f2a44", "#34539a", "#1f4a3a", "#e07b1f", "#e8a01c", "#7a1f3d", "#d64f7a", "#7a3f8f", "#6d7480", "#b8956a", "#efe9dc"];
+  let d = { r: "cos", cp: 0, c: 1, mo: 0, ch: 0, co: 0, cv: 0, so: 0, h: "ts", hc: "#c70101", hp: 0, hs: 2 };
+  const kitCos = () => ({ m: CC[d.c][0], s: CC[d.c][0], b: CC[d.c][0], pan: 1, ml: CC[d.c][0], r: CHM[d.ch][0], co: 1, cv: COL[d.co][0] === "cv" ? CVC[d.cv] : "", np: COL[d.co][0] === "np" ? CVC[d.cv] : "", mo: MOT[d.mo][0] ? [MOT[d.mo][0], mel(CC[d.c][0]), mel(CC[d.c][0])] : void 0, so: SO[d.so][0] }), kitHau = () => ({ pan: 1, ...HAU[d.h][2](d.hc, PAN[d.hp][0]), so: SO[d.hs][0] }), mel = (c) => {
+    const n = parseInt(c.slice(1), 16), f = (v) => Math.round(v + (255 - v) * 0.28);
+    return "#" + [n >> 16, n >> 8 & 255, n & 255].map((v) => f(v).toString(16).padStart(2, "0")).join("");
+  };
+  const nomCos = () => `Costume ${CC[d.c][1]}`, gar = (t) => t && /^g\d+$/.test(t) ? B().g.find((q) => "g" + q.i === t) : null;
+  const porter = (t) => {
+    const q = gar(t);
+    return q ? { ...q.k, pan: 1 } : null;
+  }, soulier = (t) => {
+    const q = gar(t);
+    return q ? q.k.so || "#16181d" : "";
+  }, face = (t) => {
+    const q = gar(t), c = C.club();
+    return q ? { haut: q.k.m, ten: q.k.co ? "cost" : "jean" } : { haut: Vie.HC[t] || c.c1, ten: t };
+  }, tenues = (cos) => B().g.filter((q) => !cos || q.k.co || /^(bb|se|wa|li)$/.test(q.t)).map((q) => ["g" + q.i, q.n]);
+  const essai = (sub) => sub.v === "bou" && (sub.bq || "mai") === "hab" && d.r !== "gar" ? d.r === "cos" ? kitCos() : kitHau() : null;
+  const CAD = { dessin: ["Un dessin de ta main", 0, "doux", "Tu dessines mal. C’est tout son charme."], repas: ["Un repas que tu cuisines", 12, "doux gour", "La fumée fait partie de la recette"], bonb: ["Une boîte de chocolats", 15, "gour", "Il en manque un. Tu as goûté."], livre: ["Un livre", 18, "cult", "Avec un mot sur la première page"], pelu: ["Une grosse peluche", 22, "enf", "Plus grande que lui, ou presque"], fleur: ["Un bouquet de fleurs", 25, "doux", "Celles du marché, pas celles de la station-service"], ball: ["Un ballon signé", 30, "foot enf", "Signé par toi. Lisiblement, pour une fois."], jouet: ["Un jeu de construction", 45, "enf jeu", "Deux mille pièces. Une seule manquera."], foul: ["Une belle écharpe", 45, "doux util", "Chaude, et pas aux couleurs du club"], parf: ["Un parfum", 75, "doux luxe", "La vendeuse t’en a fait sentir quatorze"], mail: ["Ton maillot, signé par toute l’équipe", 90, "foot", "Même le gardien remplaçant a signé"], outil: ["Une caisse à outils", 120, "util", "Tout y est, même ce que personne ne sait nommer"], plac: ["Des places au bord du terrain", 140, "foot", "Si près qu’on entend le coach"], casq: ["Un casque audio", 180, "jeu cult", "Pour ne plus entendre la famille"], guit: ["Une guitare", 240, "cult", "Les voisins te remercient déjà"], robot: ["Un robot de cuisine", 280, "gour util", "Il fait tout, sauf la vaisselle"], velo: ["Un vélo", 320, "util enf", "Avec un ruban, impossible à emballer"], cons: ["Une console de jeux", 450, "jeu enf", "Deux manettes. Tu as pensé à toi."], bijou: ["Un bijou", 480, "luxe doux", "Petit, choisi par toi"], mont: ["Une belle montre", 900, "luxe", "Elle donne l’heure, et des frissons"], we: ["Un week-end à la mer", 1100, "voy doux", "Deux jours sans téléphone"], voya: ["Un grand voyage", 4200, "voy luxe", "Il fallait une surprise. Tu as dû dire « passeport »."], voit: ["Une voiture", 24e3, "luxe util", "Les clés dans une boîte à chaussures"], mais: ["Une maison pour tes parents", 26e4, "mais", "La promesse que tu avais faite à dix ans"] };
+  const GO = { ma: "doux voy util", pa: "util foot gour", gf: "doux gour cult", gm: "doux gour util", on: "foot gour jeu", am: "jeu foot", mia: "cult jeu doux", co: "foot jeu", ch: "cult gour", ag: "luxe cult", ds: "cult gour", di: "cult gour", me: "cult gour", cp: "doux voy", ri: "jeu", e: "enf jeu" };
+  const gout = (w) => {
+    const s = S(), g = B().go = B().go || {};
+    if (!g[w]) {
+      const k = /^e:/.test(w) ? "e" : /^(so|f[2-8])$/.test(w) ? Foyer.age(w) < 13 ? "enf jeu" : "jeu foot luxe" : GO[w] || "jeu cult";
+      g[w] = [typeof k === "string" ? k : "", pk(["cult", "jeu", "luxe", "voy", "gour", "doux", "foot"])].join(" ");
+    }
+    return g[w].split(" ");
+  };
+  const pro = (w) => /^(ch|ds|di|me|ag)$/.test(w);
+  const gens = () => {
+    const L = Gens.liste().filter((w) => !(typeof w === "string" && w.startsWith("x:")));
+    for (const e of S().vie.enf || []) L.push("e:" + (e.u || 0));
+    return L;
+  }, qui = (w) => {
+    if (/^e:/.test(w)) {
+      const e = (S().vie.enf || []).find((q) => String(q.u || 0) === w.slice(2));
+      return e ? { n: e.n, t: e.x === "f" ? "Ta fille" : "Ton fils", svg: Vis.face({ peau: S().me.peau, sty: e.x === "f" ? "tresses" : "court", chev: "#17110f", age: Math.max(6, S().y - e.y), fem: e.x === "f", haut: C.club().c1, fond: "#fbe8a6" }), a: S().y - e.y } : null;
+    }
+    return Gens.qui(w);
+  };
+  const RX = { fort: { ma: ["« Tu n’aurais pas dû. » Elle l’a déjà montré à trois voisines.", "Elle l’a posé au milieu de la table. On mange autour, maintenant.", "Elle a pleuré, puis elle a demandé si tu mangeais assez."], pa: ["Il a dit : « C’est bien. » Chez lui, c’est un discours.", "Il a lu la notice en entier. Deux fois. C’est sa façon de dire merci.", "Il n’a rien dit. Il t’a serré l’épaule un peu plus longtemps que d’habitude."], gm: ["« Il ne fallait pas. » Elle l’a dit à tout l’immeuble, porte par porte.", "Elle l’a posé à côté de ta photo. Puis elle a déplacé la photo, pour qu’on voie mieux le cadeau."], gf: ["Rangé tout de suite dans l’armoire « pour les grandes occasions ». La grande occasion, c’était toi.", "Tout le quartier est au courant. Le facteur aussi."], jeune: ["Un cri. Puis un deuxième, plus aigu. Puis un câlin qui fait mal aux côtes.", "Le paquet a duré quatre secondes. Le sourire, toute la journée."], am: ["« T’es sérieux ? » Il l’a dit onze fois.", "« Je ne te le rends pas. » Personne ne le lui avait demandé."], cp: ["Elle n’a rien dit. Elle t’a regardé longtemps. C’était mieux qu’un merci.", "« Tu t’en es souvenu. » Elle l’avait dit une fois, en mars."], co: ["Il l’a mis dans son casier. Avec un cadenas. Neuf.", "Le vestiaire demande maintenant quand c’est son tour."], pro: ["Un vrai sourire. Tu ne savais pas qu’il en avait un.", "« C’est très gentil. » Puis il a regardé l’heure, pour ne pas être ému."] }, moy: ["« Merci, c’est gentil. » Le papier a été replié avec soin, au cas où tu aurais le ticket.", "Un merci sincère. Tu as peut-être pensé à ce que tu aimes, toi.", "C’est posé sur l’étagère. À côté du précédent."], bis: ["« Encore un ? » Tu lui avais déjà offert le même. Il y a maintenant une collection."], dessin: ["Accroché sur le frigo. Il tient avec trois aimants, comme les grands tableaux.", "« C’est… un cheval ? » C’était toi, sur un terrain. Il est resté au mur quand même."] };
+  const grp = (w) => /^e:/.test(w) || /^(so|f[2-8])$/.test(w) && Foyer.age(w) < 13 ? "jeune" : RX.fort[w] ? w : pro(w) ? "pro" : "am";
+  function donner(w, k) {
+    var _a;
+    const s = S(), b = B(), q = CAD[k], i = b.c.indexOf(k), p = qui(w);
+    if (!q || !p || q[1] && i < 0) return null;
+    if (pro(w) && q[1] > 250) return { non: `${p.n} te remercie, mais ne peut pas accepter un cadeau de ce prix-là. C’est la règle du club. Il a quand même gardé le ruban.` };
+    if (k === "mais" && !/^(ma|pa)$/.test(w)) return { non: "Celle-là, tu l’as promise à tes parents." };
+    if (/^(voit)$/.test(k) && grp(w) === "jeune") return { non: "Dans quelques années. Pour l’instant, il préférerait un vélo." };
+    if (i >= 0) b.c.splice(i, 1);
+    const o = b.o = b.o || {}, h = o[w] = o[w] || [], bis = k !== "dessin" && h.includes(k), rec = h.sm && sem() - h.sm < 3, g = q[2].split(" "), G = gout(w), ok = k === "mais" || k === "dessin" || g.some((x) => G.includes(x)), an = b.an && b.an.w === w && sem() <= b.an.s;
+    const L = [...h, k].slice(-8);
+    o[w] = L;
+    let v = k === "mais" ? 30 : bis ? 2 : ok ? 9 : 4;
+    if (q[1] > 800 && k !== "mais") v += 3;
+    if (an) {
+      v = Math.round(v * 1.8);
+      b.an.f = 1;
+    }
+    if ((b.oq || {})[w] && sem() - b.oq[w] < 3 && !an) v = Math.max(1, Math.round(v * 0.4));
+    (b.oq = b.oq || {})[w] = sem();
+    if (/^e:/.test(w)) {
+      const e = (s.vie.enf || []).find((x) => String(x.u || 0) === w.slice(2));
+      e.l = cl(((_a = e.l) != null ? _a : 72) + v, 0, 100);
+    } else if (w === "cp" && s.vie.cp) {
+      s.vie.cp.l = cl(s.vie.cp.l + v, 0, 100);
+      if (typeof Couple !== "undefined") Couple.carac();
+    } else Gens.bouger(w, v);
+    if (/^(ma|pa|gf|gm|on|so|f[2-8])$/.test(w)) s.fa = cl(s.fa + v * 0.35, 0, 100);
+    s.mo = cl(s.mo + Math.min(8, 2 + v * 0.3), 0, 100);
+    const t = k === "mais" ? "Ils ont fait le tour des pièces sans parler. Ta mère a ouvert et refermé chaque placard. Ton père est resté dans le jardin, tout seul, un long moment. Il est revenu avec les yeux rouges. « C’est le pollen. »" : k === "dessin" ? pk(RX.dessin) : bis ? RX.bis[0] : ok ? pk(RX.fort[grp(w)]) : pk(RX.moy);
+    return { p, t: (an ? "Le jour même. " : "") + t, v, q: q[0] };
+  }
+  function semaine() {
+    const b = B(), s = S(), bi = Maison.bien();
+    if (bi.r) s.en = cl(s.en + bi.r, 0, 100);
+    if (bi.h) s.mo = cl(s.mo + bi.h * 0.5, 0, 100);
+    if (b.an && sem() > b.an.s) {
+      const a = b.an;
+      b.an = null;
+      if (!a.f && !Famille.F().q.length && gens().includes(a.w)) Famille.file("b_ou", { w: a.w });
+    }
+    if (!b.an && R() < 0.09) {
+      const vu = b.av = b.av || [], L = gens().filter((w) => !pro(w) && w !== "ri" && !vu.includes(w));
+      if (L.length) {
+        const w = pk(L);
+        b.av = [w, ...vu].slice(0, Math.min(6, gens().length - 2));
+        b.an = { w, s: sem() + 2, f: 0 };
+      }
+    }
+  }
+  Famille.EV.b_ou = (q) => ({ t: "Tu as oublié quelque chose", w: /^e:/.test(q.w) ? "ma" : q.w, x: `Hier, c’était l’anniversaire ${de(q.w)}. Tu t’en souviens maintenant, sous la douche.`, o: [["Appeler tout de suite, et chanter", "mo+2 fa+2", "Tu as chanté faux, avec un jour de retard. Tout le monde a repris le refrain.", () => lien(q.w, 2)], ["Arriver avec un gâteau", "mo+4 fa+3 fo-2", "« Tu es en retard. » « Je suis en avance pour l’année prochaine. »", () => {
+    payer(prix(25), "Un gâteau d’anniversaire");
+    lien(q.w, 4);
+  }], ["Faire comme si de rien n’était", "mo-2", "Personne n’a rien dit. Le silence avait un petit goût de bougie.", () => lien(q.w, -4)]] });
+  const lien = (w, v) => {
+    var _a;
+    if (/^e:/.test(w)) {
+      const e = (S().vie.enf || []).find((x) => String(x.u || 0) === w.slice(2));
+      if (e) e.l = cl(((_a = e.l) != null ? _a : 72) + v, 0, 100);
+    } else Gens.bouger(w, v);
+  }, de = (w) => {
+    const p = qui(w);
+    if (!p) return "de quelqu’un";
+    const t = { ma: "de ta mère", pa: "de ton père" }[w];
+    return t || (/^[aeiouyhéèêâîôûAEIOUYHÉÈÊ]/.test(p.n) ? "d’" : "de ") + p.n;
+  };
+  const pal = (k, L, cur) => `<div class="pal">${L.map((c, i) => {
+    const v = Array.isArray(c) ? c[0] : c;
+    return `<button data-a="hcx" data-v="${k}:${i}" style="background:${v}" aria-pressed="${cur === i}" aria-label="${Array.isArray(c) ? c[1] : "couleur " + (i + 1)}"></button>`;
+  }).join("")}</div>`, opts = (k, L, cur) => `<div class="gr">${L.map(([v, t], i) => `<button class="ch" data-a="hcx" data-v="${k}:${i}" aria-pressed="${cur === i}">${t}</button>`).join("")}</div>`;
+  let pc = "";
+  const piece = () => {
+    const L = Maison.pieces();
+    if (!L.includes(pc)) pc = L[0];
+    return pc;
+  };
+  const lig = (t, s, b) => `<div class="st"><div><b>${t}</b><small>${s}</small></div>${b}</div>`, bt = (t, a, v, o = "") => `<button class="et v" style="border:0;min-height:.8rem" data-a="${a}" data-v="${v}" ${o}>${t}</button>`;
+  function mai({ gb, ca }) {
+    const s = S(), p = piece(), P = Maison.PC[p], n = Maison.niv(), D = Maison.deco(p), A = Vie.MAI[n];
+    return ca(n ? A[0] : "Ta chambre au centre", n ? A[1] + "." : "Une chambre pour deux. Ce côté-là est à toi.", `<canvas id="mai" class="mai" role="img" aria-label="${P[0]}"></canvas>${Maison.pieces().length > 1 ? `<div class="gr" style="margin-top:.16rem">${Maison.pieces().map((q) => `<button class="ch" data-a="bqp" data-v="${q}" aria-pressed="${q === p}">${Maison.PC[q][0]}</button>`).join("")}</div>` : ""}<p class="s" style="margin-top:.12rem">Touche un meuble pour le changer, ou un + pour remplir une place vide.</p>${gb("Entrer chez toi", "mvi", p)}${gb("Vivre un moment à la maison", "cho", n ? "moi" : "fam", "al pt")}`) + ca("Tes meubles", `Tu as ${C.euro(s.ar)}.`, Object.entries(P[3]).map(([q, L]) => {
+      const m = Maison.pose(p, q);
+      return lig(L[0], m ? Maison.MO[L[1]][m[0]][0] : "Rien pour l’instant", bt(m ? "Changer" : "Choisir", "mpl", p + ":" + q));
+    }).join("")) + ca(p === "ja" ? "L’ambiance" : "Les murs, le sol, la lumière", "La peinture est offerte. Le reste aussi.", (p === "ja" ? "" : `<label>Couleur des murs</label><div class="pal">${Maison.COUL.map((c) => `<button data-a="mdc" data-v="${p}:0:${c}" style="background:${c}" aria-pressed="${D[0] === c}" aria-label="mur"></button>`).join("")}</div><label>Style des murs</label><div class="gr">${Maison.MURS.map(([v, t]) => `<button class="ch" data-a="mdc" data-v="${p}:1:${v}" aria-pressed="${D[1] === v}">${t}</button>`).join("")}</div><label>Le sol</label><div class="gr">${Maison.SOLS.map(([v, t]) => `<button class="ch" data-a="mdc" data-v="${p}:2:${v}" aria-pressed="${D[2] === v}">${t}</button>`).join("")}</div><label>Les rideaux</label><div class="pal">${Maison.COUL.map((c) => `<button data-a="mdc" data-v="${p}:3:${c}" style="background:${c}" aria-pressed="${D[3] === c}" aria-label="rideaux"></button>`).join("")}</div>`) + `<label>La lumière</label><div class="gr">${Maison.LUMS.map(([v, t]) => `<button class="ch" data-a="mdc" data-v="${p}:4:${v}" aria-pressed="${D[4] === v}">${t}</button>`).join("")}</div>`) + (C.age() >= 18 && n < Vie.MAI.length - 1 ? ca("Plus grand", `Avec un logement plus grand, tu as plus de pièces à décorer. Tes meubles te suivent.`, gb("Voir les maisons", "sub", "v:vie", "al pt")) : "");
+  }
+  function hab({ gb, ca, seg }) {
+    const s = S(), b = B(), L = b.g;
+    let h = ca("", "", `<div class="gr">${[["cos", "Costumes"], ["hau", "Hauts et ensembles"], ["gar", "Ta garde-robe" + (L.length ? " (" + L.length + ")" : "")]].map(([k, t]) => `<button class="ch" data-a="hcx" data-v="r:${k}" aria-pressed="${d.r === k}">${t}</button>`).join("")}</div><canvas id="man" class="man" aria-label="Aperçu de la tenue"></canvas>`);
+    if (d.r === "gar") return h + ca("Tes habits", L.length ? "Porte-les en ville, dans tes vidéos et aux cérémonies." : "Rien d’acheté pour l’instant. Tes tenues de départ sont toujours dans Style.", L.map((q2) => `<div class="st"><span class="hap" style="background:linear-gradient(135deg,${q2.k.m} 0 60%,${q2.k.r || q2.k.s} 60%)"></span><div><b>${E(q2.n)}</b><small>${q2.k.co ? COUPE[q2.cp || 0][0] : HAU[q2.t] ? HAU[q2.t][0] : ""}</small></div>${bt(s.sty.ten === "g" + q2.i ? "Porté" : "Porter", "hpo", q2.i, s.sty.ten === "g" + q2.i ? "disabled" : "")}</div>${q2.k.co ? `<div class="duo" style="margin-top:.06rem">${gb(s.fl.gat === "g" + q2.i ? "Prêt pour les cérémonies" : "Garder pour les cérémonies", "hga", q2.i, "al pt")}${gb("Revendre " + C.euro(Math.round(q2.p * 0.4)), "hrv", q2.i, "al pt")}</div>` : `<div style="margin-top:.06rem">${gb("Revendre " + C.euro(Math.round(q2.p * 0.4)), "hrv", q2.i, "al pt")}</div>`}`).join("") + (s.sty.ten && /^g/.test(s.sty.ten) ? gb("Remettre mon survêtement", "hpo", "0", "al pt") : ""));
+    if (d.r === "cos") {
+      const p2 = prix(COUPE[d.cp][1]);
+      return h + ca("Ton costume", COUPE[d.cp][2] + ".", `<label>La coupe</label><div class="gr deux">${COUPE.map((q2, i) => `<button class="ch" data-a="hcx" data-v="cp:${i}" aria-pressed="${d.cp === i}">${q2[0]}<small>${C.euro(prix(q2[1]))}</small></button>`).join("")}</div><label>La couleur : ${CC[d.c][1]}</label>${pal("c", CC, d.c)}<label>Le tissu</label>${opts("mo", MOT, d.mo)}<label>La chemise</label>${pal("ch", CHM, d.ch)}<label>Au col</label>${opts("co", COL, d.co)}${COL[d.co][0] ? pal("cv", CVC, d.cv) : ""}<label>Les chaussures</label>${opts("so", SO, d.so)}${gb(s.ar >= p2 ? `Acheter · ${C.euro(p2)}` : manque(p2), "hac", "cos", s.ar >= p2 ? "" : "al")}`);
+    }
+    const q = HAU[d.h], p = prix(q[1]);
+    return h + ca("Les rayons", `Tu as ${C.euro(s.ar)}.`, `<div class="gr deux">${Object.entries(HAU).map(([k, x]) => `<button class="ch" data-a="hcx" data-v="h:${k}" aria-pressed="${d.h === k}">${x[0]}<small>${C.euro(prix(x[1]))}</small></button>`).join("")}</div>`) + ca(q[0], "", `<label>La couleur</label>${pal("hc", COH, COH.indexOf(d.hc))}${q[4] ? "" : `<label>Le pantalon</label>${opts("hp", PAN, d.hp)}`}<label>Les chaussures</label>${opts("hs", SO, d.hs)}${gb(s.ar >= p ? `Acheter · ${C.euro(p)}` : manque(p), "hac", "hau", s.ar >= p ? "" : "al")}`);
+  }
+  function cad({ gb, ca }) {
+    const s = S(), b = B(), a = b.an && !b.an.f && qui(b.an.w), n = b.an ? b.an.s - sem() : 0;
+    let h = "";
+    if (a) h += ca("Un anniversaire arrive", "", `<div class="qui"><span class="av">${a.svg}</span><div><b>${E(a.n)}</b><small>${n <= 0 ? "C’est cette semaine" : n === 1 ? "La semaine prochaine" : "Dans deux semaines"}</small></div></div><p class="s" style="margin-top:.12rem">Un cadeau offert à temps compte presque double.</p>`);
+    const L = [...new Set(b.c)];
+    h += ca("À offrir", L.length ? "Choisis un paquet, puis la personne." : "Aucun paquet pour l’instant. Un dessin ne coûte rien, et ne rate jamais.", L.map((k) => {
+      const m = b.c.filter((x) => x === k).length;
+      return lig(CAD[k][0] + (m > 1 ? " × " + m : ""), CAD[k][3], bt("Offrir", "cof", k));
+    }).join("") + lig(CAD.dessin[0], CAD.dessin[3], bt("Offrir", "cof", "dessin")));
+    return h + ca("La vitrine", `Tu as ${C.euro(s.ar)}.`, Object.entries(CAD).filter(([k, q]) => q[1]).map(([k, q]) => {
+      const p = prix(q[1]);
+      return lig(q[0], q[3], bt(C.euro(p), "cac", k, s.ar >= p ? "" : "disabled"));
+    }).join(""));
+  }
+  function onglet(o) {
+    const k = o.sub.bq || "mai";
+    return o.seg([["mai", "Chez toi"], ["hab", "Habits"], ["cad", "Cadeaux"]], "bq", k) + ({ mai, hab, cad }[k] || mai)(o);
+  }
+  function peindre() {
+    const c = document.querySelector("#mai");
+    if (!c) return;
+    Maison.image(c, piece());
+    c.onclick = (e) => {
+      const r = c.getBoundingClientRect(), z = Maison.touche(e.clientX - r.left, e.clientY - r.top);
+      if (z) App.AC.mpl(z.join(":"));
+    };
+  }
+  function feuillePlace(v, { gb, fx }) {
+    const [p, q] = v.split(":"), P = Maison.PC[p][3][q], t = P[1], cur = Maison.pose(p, q), M = Maison.MO[t], col = cur && cur[1] || Maison.COUL[7], s = S();
+    return `${fx(P[0])}<p class="s">Tu as ${C.euro(s.ar)}.</p>${Object.entries(M).map(([m, x]) => {
+      const a = Maison.posseder(p, q, m), pr = prix(x[1]), on = cur && cur[0] === m;
+      return `<div class="st mbl"><canvas class="mv" data-t="${t}" data-m="${m}" data-c="${col}"></canvas><div><b>${x[0]}</b><small>${on ? "En place" : a ? "À toi" : C.euro(pr)}${x[3] ? " · tu récupères mieux" : ""}</small></div>${bt(on ? "En place" : a ? "Poser" : "Acheter", "mch", v + ":" + m, on || !a && s.ar < pr ? "disabled" : "")}</div>`;
+    }).join("")}${cur && M[cur[0]] && M[cur[0]][5] ? `<label>La couleur</label><div class="pal">${Maison.COUL.map((c) => `<button data-a="mco" data-v="${v}:${c}" style="background:${c}" aria-pressed="${col === c}" aria-label="couleur"></button>`).join("")}</div>` : ""}${cur ? `<div class="duo" style="margin-top:.2rem">${gb("Laisser vide", "men", v, "al pt")}${M[cur[0]] && M[cur[0]][1] ? gb("Revendre " + C.euro(Math.round(prix(M[cur[0]][1]) * 0.4)), "mrv", v, "al pt") : ""}</div>` : ""}${gb("Fermer", "fermer", "", "al")}`;
+  }
+  const vignettes = () => document.querySelectorAll(".feuille canvas.mv").forEach((c, i) => setTimeout(() => {
+    if (c.isConnected) Maison.vignette(c, c.dataset.t, c.dataset.m, c.dataset.c);
+  }, 20 + i * 30));
+  function choisirMeuble(v) {
+    const [p, q, m] = v.split(":"), t = Maison.PC[p][3][q][1], x = Maison.MO[t][m], b = B(), k = p + "." + q;
+    if (!Maison.posseder(p, q, m)) {
+      if (!payer(prix(x[1]), x[0])) return 0;
+      (b.p[k] = b.p[k] || []).push(m);
+      S().mo = cl(S().mo + Math.min(8, x[4] || 1), 0, 100);
+    }
+    Maison.pose(p, q);
+    const M = b.m[p], c = M[q] && M[q][1] || Maison.COUL[7];
+    M[q] = [m, c];
+    return 1;
+  }
+  function enlever(v, rev) {
+    const [p, q] = v.split(":"), b = B(), cur = Maison.pose(p, q), t = Maison.PC[p][3][q][1];
+    if (!cur) return 0;
+    const m = cur[0], k = p + "." + q;
+    b.m[p][q] = null;
+    if (rev && Maison.MO[t][m][1]) {
+      b.p[k] = (b.p[k] || []).filter((x) => x !== m);
+      const g = Math.round(prix(Maison.MO[t][m][1]) * 0.4);
+      S().ar += g;
+      Argent.mvt("Revente : " + Maison.MO[t][m][0].toLowerCase(), g);
+      return g;
+    }
+    return 1;
+  }
+  function regler(v) {
+    const i = v.indexOf(":"), k = v.slice(0, i), x = v.slice(i + 1);
+    if (k === "r" || k === "h") {
+      d[k] = x;
+      if (k === "h") d.hc = HAU[x][3];
+    } else if (k === "hc") d.hc = COH[+x];
+    else d[k] = +x;
+  }
+  function acheterHabit(t) {
+    const b = B(), co = t === "cos", p = prix(co ? COUPE[d.cp][1] : HAU[d.h][1]), n = co ? nomCos() : HAU[d.h][0], k = co ? kitCos() : kitHau();
+    if (!payer(p, n)) return null;
+    const i = b.u++;
+    b.g.unshift({ i, n, t: co ? "cos" : d.h, k, p, cp: co ? d.cp : void 0 });
+    S().sty.ten = "g" + i;
+    if (co && !(S().fl.gat && /^g/.test(S().fl.gat))) S().fl.gat = "g" + i;
+    S().mo = cl(S().mo + (co ? 3 + d.cp * 2 : 2), 0, 100);
+    return { n, i, p };
+  }
+  function vendreHabit(i) {
+    const b = B(), q = b.g.find((x) => x.i === +i);
+    if (!q) return 0;
+    b.g = b.g.filter((x) => x !== q);
+    const s = S(), g = Math.round(q.p * 0.4);
+    if (s.sty.ten === "g" + q.i) s.sty.ten = "surv";
+    if (s.fl.gat === "g" + q.i) s.fl.gat = "cost";
+    s.ar += g;
+    Argent.mvt("Revente : " + q.n.toLowerCase(), g);
+    return g;
+  }
+  const feuilleOffrir = (k, { gb, fx }) => `${fx(CAD[k][0])}<p class="s">À qui ?</p>${gens().map((w) => {
+    const p = qui(w);
+    return p ? `<button class="con" data-a="cdo" data-v="${k}|${w}"><span class="av">${p.svg}</span><div><b>${E(p.n)}</b><small>${E(p.t || "")}</small></div></button>` : "";
+  }).join("")}${gb("Plus tard", "fermer", "", "al")}`;
+  return { prix, HAU, CAD, COUPE, porter, soulier, face, tenues, essai, onglet, peindre, feuillePlace, vignettes, choisirMeuble, enlever, regler, acheterHabit, vendreHabit, feuilleOffrir, donner, semaine, gens, qui, payer, set piece(p) {
+    pc = p;
+  }, get piece() {
+    return piece();
+  }, get d() {
+    return d;
+  } };
+})();
+if (typeof module !== "undefined") module.exports = Boutique;

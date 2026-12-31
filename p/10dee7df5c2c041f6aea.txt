@@ -1,0 +1,177 @@
+"use strict";
+const Courrier = (() => {
+  const cl = (v, a, b) => v < a ? a : v > b ? b : v, R = Math.random, ri = (a, b) => Math.floor(a + R() * (b - a + 1)), pk = (a) => a[Math.floor(R() * a.length)], C = Car, M = Monde, S = () => C.S, E = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const boite = () => {
+    const s = S();
+    return s.mes = s.mes || [];
+  }, nonlus = () => boite().filter((m) => !m.lu).length;
+  const T = {
+    but: [["fr", "bravo", "But ! Toute la rue m’a félicité. J’ai dit merci, comme si c’était moi."], ["ma", "bravo", "J’ai crié si fort que le riz a brûlé. Bravo mon fils."], ["ma", "bravo", "Ton but, je l’ai raconté à toute la rue. Mange bien ce soir."], ["pa", "bravo", "Belle frappe. Maintenant, garde les pieds sur terre."], ["pa", "bravo", "J’ai revu ton but quatre fois. Ton placement était bon."], ["so", "bravo", "J’ai dit à ma maîtresse que c’était mon frère. Elle m’a enfin crue."], ["so", "bravo", "Tu as marqué !! J’ai fait ta célébration sur le canapé. Je suis tombée."], ["gm", "bravo", "J’ai marqué avec toi. Depuis mon fauteuil. J’ai renversé le thé."], ["gm", "bravo", "Le voisin a dit que c’était de la chance. Je ne lui parle plus."], ["gf", "bravo", "Mon cœur n’est plus tout jeune. Marque plus tôt, la prochaine fois."], ["on", "bravo", "Tout le quartier dit que c’est moi qui t’ai appris à tirer. Je n’ai pas démenti."], ["am", "bravo", "MAIS QUEL BUT. Je n’ai plus de voix, alors je t’écris."], ["am", "bravo", "J’étais devant l’écran avec six potes. On a cassé une chaise. Merci."], ["co", "bravo", "Bien joué. Tu me dois une passe, hein."], ["co", "bravo", "Le vestiaire parle encore de ton but. Moi, je parle de ma course pour rien."], ["ch", "consigne", "Bon match. Vidéo demain à 9 h : je te montre ce que tu peux encore faire mieux."], ["ag", "info", "Deux clubs m’ont demandé ton numéro. J’ai répondu que tu travaillais."], ["ri", "pique", "Un but. Mignon. Tu veux que je t’apprenne à en mettre deux ?"], ["cp", "bravo", "J’ai fait sursauter le chat. Et les voisins. Bravo, toi."], ["x:enf", "fan", "Bonjour, je m’appelle {enf}, j’ai 9 ans. Je refais ta célébration à la récré. Tu peux me signer un maillot ?"], ["x:fan", "fan", "Mon père ne parle plus depuis ton but. Il sourit au mur. Merci."]],
+    hat: [["ma", "bravo", "Trois buts ! Je t’ai fait ton plat préféré, et tu n’es même pas là."], ["pa", "bravo", "Garde le ballon du match. Je lui ai déjà fait une place au salon."], ["am", "bravo", "TROIS. Je répète : TROIS. Je te vouvoie à partir de maintenant."], ["ch", "consigne", "Trois buts, c’est bien. Trois matchs de suite à ce niveau, c’est mieux."], ["ag", "info", "Mon téléphone n’a pas arrêté. Ne signe rien, ne dis rien, dors."], ["ri", "pique", "D’accord, j’ai vu. Le prochain triplé est pour moi."], ["x:jrn", "presse", "Bonjour, {jrn}, du journal local. Dix minutes pour parler de ton triplé, c’est possible ?"]],
+    pd: [["co", "bravo", "Merci pour la passe. J’ai dit à tout le monde que c’était mon appel."], ["pa", "bravo", "La passe avant le but, c’est toi. Les vrais l’ont vu."], ["ch", "consigne", "J’aime ce que tu fais pour les autres. Continue comme ça."], ["gm", "bravo", "Tu as bien partagé. C’est moi qui t’ai appris, avec les biscuits."], ["gf", "bravo", "Donner, c’est plus beau que marquer. Ton arrière-grand-père disait pareil."]],
+    top: [["ch", "consigne", "Tu as été le meilleur sur le terrain. Je ne te le dirai pas deux fois."], ["ma", "bravo", "La voisine t’a trouvé « très élégant ». Elle parlait du match, je crois."], ["ag", "info", "Avec un match pareil, je peux enfin demander plus. Laisse-moi faire."], ["on", "bravo", "J’ai revu le match en accéléré : même là, tu étais le meilleur."]],
+    mal: [["fr", "soutien", "Tu te souviens de la fenêtre du voisin ? Ça, c’était un mauvais match. Relève la tête."], ["ma", "soutien", "Un mauvais match, ça se dort. Appelle-moi demain, si tu veux."], ["pa", "soutien", "J’ai fait des mauvaises journées aussi. Le lendemain, je me suis levé."], ["so", "soutien", "C’est pas grave. Moi aussi j’ai raté ma dictée."], ["am", "soutien", "Oublie. Viens jouer à la console, je te laisse gagner une fois."], ["co", "soutien", "On perd ensemble, on se relève ensemble. À demain."], ["ch", "consigne", "On a vu tous les deux que ce n’était pas ton match. Demain, on travaille."], ["ri", "pique", "J’ai vu ton match. Enfin, j’ai essayé de te trouver dessus."], ["gm", "soutien", "Viens manger. On parlera après. Ou pas."], ["gf", "soutien", "L’arbre qui plie ne casse pas. Et toi, tu n’as même pas plié."], ["cp", "soutien", "Viens, on ne parle pas de foot ce soir. Promis."], ["x:fan", "fan", "On râle parce qu’on t’aime bien. Remets-toi vite dedans."]],
+    banc: [["pa", "soutien", "Le banc, ça apprend à regarder. Sers-t’en."], ["am", "soutien", "Le coach a besoin de lunettes ou je rêve ?"], ["ch", "consigne", "Je t’ai laissé sur le banc pour te reposer la tête. Prépare-toi pour la suite."], ["ag", "info", "Si ça dure, je passe un coup de fil au club. Tu me dis."], ["ri", "pique", "Confortable, ce banc ? On m’a dit qu’il était chauffant."]],
+    vic: [["co", "bravo", "Trois points et une chanson ratée dans le bus. Belle soirée."], ["on", "bravo", "Belle victoire. J’ai gagné mon pari, je te paie un jus."], ["x:fan", "fan", "On était 200 à chanter dans le car. Merci pour ce soir."]],
+    def: [["co", "soutien", "On a pris une leçon. On la rend au match retour."], ["gm", "soutien", "J’ai éteint la télé avant la fin. Donc pour moi, vous avez fait match nul."], ["gf", "soutien", "Perdre, c’est payer une leçon. Au moins, fais-toi rendre la monnaie."], ["x:fan", "fan", "On a perdu, mais on a vu qui mouillait le maillot. Merci à toi."]],
+    rouge: [["ch", "colère", "Un carton rouge, c’est onze copains à dix. Passe me voir demain."], ["ma", "soutien", "Tu as vu rouge, et l’arbitre aussi. Respire, mon fils."], ["ri", "pique", "Bien joué. C’est vrai que tu es plus utile dehors."]],
+    bles: [["ma", "soutien", "J’ai vu que tu boitais. Tu manges, tu dors, et tu m’appelles."], ["me", "consigne", "Repos aujourd’hui, vélo demain. Et pas de foot dans le couloir, je te connais."], ["co", "soutien", "Reviens vite. Personne ne fait les passes comme toi à l’entraînement."], ["ch", "consigne", "Prends le temps de guérir. Je préfère t’attendre une semaine que te perdre deux mois."], ["ri", "soutien", "Soigne-toi bien. Gagner sans toi, ce n’est pas drôle."], ["am", "soutien", "Je passe avec des films et des bonbons. Interdit de courir."], ["x:enf", "fan", "Bonjour, c’est {enf}. J’ai fait un dessin pour ta jambe. Elle a une cape."]],
+    tro: [["fr", "bravo", "Champion ! Tu me dois toujours dix euros. Mais champion !"], ["ma", "bravo", "Champion ! Ton père a pleuré. Il dit que c’est la poussière."], ["pa", "bravo", "Une coupe, ça se mérite longtemps et ça se soulève une seconde. Profite."], ["so", "bravo", "Je peux boire du sirop dans la coupe ? Dis oui."], ["am", "bravo", "CHAMPION. Je mets ta photo en fond d’écran, avec des paillettes."], ["ch", "bravo", "Merci pour cette saison. Cette coupe porte aussi ton nom."], ["ri", "pique", "Bravo. Vraiment. Bon, maintenant je la veux aussi."], ["x:fan", "fan", "J’attendais ça depuis l’école primaire. Merci, champion."]],
+    pros: [["pa", "bravo", "Avec les pros… Je relis le message depuis dix minutes. Je suis fier de toi."], ["ma", "bravo", "Tu vas jouer avec les grands ! Mets un sous-maillot, il fait froid."], ["co", "bravo", "Les pros, déjà ? Ne nous oublie pas, hein. Et ramène-moi une gourde."], ["ch", "consigne", "Tu as mérité cet appel. Écoute, regarde, et joue simple."], ["x:int", "consigne", "Bonjour, c’est l’intendant des pros. Ton casier est prêt, à côté de la porte. Et ne touche jamais au café du coach."], ["ri", "pique", "Avec les pros ? Attends-moi, j’arrive."]],
+    monte: [["ch", "consigne", "Bon retour dans le groupe. Tu sais pourquoi tu étais descendu, tu sais pourquoi tu remontes."], ["co", "bravo", "Te revoilà ! Ton casier est au même endroit, on a juste mangé tes biscuits."]],
+    desc: [["pa", "soutien", "Descendre d’une marche, ça permet de prendre de l’élan."], ["am", "soutien", "Tu vas remonter en trois matchs. Je parie une pizza."], ["ch", "consigne", "Montre-moi là-bas que je me suis trompé. Je regarde tes matchs."]],
+    club: [["co", "bravo", "Le vestiaire est calme sans toi. Trop calme. Bonne chance là-bas."], ["ma", "quest", "Ta nouvelle chambre est comment ? Il y a une fenêtre ? Tu manges quoi ?"], ["x:int", "consigne", "Bienvenue ! Ici l’intendant. Ton maillot est repassé. Tradition de la maison : le nouveau chante debout sur une chaise. Prépare ta chanson."], ["ch", "consigne", "Bienvenue. Demain, 8 h 30, sur le terrain. J’ai hâte de te voir travailler."], ["ri", "pique", "Tu changes de club ? Très bien. Garde-moi un casier."], ["x:fan", "fan", "Bienvenue dans notre club ! Ici, on aime les joueurs qui courent."], ["ag", "info", "Belle signature. Maintenant, prouve-leur que j’ai demandé trop peu."]],
+    sel: [["pa", "bravo", "Mon fils avec le maillot du pays. Je n’ai pas les mots, alors je mets un drapeau à la fenêtre."], ["gm", "bravo", "J’ai repassé mon foulard aux couleurs du pays. Il attendait depuis longtemps."], ["gf", "bravo", "Le pays t’appelle. Tiens-toi droit pendant l’hymne, je regarderai."], ["am", "bravo", "LA SÉLECTION. Je vais acheter le maillot, même le faux, tant pis."]],
+    contrat: [["ma", "bravo", "Ton premier contrat ! J’ai signé moi aussi, sur le frigo : « Interdit de changer. »"], ["pa", "bravo", "Lis tout avant de signer, même les petites lignes. Surtout les petites lignes."], ["ag", "info", "C’est signé. Va te reposer, demain on parlera de ce qui vient après."], ["x:cou", "sou", "Salut cousin ! On ne se connaît pas trop, mais on est cousins. J’ai un projet de restaurant, il me manque juste l’argent."]],
+    anniv: [["fr", "bravo", "Bon anniversaire. J’ai gardé la photo de toi avec le seau sur la tête. Au cas où."], ["ma", "bravo", "Joyeux anniversaire mon grand. {age} ans, et je te vois encore avec ta tétine."], ["so", "bravo", "Joyeux anniversaire ! Mon cadeau, c’est un dessin et une demi-tablette de chocolat."], ["am", "bravo", "{age} ans ! Tu deviens vieux. Le défenseur de samedi te remercie."], ["co", "bravo", "Le vestiaire t’a préparé un gâteau. Il ressemble à un ballon. Un peu."], ["gm", "bravo", "Joyeux anniversaire. J’ai tricoté une écharpe. Elle est un peu longue. Tu grandiras."], ["gf", "bravo", "Joyeux anniversaire. À ton âge, je jouais pieds nus et je gagnais."]],
+    sil: [["fr", "reproche", "Tu m’as oublié, ou tu m’as bloqué ? Les deux se soignent."], ["ma", "reproche", "Tu respires encore ? Un petit message de temps en temps, ça ne coûte rien."], ["gm", "reproche", "Je ne te dérange pas ? Non, parce que ça fait trois semaines que je ne te dérange pas."], ["gf", "reproche", "Le téléphone marche dans les deux sens, tu sais."], ["am", "reproche", "Monsieur ne répond plus depuis qu’il est connu ?"], ["so", "reproche", "Tu m’avais promis de m’appeler dimanche. On est mardi."]],
+    vie: [["fr", "quest", "Tu me prêtes ton pull gris ? Enfin, je l’ai déjà. Donc : tu me donnes ton pull gris ?"], ["fr", "quest", "Les parents parlent encore de toi à table. Rentre vite, que je puisse parler de moi."], ["fr", "quest", "Je passe un oral demain. Dis-moi un truc de sportif."], ["so", "quest", "Tu peux m’aider en maths ? Si un train part à 8 h, à quelle heure je peux aller jouer ?"], ["am", "quest", "Ce soir, tournoi de console chez moi. Tu viens ou tu as peur ?"], ["on", "quest", "J’ai retrouvé une photo de toi à 6 ans avec un ballon plus gros que toi. Je l’envoie à qui ?"], ["pa", "quest", "Raconte-moi un truc de ta semaine qui ne parle pas de foot."], ["ma", "quest", "Tu dors bien ? Dis la vérité, je l’entends à ta voix, même par écrit."], ["gm", "quest", "Ils te donnent des légumes, là-bas ? Des vrais ?"], ["gf", "quest", "Explique-moi le hors-jeu. Doucement. J’ai un cahier."], ["co", "quest", "Je reste après l’entraînement pour les coups francs. Tu viens ?"], ["ri", "pique", "Je pense à toi à chaque série de pompes. Surtout aux dernières."], ["cp", "quest", "Tu rentres à quelle heure ? J’ai fait trop à manger. Exprès."], ["x:enf", "fan", "Bonjour, c’est {enf}. À l’école, on doit écrire à quelqu’un qu’on admire. Tu peux me répondre pour ma note ?"], ["x:jrn", "presse", "Bonjour, {jrn}, du journal local. Je prépare un portrait de toi. Tu aurais dix minutes ?"], ["x:eco", "ecole", "Bonjour, ici ton ancienne école. Les élèves aimeraient te poser des questions. Tu passerais nous voir ?"]],
+    sca: [["ma", "quest", "J’ai vu le journal. Je ne te gronde pas. Enfin, si. Appelle-moi."], ["pa", "soutien", "Les gens parlent une semaine. Toi, tu te regardes toute ta vie. Fais ce qui est juste."], ["so", "quest", "C’est vrai pour l’animal ? On peut le garder ?"], ["gm", "soutien", "Je n’ai pas lu l’article. J’ai lu la photo. Tu as maigri."], ["gf", "soutien", "À mon époque, un scandale tenait deux ans. Aujourd’hui, deux jours. Patience."], ["am", "soutien", "Je suis plié en deux. Bon, sérieusement, ça va ?"], ["co", "soutien", "Le vestiaire a imprimé l’article. Il est sur ton casier. C’est de l’amour."], ["ch", "colère", "J’ai lu la presse au petit-déjeuner. Mon café était froid à la fin. Mon bureau, 9 h."], ["ag", "info", "Ne réponds à personne. J’ai une idée, un avocat et deux aspirines."], ["ds", "colère", "Le club n’aime pas ce genre de titre. Réglez ça vite."], ["ri", "pique", "Merci. Grâce à toi, personne ne parle de mon mauvais match."], ["cp", "soutien", "On éteint les téléphones et on commande à manger. Le reste attendra."]],
+    argent: [["x:cou", "sou", "C’est encore ton cousin. Le restaurant, c’est fini. Maintenant, j’ai une idée de trottinettes."], ["x:voi", "sou", "Bonjour, je suis l’ancien voisin de ta tante. Le terrain du quartier n’a plus de buts. Tu pourrais aider ?"], ["on", "quest", "Ne prête jamais d’argent sans le dire à quelqu’un de confiance. Je le dis pour toi."]]
+  };
+  const Q = { bravo: { g: ["Merci, ça me fait super plaisir.", "Merci d’être toujours là pour moi."], d: ["Je t’enverrai la facture de l’autographe.", "C’était le vent. Mais merci !"], f: ["Merci."], m: ["Tu te réveilles seulement quand ça marche."] }, soutien: { g: ["Merci, j’en avais besoin.", "Ça va aller, surtout grâce à toi."], d: ["Au moins, les autres ont passé une bonne soirée.", "Je faisais semblant, c’était une ruse."], f: ["Ça va."], m: ["Garde ta pitié pour toi."] }, consigne: { g: ["Compris. Je serai là, et en avance.", "Merci pour le conseil, je vais travailler dessus."], d: ["J’apporte les croissants ?", "Je serai là. Mes jambes aussi, je pense."], f: ["D’accord."], m: ["J’ai autre chose à faire."] }, colère: { g: ["Vous avez raison. Je m’excuse."], d: ["Je promets de ne plus collectionner les cartons."], f: ["Je passerai."], m: ["L’arbitre était nul, et vous le savez."] }, info: { g: ["Merci de t’en occuper. Je te fais confiance."], d: ["Tant qu’il y a du soleil et un bon cuisinier."], f: ["Ok, tiens-moi au courant."], m: ["Fais ton travail, et vite."] }, pique: { g: ["Bon courage pour ton prochain match, sincèrement."], d: ["Range ton téléphone et va t’entraîner un peu."], f: ["On verra sur le terrain."], m: ["Tu parles beaucoup pour quelqu’un que personne ne regarde."] }, reproche: { g: ["Tu as raison, pardon. Je t’appelle ce soir."], d: ["Mon téléphone avait un claquage. Il est rétabli."], f: ["J’étais occupé."], m: ["J’ai mieux à faire que répondre aux messages."] }, quest: { g: ["Avec plaisir. On se parle ce soir ?", "Bien sûr, compte sur moi."], d: ["Je consulte mon agenda. Il est écrit « oui »."], f: ["Pas maintenant."], m: ["Débrouille-toi sans moi, pour une fois."] } };
+  const SU = { bravo: "match", soutien: "nouv", consigne: "conseil", colère: "excuse", info: "conseil", pique: "nouv", reproche: "excuse", quest: "nouv" };
+  const CH = {
+    fan: [["Bien sûr, je t’envoie un mot signé.", "su+4 mo+3", "Je l’encadre au-dessus de mon lit. Merci !!"], ["Fais-le mieux que moi, et on en reparle.", "su+2 mo+2", "Défi accepté. Je m’entraîne depuis ce matin."], ["Merci pour le message.", "su+1", "Il a répondu !! IL A RÉPONDU !!"], ["Je n’ai pas le temps pour ça.", "su-4 re-.4", "Ah. D’accord. Bon courage quand même."]],
+    presse: [["D’accord, dix minutes après l’entraînement.", "re+1.6 su+3 fo-2", "Merci ! Le papier sortira demain, avec une belle photo."], ["Voyez avec le club, s’il vous plaît.", "di+3", "Très professionnel. Je les appelle."], ["Oui, si on parle aussi de mon équipe.", "ve+4 re+.8", "Bonne idée. Le vestiaire va aimer."], ["Écrivez ce que vous voulez, comme d’habitude.", "re+.4 su-4 di-3", "Très bien. Ce sera le titre."]],
+    ecole: [["Je passe la semaine prochaine, promis.", "su+5 mo+5 fo-3 fa+3", "Les élèves ont crié si fort que le directeur est sorti."], ["Je leur envoie une vidéo.", "su+3 mo+2", "Parfait. On la regarde lundi, tous ensemble."], ["Je n’ai pas le temps cette saison.", "su-1", "Nous comprenons. La porte reste ouverte."]],
+    consigne: [["Merci beaucoup, à demain !", "ve+3 mo+2", "Voilà un joueur bien élevé. À demain."], ["Je chante très mal, tout le monde est prévenu.", "ve+5 mo+3", "Parfait. Les meilleurs souvenirs viennent des pires chanteurs."], ["D’accord.", "ve+1", "À demain."], ["Je ne suis pas là pour faire le spectacle.", "ve-5", "C’est noté. Le vestiaire aussi l’a noté."]],
+    sou: [["Envoie-moi un vrai dossier, avec des chiffres.", "re+.4", "Un dossier ? Euh… je te rappelle."], ["Je préfère aider le terrain du quartier.", "su+5 re+.8 mo+4 ar-4", "Les enfants jouent dessus depuis ce matin. Merci."], ["Non, désolé.", "mo+1", "Dommage. C’était l’idée du siècle."], ["Tiens, prends ça et bonne chance.", "ar-10 fa+2", "Tu ne le regretteras pas ! (Il a changé de numéro.)"]]
+  };
+  const NOM = { enf: ["Noah", "Issa", "Lina", "Maël", "Aya", "Elliot", "Sana", "Tiago"], jrn: ["Claire Morvan", "Yann Kessy", "Nadia Belkhir", "Paul Ferrand", "Aïcha Sow"], cou: ["Cousin Hervé", "Cousin Blaise", "Cousin Romuald"] };
+  const TI = { "x:enf": "Un jeune supporter", "x:fan": "Un supporter", "x:jrn": "Journaliste", "x:int": "Intendant du club", "x:cou": "Un cousin éloigné", "x:voi": "Un ancien voisin", "x:eco": "Ton ancienne école" };
+  function inconnu(w, na) {
+    const k = w.slice(2), c = C.club(), nm = () => M.nomAlea(na);
+    const n = k === "int" ? nm() : k === "enf" ? pk(NOM.enf) : k === "jrn" ? pk(NOM.jrn) : k === "cou" ? pk(NOM.cou) : k === "voi" ? "Monsieur " + M.nomAlea(na).split(" ").slice(-1)[0] : k === "eco" ? "École primaire" : nm(), l = C.look({ u: ri(1, 1e6) }, na), fe = /Claire|Nadia|Aïcha|Lina|Aya|Sana/.test(n);
+    if (fe) l.sty = pk(["long", "chignon", "tresses", "boucle"]);
+    return { n, t: TI[w] || "Inconnu", l: { peau: l.peau, sty: l.sty, chev: l.chev, age: k === "enf" ? 9 : k === "fan" ? ri(17, 45) : k === "int" ? ri(45, 62) : ri(28, 55), fem: fe ? 1 : 0, haut: pk(["#2b6cb0", "#7a1f3d", "#1f5f4a", "#40407a", "#8a3b12"]), fond: pk(["#fbe8a6", "#cfe6f3", "#f3d3dc", "#dcead0"]) } };
+  }
+  const auteur = (m) => m.p ? { n: m.p.n, t: m.p.t, svg: Vis.face({ ...m.p.l }) } : Gens.qui(m.w);
+  function recevoir(ev, max = 1) {
+    const s = S(), L = T[ev];
+    if (!L || !s) return 0;
+    const con = new Set(Gens.liste()), vu = s.fl.mv = s.fl.mv || [], gr = Foyer.un(14, 70), ok = L.map((m, i) => m[0] === "fr" ? [gr, m[1], m[2], ev + i, 1] : [...m, ev + i]).filter((m) => m[0] && !(/^(so|f[2-8])$/.test(m[0]) && !m[4] && Foyer.age(m[0]) > 13)).filter((m) => (m[0].startsWith("x:") ? !(m[0] === "x:jrn" && C.age() < 13) : con.has(m[0])) && !vu.includes(m[3]) && !(!m[0].startsWith("x:") && Gens.boude(m[0])));
+    let n = 0;
+    const pris = new Set(boite().filter((m) => !m.lu).map((m) => m.w));
+    while (n < max && ok.length) {
+      const i = Math.floor(R() * ok.length), [w, h, t, id] = ok.splice(i, 1)[0];
+      if (pris.has(w)) continue;
+      pris.add(w);
+      const x = w.startsWith("x:"), p = x ? inconnu(w, h === "fan" || h === "presse" || w === "x:int" ? Marche.pays(C.club()) : s.me.nat) : null, tx = t.replace("{enf}", p ? p.n : "").replace("{jrn}", p ? p.n : "").replace("{age}", C.age());
+      if (p && p.l.age === 9) p.t = "Un jeune supporter";
+      const m = { u: s.fl.mu = (s.fl.mu || 0) + 1, w: x ? "x" : w, h, t: tx, y: s.y, d: s.d || "", lu: 0 };
+      if (p) m.p = p;
+      if (!x) Plume.noter(w, 1, tx);
+      boite().unshift(m);
+      vu.unshift(id);
+      n++;
+    }
+    s.fl.mv = vu.slice(0, 60);
+    s.mes = boite().slice(0, 30);
+    return n;
+  }
+  function apres(r) {
+    var _a;
+    const s = S(), Z = [];
+    if (r.tr) Z.push(["tro", 2]);
+    if (s.bl && s.bl.v === 1 && s.fl.mb !== s.bl.t + s.sea.i && s.fl.mbt !== s.bl) {
+      s.fl.mb = s.bl.t + s.sea.i;
+      Z.push(["bles", 2]);
+    }
+    if (r.st && r.st.cr) Z.push(["rouge", 1]);
+    if (r.mn) {
+      if (r.b >= 3) Z.push(["hat", 2]);
+      else if (r.b) Z.push(["but", 1]);
+      else if (r.p) Z.push(["pd", 1]);
+      if (r.n >= 8.6 && r.b < 3) Z.push(["top", 1]);
+      if (r.n < 5.9) Z.push(["mal", 1]);
+    } else if (r.e === "banc" || r.e === "hors") Z.push(["banc", 1]);
+    if (!Z.length) Z.push([r.v > 0 ? "vic" : r.v < 0 ? "def" : "vie", 1]);
+    let n = 0;
+    for (const [e, m] of Z) {
+      const p = (_a = { tro: 1, bles: 1, hat: 1, rouge: 0.9, but: 0.62, top: 0.5, pd: 0.4, mal: 0.55, banc: 0.4 }[e]) != null ? _a : 0.34;
+      if (R() < p) n += recevoir(e, m);
+      if (n >= 2) break;
+    }
+    if (!n && R() < 0.32) n += recevoir("vie");
+    if (s.pro && s.ar > 4e5 && R() < 0.05) n += recevoir("argent");
+    const g = Gens.G().r || {};
+    if (R() < 0.12 && ["ma", "gf", "gm", "am", "so"].some((w) => {
+      var _a2;
+      return ((_a2 = g[w]) != null ? _a2 : 70) < 42;
+    })) n += recevoir("sil");
+    return n;
+  }
+  const RE = [[/coach des pros t’appelle|Le coach te rappelle/, "pros"], [/Tu remontes|retrouves|tu reprends avec le groupe pro/, "monte"], [/rétrograd|t’envoie en|jouer avec les U|redescend/i, "desc"], [/Tu signes |Tu rejoins le centre/, "club"], [/Premier contrat professionnel/, "contrat"], [/Tu es appelé pour/, "sel"]];
+  function actu(t) {
+    const s = S();
+    if (!s || !s.me || !s.sea) return;
+    const x = String(t).replace(/<[^>]+>/g, "");
+    for (const [re, e] of RE) if (re.test(x)) {
+      const k = e + s.y + "." + s.sea.i;
+      if (s.fl.ma === k) return;
+      s.fl.ma = k;
+      recevoir(e, 2);
+      return;
+    }
+  }
+  function jour() {
+    const s = S();
+    if (!s || !s.sea) return;
+    const a = C.age();
+    if (s.fl.ana !== void 0 && a > s.fl.ana) recevoir("anniv", 3);
+    s.fl.ana = a;
+  }
+  const trouver = (u) => boite().find((m) => m.u === +u);
+  function lire(u) {
+    const m = trouver(u);
+    if (m) m.lu = 1;
+    return m;
+  }
+  const choix = (m) => m.w === "x" ? (CH[m.h] || CH.fan).map((c, i) => [i, c[0]]) : Object.entries(Q[m.h] || Q.quest).map(([k, L]) => [k, L[m.u % L.length]]);
+  function repondre(u, k, texte, ia) {
+    const m = trouver(u), s = S();
+    if (!m || m.r !== void 0) return null;
+    if (m.w === "x") {
+      const L2 = CH[m.h] || CH.fan;
+      let i = +k;
+      if (texte) i = Plume.proche({ c: L2.map((c2) => [c2[0], c2[2], c2[1]]) }, texte).i;
+      const c = L2[i];
+      if (!c) return null;
+      let fx = c[1];
+      const ar = fx.match(/ar-(\d+)/);
+      if (ar) {
+        const v = Math.min(s.ar, Math.round((s.ct ? s.ct.sal : 20) * +ar[1] / 20));
+        s.ar -= v;
+        fx = fx.replace(/ ?ar-\d+/, "");
+      }
+      m.r = texte || c[0];
+      m.a = c[2];
+      return { o: Scn.appliquer(fx), ar: ar ? 1 : 0 };
+    }
+    const w = m.w, su = SU[m.h] || "nouv";
+    if (texte) {
+      const r2 = Plume.ecrire(w, texte, ia);
+      if (!r2) return null;
+      m.r = texte;
+      m.a = r2.rep || "";
+      return { r: r2 };
+    }
+    const t = choix(m).find((c) => c[0] === k);
+    if (!t) return null;
+    let r;
+    const L = Gens.sujets(w).map((x) => x[0]), s2 = L.includes(su) ? su : "nouv";
+    Plume.noter(w, 0, t[1]);
+    if (!Gens.occupe(w) && !Gens.boude(w)) r = Gens.parler(w, s2, k, { dit: t[1] });
+    else {
+      const d = { g: 3, d: 2, f: -2, m: -10 }[k];
+      r = { rep: Gens.mot(w, s2, k), o: [], e: Gens.bouger(w, d), plus: [] };
+    }
+    Plume.noter(w, 1, r.rep);
+    m.r = t[1];
+    m.a = r.rep;
+    return { r };
+  }
+  return { recevoir, apres, actu, jour, boite, nonlus, auteur, lire, choix, repondre, trouver, T, E };
+})();
+if (typeof module !== "undefined") module.exports = Courrier;

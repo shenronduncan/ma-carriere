@@ -1,0 +1,1 @@
+window.VERSION = { n: 101, d: "2026-12-31", t: "Onglet Sauvegardes avec 20 points, et mises à jour automatiques." };

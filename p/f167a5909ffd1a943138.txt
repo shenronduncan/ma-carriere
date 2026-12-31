@@ -1,0 +1,291 @@
+"use strict";
+const Numero = (() => {
+  const S = () => Car.S, C = Car, M = Monde, R = () => Math.random(), pk = (a) => a[Math.floor(R() * a.length)], cl = (v, a, b) => Math.max(a, Math.min(b, v)), E = (t) => Vis.esc(String(t));
+  const VUS = { "Man United": { "Senne Lammens": 1, "Karl Darlow": 12, "Tom Heaton": 22, "Dermot Mee": 45, "Álvaro Carreras": 27, "Patrick Dorgu": 13, "Luke Shaw": 23, "Nhoa Sangui": 24, "Éder Militão": 21, "Matthijs de Ligt": 4, "Lisandro Martínez": 6, "Leny Yoro": 15, "Harry Maguire": 5, "Noussair Mazraoui": 3, "Diogo Dalot": 2, "Tomás Rodríguez Pagano": 28, "Carlos Baleba": 20, "Andrey Santos": 17, "Manuel Ugarte": 25, "Kobbie Mainoo": 37, "Youri Tielemans": 18, "Jack Fletcher": 38, "Bruno Fernandes": 8, "Mason Mount": 7, "Matheus Cunha": 10, "Marcus Rashford": 9, "Bryan Mbeumo": 19, "Amad Diallo": 16, "Benjamin Šeško": 30, "Ferran Torres": 14 }, "Barça": { "Wojciech Szczęsny": 13, "João Cancelo": 2, "Dani Olmo": 20, "Gabriel Jesus": 9 } };
+  const PREF = [[1, 16, 30, 40, 13, 31], [4, 5, 15, 24, 33, 26, 35], [3, 12, 23, 25, 27], [2, 22, 29, 32], [6, 14, 28, 34], [8, 18, 16, 36], [10, 20, 37], [11, 17, 21, 38], [7, 19, 39], [9, 19, 29, 41]], POSTE = { GB: 0, DC: 1, DG: 2, DLG: 2, DD: 3, DLD: 3, MDC: 4, MC: 5, MOC: 6, AG: 7, MG: 7, AD: 8, MD: 8, BU: 9 };
+  const cle = () => S().k + ":" + C.etage(), jeune = () => !C.prem0();
+  const eux = () => jeune() ? S().jc || [] : C.club().j, niv = (j) => jeune() ? C.nivJ(C.ageJ(), C.club().r) + (j.d || 0) : j.o;
+  function table(moi) {
+    const s = S(), t = cle(), L = eux();
+    let q = s.nq;
+    if (!q || q.t !== t) q = s.nq = { t, m: {} };
+    const m = q.m, ici = new Set(L.map((j) => String(j.u)));
+    for (const u in m) if (!ici.has(u)) delete m[u];
+    const manque = L.filter((j) => m[j.u] === void 0);
+    if (manque.length) {
+      const pris = new Set(Object.values(m));
+      if (moi) pris.add(moi);
+      const V = VUS[C.club().n] || {}, moy = L.reduce((a, j) => a + niv(j), 0) / Math.max(1, L.length);
+      if (!jeune()) {
+        for (const j of manque) if (V[j.n] && !pris.has(V[j.n])) {
+          m[j.u] = V[j.n];
+          pris.add(V[j.n]);
+        }
+      }
+      for (const j of manque.sort((a, b) => niv(b) - niv(a))) if (m[j.u] === void 0) {
+        const espoir = !jeune() && S().y - j.a <= 20 && niv(j) < moy - 3;
+        let n = espoir ? 0 : (PREF[j.p] || []).find((x) => !pris.has(x)) || 0;
+        for (let x = espoir ? 31 : 12; !n && x <= 99; x++) if (!pris.has(x)) n = x;
+        m[j.u] = n || 99;
+        pris.add(m[j.u]);
+      }
+    }
+    return m;
+  }
+  const de = (u) => {
+    const s = S();
+    if (!s || !s.nu || u === void 0 || u === null) return 0;
+    if (!C.prem0() && C.prem()) return tableP()[u] || 0;
+    return table(s.me.num)[u] || 0;
+  };
+  function tableP() {
+    const s = S(), c = C.club(), t = s.k + ":pro", V = VUS[c.n] || {};
+    let q = s.nqp;
+    if (!q || q.t !== t) q = s.nqp = { t, m: {} };
+    const m = q.m, ici = new Set(c.j.map((j) => String(j.u)));
+    for (const u in m) if (!ici.has(u)) delete m[u];
+    const pris = new Set(Object.values(m));
+    for (const j of c.j) if (m[j.u] === void 0 && V[j.n] && !pris.has(V[j.n])) {
+      m[j.u] = V[j.n];
+      pris.add(V[j.n]);
+    }
+    for (const j of c.j.slice().sort((a, b) => b.o - a.o)) if (m[j.u] === void 0) {
+      let n = (PREF[j.p] || []).find((x) => !pris.has(x)) || 0;
+      for (let x = 12; !n && x <= 99; x++) if (!pris.has(x)) n = x;
+      m[j.u] = n || 98;
+      pris.add(m[j.u]);
+    }
+    return m;
+  }
+  function ap() {
+    const s = S(), k = s.k + ":pro", m = tableP(), pris = new Set(Object.values(m)), av = s.nu && s.nu.m[k];
+    if (av && !pris.has(av)) return av;
+    const v = [49, s.me.num > 30 ? s.me.num : 0, 47, 52, 55, 58, 61, 64, 70, 77].find((n) => n && !pris.has(n)) || 88;
+    if (s.nu) s.nu.m[k] = v;
+    return v;
+  }
+  const porteur = (n) => {
+    const m = table(S().me.num);
+    return eux().find((j) => m[j.u] === n) || null;
+  };
+  const place = () => {
+    const g = C.general();
+    return 1 + eux().filter((j) => Math.round(niv(j)) > g).length;
+  };
+  const MERITE = () => jeune() ? { 10: 3, 7: 6, 9: 6, 8: 10, 11: 10 } : { 10: 3, 7: 5, 9: 5, 8: 8, 11: 8, 2: 14, 3: 14, 4: 14, 5: 14, 6: 14 };
+  const rg = (n) => n + (n > 1 ? "e" : "er"), maxi = () => !jeune() && (M.ligue(C.club().L) || {}).p === "es" ? 25 : 99;
+  function refus(n) {
+    if (n === 1) return "Le 1 est réservé aux gardiens.";
+    if (n > maxi()) return "En Espagne, l’équipe première porte des numéros de 1 à 25.";
+    const k = MERITE()[n], p = place();
+    if (k && p > k) return `Le ${n} se mérite : il faut être dans les ${k} meilleurs joueurs de l’équipe, et tu es ${rg(p)}.`;
+    return "";
+  }
+  const joue = () => {
+    const s = S();
+    return (s.res || []).some((r) => r.y === s.y && r.k === s.k && r.lv === s.sea.e && !r.nat && r.c !== "AM" && r.c !== "TP");
+  };
+  function ferme() {
+    const s = S(), n = s.nu;
+    if (n.ouv || s.ph === "ete" || !joue()) return "";
+    if (jeune()) return n.ch === s.y ? "Tu as déjà changé de numéro cette saison. Tu pourras redemander la saison prochaine." : "";
+    return "Les numéros sont enregistrés pour toute la saison. Tu pourras changer cet été, ou en rejoignant une autre équipe.";
+  }
+  function idees(k = 4) {
+    var _a;
+    const s = S(), m = table(s.me.num), pris = /* @__PURE__ */ new Set([...Object.values(m), s.me.num]), ok = (n) => !pris.has(n) && !refus(n), o = [], av = s.nu.av;
+    const add = (n) => {
+      if (n && ok(n) && !o.includes(n)) o.push(n);
+    };
+    if (av) add(av);
+    for (const n of PREF[(_a = POSTE[s.pos]) != null ? _a : 5]) add(n);
+    const mx = maxi(), base = [12, 14, 17, 18, 20, 21, 22, 23, 24, 26, 27, 28, 30, 34, 42, 47, 77, 88].filter((n) => n <= mx);
+    const g = ((s.k || 0) * 7 + s.y * 3 + C.cat() * 5) % base.length;
+    for (let i = 0; i < base.length && o.length < k + 3; i++) add(base[(g + i * 5) % base.length]);
+    return o.slice(0, k);
+  }
+  const nom = (t) => {
+    const [k, e] = t.split(":");
+    return (M.W.c[+k] || { n: "?" }).n + (e === "pro" ? "" : " " + e);
+  };
+  function dire(t) {
+    const s = S();
+    if (s.swp) return;
+    s.nv = s.nv || [];
+    s.nv.unshift([s.d || "", t]);
+    s.nv = s.nv.slice(0, 24);
+  }
+  function note(t, n) {
+    const s = S(), h = s.nu.h, d = h[h.length - 1];
+    if (d && d[0] === t && d[1] === n) return;
+    h.push([t, n, s.y]);
+    if (h.length > 60) h.splice(0, h.length - 60);
+  }
+  function verifier() {
+    const s = S();
+    if (!s || !s.sea || !s.me) return;
+    s.me.num = cl(+s.me.num || 10, 1, 99);
+    const t = cle();
+    if (!s.nu) {
+      s.nu = { t, m: { [t]: s.me.num }, h: [[t, s.me.num, s.y]], ouv: 0, n: {} };
+      table(s.me.num);
+      return;
+    }
+    const n = s.nu;
+    if (n.t === t) return;
+    const av = s.me.num, avant = n.t, vieux = n.m[t];
+    n.t = t;
+    n.av = av;
+    s.nq = null;
+    const m = table(0), pris = new Set(Object.values(m));
+    let v;
+    if (vieux && !pris.has(vieux) && !refus(vieux)) {
+      v = vieux;
+      n.ouv = 0;
+      s.me.num = v;
+      note(t, v);
+      n.m[t] = v;
+      if (v !== av) dire(`Tu retrouves ton numéro ${v} : ${E(nom(t))}.`);
+      return;
+    }
+    const libre = !pris.has(av) && !refus(av), star = s.pro && s.ct && s.ct.role === "star";
+    s.me.num = 0;
+    const L = idees(5).filter((x) => x !== av);
+    v = libre && (star || R() < 0.4) ? av : L[Math.floor(R() * Math.min(3, L.length))] || av;
+    if (!v || pris.has(v)) for (v = 12; pris.has(v); ) v++;
+    s.me.num = v;
+    n.m[t] = v;
+    n.ouv = 1;
+    note(t, v);
+    const q = pris.has(av) ? eux().find((j) => m[j.u] === av) : null;
+    n.px = q ? q.n : "";
+    n.vx = vieux || 0;
+    dire(v === av ? `Nouvelle équipe : ${E(nom(t))}. Tu gardes le ${v}.` : `Nouveau maillot : tu portes le ${v} avec ${E(nom(t))}${avant.split(":")[0] === t.split(":")[0] ? "" : ", après le " + av}.`);
+  }
+  const apres = (f, nat2) => {
+    const s = S();
+    if (s.nu && !nat2 && f.c !== "AM" && f.c !== "TP") s.nu.ouv = 0;
+  };
+  function mettre(n) {
+    const s = S();
+    if (!s.nu.ouv && s.ph !== "ete" && joue()) s.nu.ch = s.y;
+    s.me.num = n;
+    s.nu.m[s.nu.t] = n;
+    s.nu.ouv = 0;
+    note(s.nu.t, n);
+    dire(`Nouveau numéro : tu portes maintenant le ${n}.`);
+    s.mo = cl(s.mo + 2, 0, 100);
+  }
+  function demander(n) {
+    const s = S(), f = ferme(), r = refus(n);
+    if (n === s.me.num) return { ok: 1, t: "C’est déjà ton numéro." };
+    if (f) return { ok: 0, t: f };
+    if (r) return { ok: 0, t: r };
+    if (porteur(n)) return { ok: 0, q: 1, t: "" };
+    mettre(n);
+    return { ok: 1, t: `Le ${n} est à toi. L’intendant prépare ton maillot.` };
+  }
+  const deja = (j) => {
+    const d = S().nu.dm;
+    return !!(d && d.y === S().y && d.t === cle() && d.L.includes(j.u));
+  };
+  const chance = (n, j) => cl(0.3 + (Math.round(niv(j)) < C.general() ? 0.22 : Math.round(niv(j)) > C.general() + 3 ? -0.2 : 0) + (S().ve - 50) / 130 + (n <= 11 ? -0.08 : 0.1), 0.05, 0.85);
+  function negocier(n) {
+    const s = S(), j = porteur(n);
+    if (!j) return demander(n);
+    const f = ferme() || refus(n);
+    if (f) return { ok: 0, t: f };
+    if (deja(j)) return { ok: 0, t: `Tu as déjà demandé à ${E(j.n)} cette saison.` };
+    const p = chance(n, j), d = s.nu.dm && s.nu.dm.y === s.y && s.nu.dm.t === cle() ? s.nu.dm : s.nu.dm = { y: s.y, t: cle(), L: [] };
+    d.L.push(j.u);
+    if (R() < p) {
+      const av = s.me.num;
+      s.nq.m[j.u] = av === 1 ? 99 : av;
+      mettre(n);
+      return { ok: 1, t: `${E(j.n)} te laisse le ${n}. Il prend ton ${av}.` };
+    }
+    return { ok: 0, t: Math.round(niv(j)) > C.general() + 3 ? `${E(j.n)} est au-dessus de toi dans l’équipe (${Math.round(niv(j))} contre ${C.general()}) et il garde son ${n}.` : s.ve < 45 ? `${E(j.n)} ne te connaît pas encore assez. Ton entente avec le vestiaire est à ${Math.round(s.ve)} sur 100 : passe au-dessus de 45 et redemande la saison prochaine.` : `${E(j.n)} tient à son ${n}. Tu pourras lui redemander la saison prochaine.` };
+  }
+  const force = () => M.D.pays[S().me.nat][4], titN = (eq) => eq === "A" ? C.general() >= force() + 2 : C.general() >= C.nivJ({ U15: 14, U17: 16, U20: 18, U21: 20, U23: 21 }[eq] || 16, force()) + 4;
+  const prisN = (eq, n) => {
+    const s = S();
+    return n > 11 && (n * 31 + s.y * 17 + eq.charCodeAt(eq.length - 1) * 7 + s.me.nat.charCodeAt(0)) % 5 < 2;
+  };
+  function nat(eq) {
+    var _a;
+    const s = S();
+    if (!s.nu) verifier();
+    eq = eq || "A";
+    const N = s.nu.n = s.nu.n || {}, q = N[eq];
+    if (q && q[1] === s.y) return q[0];
+    const ok = (n) => n > 1 && n <= 26 && !prisN(eq, n) && (n > 11 || titN(eq)), av = q ? q[0] : s.me.num;
+    let v = ok(av) && R() < (q ? 0.7 : 0.5) ? av : 0;
+    if (!v) {
+      const L = Array.from({ length: 26 }, (_, i) => i + 1).filter(ok), P = PREF[(_a = POSTE[s.pos]) != null ? _a : 5].filter((n) => L.includes(n));
+      v = P.length && R() < 0.5 ? P[0] : pk(L);
+    }
+    N[eq] = [v, s.y, 0];
+    note("n:" + eq, v);
+    dire(`En sélection${eq === "A" ? "" : " " + eq}, tu portes le ${v}${v !== s.me.num ? ", pas ton " + s.me.num + " de club" : ""}.`);
+    return v;
+  }
+  function refusN(eq, n) {
+    const N = S().nu.n[eq];
+    if (N && N[2]) return "Tu as déjà changé de numéro en sélection cette saison.";
+    if (n === 1) return "Le 1 est réservé aux gardiens.";
+    if (n > 26) return "En sélection, les numéros vont de 1 à 26.";
+    if (n <= 11 && !titN(eq)) return `En sélection, les numéros de 1 à 11 vont aux titulaires. Il faut environ ${eq === "A" ? force() + 2 : Math.round(C.nivJ({ U15: 14, U17: 16, U20: 18, U21: 20, U23: 21 }[eq] || 16, force()) + 4)} de général, tu es à ${C.general()}.`;
+    if (prisN(eq, n)) return `Le ${n} est déjà pris pour cette saison.`;
+    return "";
+  }
+  function demanderN(eq, n) {
+    const s = S(), r = refusN(eq, n);
+    if (n === s.nu.n[eq][0]) return { ok: 1, t: "C’est déjà ton numéro." };
+    if (r) return { ok: 0, t: r };
+    s.nu.n[eq] = [n, s.y, 1];
+    note("n:" + eq, n);
+    dire(`En sélection, tu portes maintenant le ${n}.`);
+    return { ok: 1, t: `Le ${n} est à toi en sélection.` };
+  }
+  const lum = (h) => {
+    const n = parseInt(h.slice(1), 16);
+    return ((n >> 16 & 255) * 0.299 + (n >> 8 & 255) * 0.587 + (n & 255) * 0.114) / 255;
+  };
+  const maillot = (n, c, cls = "") => {
+    const a = c.c1 || "#666666", b = lum(a) > 0.6 ? lum(c.c2 || "#111111") < 0.5 ? c.c2 : "#111111" : "#ffffff";
+    return `<svg class="nma ${cls}" viewBox="0 0 60 60" aria-hidden="true"><path d="M21 6 8 11 2 24l9 4 2-4v32h34V24l2 4 9-4-6-13-13-5c-2 5-16 5-18 0z" fill="${a}" stroke="rgba(0,0,0,.18)" stroke-width="1" stroke-linejoin="round"/><path d="M21 6c2 5 16 5 18 0l2.500.9C38 14.500 22 14.500 18.500 6.900z" fill="${c.c2 || "#fff"}" opacity=".9"/><text x="30" y="41" text-anchor="middle" font-family="Roboto,Arial,sans-serif" font-weight="700" font-size="21" fill="${b}">${n}</text></svg>`;
+  };
+  const coul = (eq) => eq ? { c1: "#0b7a3b", c2: "#ffffff" } : C.club(), paysC = () => {
+    const d = M.D.pays[S().me.nat][2] || "", h = d.match(/#[0-9a-f]{6}/ig);
+    return { c1: h ? h[0] : "#0b7a3b", c2: "#ffffff" };
+  };
+  function carteNouveau(gb, ca) {
+    const s = S();
+    if (!s.nu || !s.nu.ouv || s.ph !== "saison") return "";
+    const av = s.nu.av, n = s.me.num;
+    return ca("Nouveau maillot", "", `<div class="num1">${maillot(n, C.club(), "gr")}<p>${E(nom(s.nu.t))} te donne le <b>${n}</b>. ${av === n ? "C’est le même qu’avant." : s.nu.px ? `Ton ancien ${av} est porté par ${E(s.nu.px)}.` : refus(av) ? `Ton ancien ${av} : ${refus(av)}` : `Ton ancien ${av} est libre, tu peux le demander.`}</p></div><div class="duo">${gb("Garder le " + n, "nug")}${gb("Choisir un autre", "num", "", "al pt")}</div>`);
+  }
+  function fiche(gb, fx, eq) {
+    const s = S(), f = eq ? "" : ferme(), n = eq ? nat(eq) : s.me.num, mx = eq ? 26 : maxi(), m = eq ? {} : table(n), pris = new Set(Object.values(m)), c = eq ? paysC() : C.club(), qui = eq ? M.D.pays[s.me.nat][0] + (eq === "A" ? "" : " " + eq) : nom(s.nu.t), non = (x) => eq ? !!refusN(eq, x) && !(s.nu.n[eq] || [])[2] : pris.has(x) || !!refus(x), I = eq ? [] : f ? [] : idees(4);
+    const H = s.nu.h.slice().reverse().slice(0, 14), sel = Object.keys(s.nu.n || {});
+    return `${fx("Ton numéro")}<div class="num1">${maillot(n, c, "gr")}<p>${E(qui)} : tu portes le <b>${n}</b>.<br><span class="s">${f || (eq ? "Un changement par saison en sélection." : s.nu.ouv ? "Tu viens d’arriver : tu peux choisir." : jeune() ? "Chez les jeunes, un changement par saison." : "Tu peux changer jusqu’au premier match officiel.")}</span></p></div>${I.length ? `<p class="s nut">Libres, et faits pour ton poste</p><div class="nu4">${I.map((x) => `<button data-a="nun" data-v="${x}" aria-label="Demander le ${x}">${maillot(x, c)}</button>`).join("")}</div>` : ""}<p class="s nut">Tous les numéros. En gris : déjà pris, ou pas encore pour toi. Touche pour savoir.</p><div class="nug">${Array.from({ length: mx }, (_, i) => i + 1).map((x) => `<button class="${x === n ? "mien" : non(x) ? "non" : ""}" data-a="nun" data-v="${eq ? eq + ":" : ""}${x}">${x}</button>`).join("")}</div>${!eq && sel.length ? `<p class="s nut">En sélection</p>${sel.map((q) => gb(`${E(M.D.pays[s.me.nat][0])}${q === "A" ? "" : " " + q} : le ${s.nu.n[q][0]}`, "num", q, "al pt")).join("")}` : ""}${eq ? gb("Ton numéro en club", "num", "", "al pt") : ""}<p class="s nut">Tes numéros jusqu’ici</p>${H.map(([t, x, y]) => `<div class="li"><span>${E(t[0] === "n" ? M.D.pays[s.me.nat][0] + (t === "n:A" ? "" : " " + t.slice(2)) : nom(t))} <span class="s">${y}/${String(y + 1).slice(2)}</span></span><b>${x}</b></div>`).join("")}`;
+  }
+  function toucher(v, gb, fx) {
+    const p = String(v).split(":"), eq = p.length > 1 ? p[0] : "", n = +p[p.length - 1], ret = gb("Voir les numéros", "num", eq, "al pt");
+    let r;
+    if (eq) r = demanderN(eq, n);
+    else {
+      r = demander(n);
+      if (r.q) {
+        const j = porteur(n), d = deja(j);
+        return `${fx("Le " + n + " est pris")}<p>${E(j.n)} porte le ${n}.${d ? " Tu lui as déjà demandé cette saison." : ""}</p>${d ? "" : gb("Lui demander", "nua", n, "", "environ " + Math.round(chance(n, j) * 100) + " % de chances")}${ret}`;
+      }
+    }
+    return `${fx(r.ok ? "Le " + n : "Pas possible")}<p>${r.t}</p>${gb("D’accord", "fermer")}${r.ok ? "" : ret}`;
+  }
+  function reponse(n, gb, fx) {
+    const r = negocier(+n);
+    return `${fx(r.ok ? "Le " + n + " est à toi" : "Il garde son numéro")}<p>${r.t}</p>${gb("D’accord", "fermer")}${r.ok ? "" : gb("Voir les numéros", "num", "", "al pt")}`;
+  }
+  return { ap, verifier, table, de, nat, demander, negocier, demanderN, refus, ferme, idees, place, porteur, apres, carteNouveau, fiche, toucher, reponse, maillot };
+})();

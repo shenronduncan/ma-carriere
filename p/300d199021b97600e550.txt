@@ -1,0 +1,678 @@
+"use strict";
+const Coachs = (() => {
+  const C = Car, M = Monde, S = () => C.S, W = () => M.W, R = () => Math.random(), cl = (v, a, b) => v < a ? a : v > b ? b : v, ri = (a, b) => Math.floor(a + R() * (b - a + 1)), pk = (a) => a[Math.floor(R() * a.length)], E = (t) => Vis.esc(String(t != null ? t : "")), cb = (i) => W().c[i], pl = (n, m, p) => n + " " + (n > 1 ? p || m + "s" : m);
+  const VR = `Arsenal;Mikel Arteta;es;1982;2019-12;4-3-3;0
+Aston Villa;Unai Emery;es;1971;2022-11;4-2-3-1;4
+Bournemouth;Marco Rose;de;1976;2026-06;4-2-3-1;1
+Brentford;Keith Andrews;ie;1980;2025-06;4-2-3-1;3
+Brighton;Fabian Hürzeler;de;1993;2024-07;4-2-3-1;0
+Chelsea;Xabi Alonso;es;1981;2026-07;3-4-2-1;0
+Coventry;Frank Lampard;en;1978;2024-11;4-2-3-1;4
+Crystal Palace;Thomas Frank;dk;1973;2026-11;4-3-3;4
+Everton;David Moyes;sc;1963;2025-01;4-2-3-1;4
+Fulham;Álvaro Arbeloa;es;1983;2026-07;4-3-3;4
+Hull City;Sergej Jakirović;ba;1976;2025-06;4-2-3-1;4
+Leeds;Daniel Farke;de;1976;2023-07;3-5-2;0
+Liverpool;Andoni Iraola;es;1982;2026-06;4-2-3-1;1
+Man City;Enzo Maresca;it;1980;2026-06;4-2-3-1;0
+Man United;Mauricio Pochettino;ar;1972;2026-11;4-2-3-1;1
+Newcastle;Matthias Jaissle;de;1988;2026-08;4-2-3-1;1
+Nottingham Forest;Oliver Glasner;at;1974;2026-07;3-4-2-1;2
+Sunderland;Régis Le Bris;fr;1975;2024-07;4-3-3;4
+Tottenham;Roberto De Zerbi;it;1979;2026-03;4-2-3-1;0
+West Ham;Scott Parker;en;1980;2026-11
+Burnley;Fabio Celestini;ch;1975;2026-10
+Wolverhampton;César Peixoto;pt;1980;2026-06
+Middlesbrough;Kim Hellberg;se;;2025-11
+Millwall;Alex Neil;sc;1981;2024-12
+Southampton;Tonda Eckert;de;;2025-11
+Wrexham;Phil Parkinson;en;1967;2021-07
+Derby County;John Eustace;en;1979;2025-02
+Norwich;Jon Dahl Tomasson;dk;1976;2026-12
+Birmingham;Chris Davies;wa;1985;2024-06
+Swansea;Freyr Alexandersson;is;1982;2026-12
+Bristol City;Louis Carey;en;1977;2026-12
+Sheffield United;Chris Wilder;en;1967;2025-09
+Preston;Graham Alexander;sc;1971;2026-09
+QPR;Julien Stéphan;fr;1980;2025-06
+Watford;Edward Iordănescu;ro;1978;2026-11
+Stoke City;Mark Robins;en;1969;2025-01
+Charlton;Nathan Jones;wa;1973;2024-02
+Portsmouth;John Mousinho;en;1986;2023-01
+Blackburn;Mike Dodds;en;;2026-11
+West Brom;James Morrison;sc;1986;2026-02
+Lincoln;Alan Sheehan;ie;1986;2026-12
+Cardiff;Brian Barry-Murphy;ie;1978;2025-06
+Bolton;Steven Schumacher;en;1984;2025-01
+Leicester;Russell Martin;sc;1986;2026-06
+Oxford United;Aaron Ramsey;wa;1990;2026-06
+Sheffield Wednesday;Dave Challinor;en;1975;2026-11
+Luton;Jack Wilshere;en;1992;2025-10
+Stockport;Jimmy McNulty;sc;;2026-06
+Barnsley;Daniel Stendel;de;1974;2026-05
+Wycombe;Tom Hounsell;en;;2026-09
+MK Dons;Paul Warne;en;1973;2025-04
+Leyton Orient;Richie Wellens;en;1980;2022-03
+Huddersfield;Martin Drury;en;;2026-05
+Reading;Leam Richardson;en;1979;2025-10
+Bradford City;Michael Duff;ni;1978;2026-10
+Cambridge United;Neil Harris;en;1977;2025-02
+Mansfield;Nigel Clough;en;1966;2020-11
+Burton Albion;Gary Bowyer;en;1971;2024-12
+Stevenage;Alex Revell;en;1983;2024-04
+Notts County;Martin Paterson;ni;1987;2025-06
+AFC Wimbledon;Johnnie Jackson;en;1982;2022-05
+Blackpool;Travis Binnion;ie;;2026-12
+Doncaster;Grant McCann;ni;1980;2023-05
+Wigan;Gary Caldwell;sc;1982;2026-02
+Peterborough;Robbie Savage;wa;1974;2026-10
+Bromley;Karl Robinson;en;1980;2026-11
+Rotherham;Steve McClaren;en;1961;2026-12
+Salford City;Peter Cklamovski;au;1978;2026-06
+Barnet;Dean Brennan;ie;;2021-09
+Walsall;Lee Grant;en;1983;2026-05
+Crewe;Lee Bell;en;1983;2022-11
+Cheltenham;Steve Cotterill;en;1964;2025-09
+Grimsby;David Artell;;1980;2023-11
+York City;Scott Lindsey;en;1972;2026-07
+Gillingham;Gareth Ainsworth;en;1973;2025-03
+Accrington Stanley;John Doolan;en;;2024-03
+Chesterfield;Paul Cook;en;1967;2022-02
+Tranmere;Darrell Clarke;en;1977;2026-05
+Exeter;Matt Taylor;en;1982;2026-03
+Swindon;Andy Woodman;en;1971;2026-12
+Newport County;Hayden Mullins;en;1979;2026-07
+Shrewsbury;Gavin Cowan;en;1981;2026-01
+Fleetwood;Matt Lawlor;en;;2026-01
+Bristol Rovers;Ian Evatt;en;1981;2026-12
+Oldham;Micky Mellon;sc;1972;2023-10
+Port Vale;Jon Brady;au;1975;2026-01
+Rochdale;Ian Henderson;en;1985;2026-12
+Northampton;Stuart Maynard;en;1980;2026-12
+Colchester;Danny Cowley;en;1978;2024-01
+Crawley;Kevin Blackwell;en;1958;2026-10
+Barça;Hansi Flick;de;1965;2024-07;4-2-3-1;1
+Real Madrid;José Mourinho;pt;1963;2026-06;4-2-3-1;2
+Villarreal;Iñigo Pérez;es;1988;2026-06;4-4-2;1
+Atlético;Diego Simeone;ar;1970;2011-12;4-4-2;4
+Real Betis;Manuel Pellegrini;cl;1953;2020-07;4-2-3-1;0
+Celta Vigo;Claudio Giráldez;es;1988;2024-03;3-4-3;0
+Getafe;José Bordalás;es;1964;2023-04;5-3-2;4
+Rayo Vallecano;Beñat San José;es;1979;2026-06;4-2-3-1;1
+Valence;Javier Aguirre;mx;1958;2026-09;4-4-2;4
+Real Sociedad;Pellegrino Matarazzo;us;1977;;4-2-3-1;1
+Espanyol;Eder Sarabia;es;1981;2026-10;4-3-3;0
+Athletic Bilbao;Edin Terzić;de;1982;2026-07;4-2-3-1;1
+Séville;Luis García;es;;;4-4-2;4
+Alavés;Quique Sánchez Flores;es;1965;;4-4-2;4
+Elche;Eduardo Coudet;ar;1974;2026-12;4-1-3-2;1
+Levante;Luís Castro;pt;;;4-4-2;4
+Osasuna;Jagoba Arrasate;es;1978;2026-10;4-3-3;3
+Racing Santander;José Alberto;es;1982;;4-2-3-1;0
+La Corogne;Antonio Hidalgo;es;1979;;4-4-2;4
+Málaga;Paco López;es;1967;2026-12;4-4-2;1
+Majorque;Luis García Fernández;es;1981;2026-06
+Gérone;Quique Álvarez;es;;2026-06
+Oviedo;Raúl González;es;;2026-11
+Almería;García Pimienta;es;1974;2026-06
+Las Palmas;Albert Sánchez;es;;2026-10
+Valladolid;Fran Escribá;es;1965;
+Sporting Gijón;Nicolás Larcamón;ar;1984;2026-07
+Grenade;Pacheta;es;1968;
+Cadix;Borja Jiménez;es;1985;2026-10
+Eibar;Jokin Aranbarri;es;;2026-06
+Burgos;Sergio Francisco;es;1979;2026-06
+Castellón;Pablo Hernández;es;1985;
+Cordoue;Iván Ania;es;1977;
+Albacete;Joseba Etxeberria;es;1977;2026-10
+Andorre;Carles Manso;es;;
+Ceuta;Sergio Lobera;es;1977;2026-11
+Leganés;Luis Carrión;es;1979;2026-10
+Real Sociedad B;Ion Ansotegi;es;1982;
+Tenerife;Álvaro Cervera;es;1965;
+Eldense;Javier Calleja;es;1978;2026-09
+Sabadell;Ferran Costa;es;;
+Celta Fortuna;Fredi Álvarez;es;;
+PSG;Luis Enrique;es;1970;2023-07;4-3-3;0
+Lens;Yannick Cahuzac;fr;1985;2026-09;3-4-2-1;1
+Lille;Davide Ancelotti;it;1989;2026-06;4-2-3-1;0
+Lyon;Paulo Fonseca;pt;1973;2025-01;4-2-3-1;0
+OM;Bruno Genesio;fr;1966;2026-07;4-2-3-1;4
+Rennes;Franck Haise;fr;1971;;3-4-2-1;1
+Monaco;Filipe Luís;br;1985;2026-07;4-2-3-1;0
+Strasbourg;Hugo Oliveira;pt;1979;2026-07;4-2-3-1;1
+Toulouse;Jens Berthel Askou;dk;1982;2026-05;3-4-3;1
+Lorient;Alexandre Dujeux;fr;1976;2026-06;3-4-2-1;4
+Paris FC;Liam Rosenior;en;1984;2026-07;4-2-3-1;0
+Brest;Julien Lachuer;fr;;2026-06;4-3-3;4
+Angers;Stéphane Gilli;fr;1974;2026-06;4-2-3-1;4
+Le Havre;Didier Digard;fr;1986;2024-07;4-3-3;4
+Auxerre;Will Still;be;1992;2026-06;4-2-3-1;1
+Nice;Olivier Pantaloni;fr;1966;2026-06;3-4-2-1;4
+Troyes;Stéphane Dumont;fr;1982;;4-2-3-1;4
+Le Mans;Patrick Videira;fr;1977;2024-07;3-5-2;4
+Nantes;Grégory Poirier;fr;1982;2026-08
+Metz;Luc Holtz;lu;1969;2026-06
+Saint-Étienne;Ian Cathro;sc;1986;2026-06
+Reims;Nicolas Usaï;fr;;2026-05
+Montpellier;Zoumana Camara;fr;1979;
+Red Star;Damien Perrinelle;fr;1983;2026-06
+Guingamp;Sylvain Ripoll;fr;1971;
+Amiens;Alain Pochat;fr;1968;2026-03
+Grenoble;Olivier Frapolli;fr;1971;2026-06
+Rodez;Didier Santini;fr;1969;
+Pau;Thierry Debès;fr;1974;
+Annecy;Laurent Guyot;fr;1969;
+Laval;David Vignes;fr;;2026-06
+Boulogne;Fabien Dagneaux;fr;;
+Clermont;David Guion;fr;1967;
+Nancy;Oswald Tanchot;fr;1973;2026-07
+Sochaux;Vincent Hognon;fr;1974;
+Dijon;Baptiste Ridira;fr;;
+Inter;Cristian Chivu;ro;1980;2025-06;3-5-2;1
+Naples;Massimiliano Allegri;it;1967;2026-07;4-3-3;4
+Rome;Gian Piero Gasperini;it;1958;2025-06;3-4-2-1;1
+Côme;Cesc Fàbregas;es;1987;2024-07;4-2-3-1;0
+Milan;Ruben Amorim;pt;1985;2026-06;3-4-2-1;1
+Juventus;Luciano Spalletti;it;1959;2025-10;3-4-2-1;0
+Atalanta;Maurizio Sarri;it;1959;2026-06;4-3-3;0
+Bologne;Raffaele Palladino;it;1984;2026-09;3-4-2-1;1
+Lazio;Gennaro Gattuso;it;1978;2026-06;4-4-2;1
+Udinese;Paolo Zanetti;it;1982;2026-11;3-5-2;4
+Sassuolo;Roberto D’Aversa;it;1975;2026-11;4-3-3;4
+Turin;Ignazio Abate;it;1986;2026-06;3-5-2;4
+Parme;Alberto Gilardino;it;1982;2026-09;3-5-2;4
+Cagliari;Fabio Pisacane;it;1986;;3-5-2;4
+Fiorentina;Paolo Vanoli;it;1972;2026-09;4-3-3;1
+Gênes;Daniele De Rossi;it;1983;;3-5-2;4
+Lecce;Antonio Calabro;it;1976;2026-12;4-3-3;4
+Venise;Davide Nicola;it;1973;2026-10;3-5-2;3
+Frosinone;Massimiliano Alvini;it;1970;;4-3-3;1
+Monza;Ivan Jurić;hr;1975;2026-06;3-4-2-1;1
+Bayern;Vincent Kompany;be;1986;2024-07;4-2-3-1;1
+Dortmund;Niko Kovač;hr;1971;2025-02;3-4-2-1;4
+Leipzig;Martín Demichelis;ar;1980;2026-06;4-3-3;0
+Stuttgart;Sebastian Hoeneß;de;1982;2023-04;4-2-3-1;0
+Hoffenheim;Christian Ilzer;at;1977;2024-11;4-2-3-1;1
+Leverkusen;Carles Martínez;es;1984;2026-07;4-3-3;0
+Fribourg;Julian Schuster;de;1985;2024-07;4-2-3-1;4
+Francfort;Adi Hütter;at;1970;2026-07;3-4-1-2;1
+Augsbourg;Manuel Baum;de;1979;2025-12;3-4-2-1;4
+Mayence;Urs Fischer;ch;1966;2025-12;3-5-2;4
+Union Berlin;Mauro Lustrinelli;ch;1976;2026-07;4-4-2;2
+Gladbach;Alexander Blessin;de;1973;2026-09;3-4-3;1
+Hambourg;Merlin Polzin;de;1990;2024-11;3-4-2-1;0
+Cologne;René Wagner;de;1988;2026-03;4-2-3-1;1
+Brême;Daniel Thioune;de;1974;2026-02;4-2-3-1;2
+Schalke;Miron Muslić;ba;1982;2025-05;3-4-2-1;1
+Elversberg;Vincent Wagner;de;1986;2025-07;4-2-3-1;0
+Paderborn;Ralf Kettemann;de;1986;2025-07;3-4-2-1;1
+Wolfsburg;Tobias Strobl;de;1987;2026-07
+Heidenheim;Frank Schmidt;de;1974;2007-09
+St. Pauli;Marcel Rapp;de;1979;2026-07
+Hanovre;Sandro Wagner;de;1987;2026-09
+Hertha Berlin;Stefan Leitl;de;1977;2025-02
+Darmstadt;Florian Kohfeldt;de;1982;2024-09
+Kaiserslautern;Torsten Lieberknecht;de;1973;
+Nuremberg;Miroslav Klose;de;1978;2024-07
+Bochum;Uwe Rösler;de;1968;
+Karlsruhe;Thorsten Fink;de;1967;2026-12
+Arminia Bielefeld;Oliver Kirch;de;1982;2026-07
+Braunschweig;Lars Kornetka;de;1978;
+Cottbus;Claus-Dieter Wollitz;de;1965;
+Dynamo Dresde;Thomas Stamm;ch;1983;
+Greuther Fürth;Heiko Vogel;de;1975;
+Holstein Kiel;Michél Kniat;de;1985;2026-11
+Magdebourg;Petrik Sander;de;1960;
+Osnabrück;Timo Schultz;de;1977;
+PSV;Peter Bosz;nl;1963;2023-07;4-3-3;0
+Feyenoord;Pascal Jansen;nl;1973;2026-12;4-3-3;0
+Ajax;Míchel;es;1975;2026-06;4-3-3;0
+NEC Nimègue;Dick Schreuder;nl;1971;;3-4-2-1;1
+Twente;John van den Brom;nl;1966;;4-2-3-1;4
+Utrecht;Mark Otten;nl;;2026-11
+AZ;Lee-Roy Echteld;nl;1968;
+Heerenveen;Robin Veldman;nl;1986;
+Groningue;Dick Lukkien;nl;1972;2023-07
+Sparta Rotterdam;Rogier Meijer;nl;1981;2026-07
+Fortuna Sittard;Danny Buijs;nl;1982;
+Go Ahead Eagles;Joseph Oosting;nl;1972;2026-06
+Excelsior;Ruben den Uil;nl;;
+Telstar;Henk Brugge;nl;;2026-07
+PEC Zwolle;Alex Pastoor;nl;1966;2026-11
+ADO La Haye;Maurice Steijn;nl;1973;2026-11
+Cambuur;Johan Plat;nl;1987;2026-07
+Willem II;Jurgen Streppel;nl;1969;2026-10
+Union Saint-Gilloise;David Hubert;be;1988;2025-10;3-5-2;1
+Club Bruges;Ivan Leko;hr;1978;2025-12;4-2-3-1;1
+Saint-Trond;Jonas De Roeck;be;1979;2026-11
+La Gantoise;Rik De Mil;be;1981;2025-12
+Malines;Frederik Vanderbiest;be;1977;2025-03
+Anderlecht;Vítor Bruno;pt;1982;2026-06;4-2-3-1;0
+Genk;Timmy Simons;be;1976;2026-11
+Standard;Vincent Euvrard;be;1982;2025-08
+Westerlo;Issame Charaï;be;1982;2025-06
+Antwerp;Marvin Compper;de;1985;2026-08
+Charleroi;Mario Kohnen;be;1986;2026-04
+Louvain;Jamath Shoffner;us;1978;2026-11
+Zulte Waregem;Steve Colpaert;be;1986;2026-11
+Cercle Bruges;Pedro Caixinha;pt;1970;2026-11
+La Louvière;Sven Vandenbroeck;be;1979;2026-11
+Dender;Jonathan Alves;pt;1982;2026-08
+Beveren;Sascha Kotysch;de;1988;2026-11
+Courtrai;Daniel Beichler;at;1988;2026-10
+Eupen;Felice Mazzù;be;1966;2026-06
+Lommel;Lee Johnson;en;1981;2025-03
+Lierse;Bernd Brughmans;be;1986;2026-11
+Patro Eisden;Emilio Ferrera;be;1967;2026-10
+Liège;Gaëtan Englebert;be;1976;2022-03
+Francs Borains;Yves Vanderhaeghe;be;1970;2025-11
+Seraing;Arnauld Mercier;fr;1972;2026-02
+FC Porto;Francesco Farioli;it;1989;2025-07;4-3-3;0
+Benfica;Marco Silva;pt;1977;2026-07;4-2-3-1;4
+Santa Clara;Petit;pt;1976;
+Galatasaray;Okan Buruk;tr;1973;2022-07;4-2-3-1;1
+Samsunspor;Nenad Bjelica;hr;1971;
+Al Hilal;Simone Inzaghi;it;1976;2025-06;3-5-2;4`;
+  const LB = `Pep Guardiola;es;1971;94;Man City
+Antonio Conte;it;1969;90;Naples
+Ernesto Valverde;es;1964;84;Athletic Bilbao
+Marcelino;es;1965;84;Villarreal
+Vincenzo Italiano;it;1977;82;Bologne
+Michael Carrick;en;1981;82;Man United
+Pierre Sage;fr;1979;80;Crystal Palace
+Giovanni van Bronckhorst;nl;1975;80;Feyenoord
+Domenico Tedesco;it;1985;79;Bologne
+Carlos Corberán;es;1983;79;Valence
+Dino Toppmöller;de;1980;79;Lens
+Sébastien Pocognoli;be;1987;79;Monaco
+Fabio Grosso;it;1977;78;Fiorentina
+Habib Beye;sn;1977;78;OM
+Robin van Persie;nl;1983;78;Feyenoord
+Kosta Runjaić;de;1971;77;Udinese
+Martín Anselmi;ar;1985;76;Elche
+Gary O’Neil;en;1983;76;Ipswich
+Eugen Polanski;pl;1986;75;Gladbach
+Manolo González;es;1979;75;Espanyol
+Carlos Cuesta;es;1995;75;Parme
+Eusebio Di Francesco;it;1969;75;Lecce
+Christophe Pélissier;fr;1965;74;Auxerre
+Claude Puel;fr;1961;74;Nice
+Antoine Kombouaré;fr;1963;74;Paris FC
+Rubi;es;1970;74;Almería
+Óscar García;es;1973;74;Ajax
+Alessio Lisci;it;1985;73;Osasuna
+Giovanni Stroppa;it;1968;73;Venise
+Karel Geraerts;be;1982;73;Reims
+Guillermo Almada;uy;1969;73;Oviedo
+Alberto Aquilani;it;1984;72;Sassuolo
+Christian Titz;de;1971;72;Hanovre
+Tim Walter;de;1975;72;Holstein Kiel
+Anthony Correia;nl;1982;72;Utrecht
+Paolo Bianco;it;1977;72;Monza
+Michel Der Zakarian;fr;1963;71;Nantes
+Philippe Montanier;fr;1964;71;Saint-Étienne
+Christian Eichner;de;1982;71;Karlsruhe
+Julián Calero;es;1970;71;Oviedo
+Luis Miguel Ramis;es;1970;70;Osasuna
+Juan Francisco Funes;es;;70;Málaga
+Imanol Idiakez;es;1972;69;Cadix
+Albert Celades;es;1975;69;Cadix
+Benoît Tavenot;fr;1977;68;Metz`;
+  const MV = `2026-12-26|Lecce|Eusebio Di Francesco|M|Antonio Calabro
+2026-12-25|Feyenoord|Giovanni van Bronckhorst|R|Pascal Jansen
+2026-12-23|Karlsruhe|Maximilian Senft|S|Thorsten Fink
+2026-12-19|Elche|Martín Anselmi|S|Eduardo Coudet
+2026-12-15|Málaga|Juan Francisco Funes|M|Paco López
+2026-11-22|Utrecht|Anthony Correia|S|Mark Otten
+2026-11-13|ADO La Haye|Robin Peter|S|Maurice Steijn
+2026-11-12|Crystal Palace|Pierre Sage|S|Thomas Frank
+2026-11-10|Sassuolo|Alberto Aquilani|S|Roberto D’Aversa
+2026-11-10|Holstein Kiel|Tim Walter|S|Michél Kniat
+2026-11-09|Oviedo|Julián Calero|S|Raúl González
+2026-11-08|Ceuta|José Juan Romero|S|Sergio Lobera
+2026-11-07|PEC Zwolle|Henry van der Vegt|S|Alex Pastoor
+2026-11-02|Udinese|Kosta Runjaić|S|Paolo Zanetti
+2026-11-01|Man United|Michael Carrick|S|Mauricio Pochettino
+2026-10-29|Las Palmas|Rubén de la Barrera|S|Albert Sánchez
+2026-10-28|Espanyol|Manolo González|S|Eder Sarabia
+2026-10-28|Willem II|John Stegeman|S|Jurgen Streppel
+2026-10-22|Cadix|Albert Celades|S|Borja Jiménez
+2026-10-18|Leganés|Rubén Albés|S|Luis Carrión
+2026-10-14|Venise|Giovanni Stroppa|S|Davide Nicola
+2026-10-12|Osasuna|Luis Miguel Ramis|S|Jagoba Arrasate
+2026-10-04|Albacete|Alberto González|S|Joseba Etxeberria
+2026-09-29|Parme|Carlos Cuesta|M|Alberto Gilardino
+2026-09-23|Valence|Carlos Corberán|S|Javier Aguirre
+2026-09-21|Hanovre|Christian Titz|S|Sandro Wagner
+2026-09-16|Bologne|Domenico Tedesco|S|Raffaele Palladino
+2026-09-15|Lens|Dino Toppmöller|M|Yannick Cahuzac
+2026-09-13|Gladbach|Eugen Polanski|S|Alexander Blessin
+2026-09-07|Fiorentina|Fabio Grosso|S|Paolo Vanoli
+2026-08-25|Nantes|Michel Der Zakarian|S|Grégory Poirier
+2026-07-07|Paris FC|Antoine Kombouaré|R|Liam Rosenior
+2026-07-06|Monaco|Sébastien Pocognoli|S|Filipe Luís
+2026-07-03|Naples|Antonio Conte|M|Massimiliano Allegri
+2026-07-01|OM|Habib Beye|S|Bruno Genesio
+2026-07-01|Athletic Bilbao|Ernesto Valverde|F|Edin Terzić
+2026-06-23|Lazio|Maurizio Sarri|M|Gennaro Gattuso
+2026-06-17|Nice|Claude Puel|S|Olivier Pantaloni
+2026-06-16|Milan|Massimiliano Allegri|S|Ruben Amorim
+2026-06-15|Atalanta|Raffaele Palladino|S|Maurizio Sarri
+2026-06-13|Real Madrid|Álvaro Arbeloa|M|José Mourinho
+2026-06-12|Auxerre|Christophe Pélissier|S|Will Still
+2026-06-02|Ajax|Óscar García|F|Míchel
+2026-06-01|Villarreal|Marcelino|F|Iñigo Pérez
+2026-06-01|Lille|Bruno Genesio|M|Davide Ancelotti
+2026-05-21|Toulouse|Carles Martínez||Jens Berthel Askou`;
+  const RAI = { S: "limogé", F: "fin de contrat", M: "d’un commun accord", R: "a démissionné", P: "parti dans un autre club", X: "à la retraite", I: "intérim terminé", T: "c’est toi qui prends sa place", L: "tu es parti" };
+  let T = null;
+  const table = () => T || (T = new Map(VR.split("\n").map((l) => {
+    const a = l.split(";");
+    return [a[0], { n: a[1], c: a[2], a: a[3] ? 2026 - a[3] : 0, dm: a[4] || "", f: a[5] || "", ph: a[6] === void 0 || a[6] === "" ? -1 : +a[6] }];
+  })));
+  const an = () => W().y, ageK = (k) => k && k.a ? k.a + (an() - (k.d || an())) : 0, rep = (k, c) => k.re || (c ? c.r : 66), pro = () => {
+    const s = S();
+    return !!(s && (s.pro || s.en && s.en.on));
+  };
+  function poser(neuf) {
+    var _a;
+    const w = W();
+    if (!w || w.kv) return 0;
+    const t = table(), s = S(), pris = /* @__PURE__ */ new Set();
+    let n = 0;
+    for (const c of w.c) {
+      const q = t.get(c.n), o = c.k || {};
+      if (!q || o.moi) continue;
+      const mien = !neuf && s && s.k === c.i && C.prem0(), f = q.f && M.FO.includes(q.f) ? q.f : o.f || "4-3-3";
+      c.k = { n: q.n, c: q.c, ph: mien || q.ph < 0 ? (_a = o.ph) != null ? _a : 4 : q.ph, f: mien ? o.f || f : f, f2: o.f2 && o.f2 !== f ? o.f2 : "4-4-2", ou: o.ou || ri(30, 80), ex: o.ex || ri(40, 90), a: q.a, d: w.y, v: 1, dm: q.dm, re: Math.round(c.r) };
+      if (c.k.f === c.k.f2) c.k.f2 = c.k.f === "4-4-2" ? "4-3-3" : "4-4-2";
+      pris.add(q.n);
+      n++;
+    }
+    w.kl = LB.split("\n").map((l) => {
+      const a = l.split(";");
+      return { n: a[0], c: a[1], a: a[2] ? 2026 - a[2] : 0, d: w.y, ph: ri(0, 5), f: pk(M.FO.slice(0, 8)), f2: "4-4-2", ou: ri(30, 80), ex: ri(40, 90), v: 1, re: +a[3], dc: a[4] };
+    }).filter((k) => !pris.has(k.n));
+    w.kh = [];
+    w.kv = 1;
+    w.km = "";
+    return n;
+  }
+  function log(d, c, o, i, w, de) {
+    const L = W().kh;
+    L.push([d, c.i, o || "", i || "", w || "", de === void 0 ? -1 : de]);
+    if (L.length > 1e3) {
+      const s = S(), y = an() - 1 + "-06-01";
+      let K = L.filter((x) => x[0] >= y || x[1] === s.k || cb(x[1]).r >= 80 || cb(x[1]).L === C.club().L);
+      if (K.length > 900) K = K.slice(-800);
+      W().kh = K;
+    }
+  }
+  function libre(k, c, d) {
+    if (!k || k.moi || ageK(k) >= 69) return;
+    const L = W().kl;
+    k.dc = c ? c.n : k.dc || "";
+    k.li = an();
+    k.ld = d || "";
+    L.push(k);
+    if (L.length > 110) {
+      L.sort((a, b) => rep(b) - rep(a) - ((a.li || 2026) - (b.li || 2026)) * 2);
+      L.length = 95;
+    }
+  }
+  function candidats(c, ete2, d) {
+    const l = M.ligue(c.L) || {}, r = c.r, P = [];
+    for (const k of W().kl) {
+      const e = rep(k) - r;
+      if (e > 11 || e < -9 || ageK(k) > 69 || k.dc === c.n || k.ld && (new Date(d) - new Date(k.ld)) / 864e5 < (ete2 ? 9 : 50)) continue;
+      P.push([k, -1, Math.exp(-Math.abs(e - 1) / 3.4) * (k.c === l.p ? 2 : 1) * (k.v ? 1.2 : 1) * 1.5]);
+    }
+    for (const q of W().c) {
+      if (q.i === c.i || !q.k || q.k.moi || q.d > 1 || q.r > r - 0.6 || q.r < r - 13 || q.L[0] === "x") continue;
+      if (!ete2 && R() < 0.86) continue;
+      const f = q.k.pf || 0;
+      P.push([q.k, q.i, Math.exp(-(r - q.r) / 5) * Math.max(0.04, 0.25 + f * 0.35) * (M.racine(q.L) === M.racine(c.L) ? 2.2 : 1) * (q.k.c === l.p ? 1.4 : 1) * (ete2 ? 1 : 0.4) * (c.r >= 80 ? 0.13 : 0.07)]);
+    }
+    return P;
+  }
+  const tire = (P) => {
+    let z = R() * P.reduce((a, x) => a + x[2], 0);
+    for (const x of P) if ((z -= x[2]) <= 0) return x;
+    return P[P.length - 1];
+  };
+  function changer(c, w, d, ete2, prof = 0, parti = "") {
+    const o = c.k && !parti ? c.k : null, ou = o && !o.moi ? o : null;
+    let k = null, de = -1;
+    if (o) c.k = null;
+    if (prof < 5 && R() > (c.r >= 82 ? 0.05 : c.r >= 76 ? 0.14 : ete2 ? 0.34 : 0.4)) {
+      const P = candidats(c, ete2, d).filter((x) => !ou || x[0] !== ou);
+      if (P.length) {
+        const x = tire(P);
+        k = x[0];
+        de = x[1];
+      }
+    }
+    if (!k) {
+      k = { ...M.coach(c), re: Math.round(c.r - rd(2, 6)) };
+    }
+    if (de < 0) {
+      const i = W().kl.indexOf(k);
+      if (i >= 0) W().kl.splice(i, 1);
+    }
+    if (ou && w !== "X") libre(ou, c, d);
+    const an0 = o ? o.moi ? S().me.fn + " " + S().me.ln : o.n : parti;
+    c.k = { ...k, dm: d.slice(0, 7), pf: 0, li: 0 };
+    if (!c.k.f || c.k.f === c.k.f2) c.k.f2 = c.k.f === "4-4-2" ? "4-3-3" : "4-4-2";
+    log(d, c, an0, c.k.n, w, de);
+    if (de >= 0) {
+      const q = cb(de);
+      q.k = null;
+      changer(q, "P", d, ete2, prof + 1, k.n);
+    }
+    return c.k;
+  }
+  const rd = (a, b) => a + R() * (b - a);
+  function ete(B) {
+    const w = W();
+    if (!w.kv) poser();
+    const v = [], av = /* @__PURE__ */ new Map();
+    for (const c of w.c) av.set(c.i, c.k ? c.k.n : "");
+    for (const l of M.D.ligues) {
+      const F = B && B.cl && B.cl[l.id];
+      if (!F || !F.length) continue;
+      const A = F.slice().sort((a, b) => w.f[b] - w.f[a]), n = F.length;
+      F.forEach((i, k) => {
+        const c = cb(i);
+        if (!c.k) return;
+        const e = (A.indexOf(i) - k) / n * 10;
+        c.k.pf = Math.round(e * 10) / 10;
+        c.k.re = cl(Math.round((rep(c.k, c) * 0.8 + c.r * 0.2 + e * 0.55 + (k === 0 ? 1.4 : 0)) * 10) / 10, 35, 97);
+      });
+    }
+    if (!pro()) return [];
+    const d = (j) => C.jour(w.y, j < 16 ? 6 : 7, j < 16 ? 10 + j : j - 12), L = w.c.filter((c) => c.k && !c.k.moi && c.L[0] !== "x" && c.d < 2).sort((a, b) => b.r - a.r), nL = L.length;
+    let iL = 0;
+    for (const c of L) {
+      iL++;
+      const k = c.k;
+      if (!k || k.moi || k.dm >= C.jour(w.y, 5, 1).slice(0, 7)) continue;
+      const a = ageK(k) || 52, pf = k.pf || 0, des = B && Object.values(B.de || {}).some((x) => x.includes(c.i));
+      let p = 0.055 + (pf < -1.2 ? 0.13 : 0) + (pf < -2.6 ? 0.22 : 0) + (des ? 0.28 : 0) + (a >= 70 ? 0.6 : a >= 67 ? 0.22 : 0) + (k.dm && w.y - +k.dm.slice(0, 4) >= 5 ? 0.05 : 0);
+      if (R() >= p) continue;
+      changer(c, a >= 67 && R() < 0.7 ? "X" : pf < -1.2 || des ? "S" : R() < 0.6 ? "F" : "M", d(Math.min(30, Math.floor(iL / nL * 26 + R() * 5))), 1);
+    }
+    for (const c of w.c) if (!c.k) c.k = M.coach(c);
+    for (const c of w.c) if (av.get(c.i) && av.get(c.i) !== c.k.n) v.push([c.i, av.get(c.i), c.k.n]);
+    w.km = "";
+    return v;
+  }
+  function semaine(d) {
+    const w = W(), s = S();
+    if (!w.kv || !pro() || !d) return [];
+    const m = +d.slice(5, 7);
+    if (m >= 5 && m <= 8) return [];
+    if (w.km && (new Date(d) - new Date(w.km)) / 864e5 < 24) return [];
+    const n0 = w.kh.length;
+    if (!w.km) {
+      w.km = d;
+      if (m === 9) return [];
+    }
+    w.km = d;
+    const av = cl((new Date(d) - /* @__PURE__ */ new Date((m >= 8 ? d.slice(0, 4) : d.slice(0, 4) - 1) + "-08-15")) / (282 * 864e5), 0.05, 1);
+    for (const l of M.D.ligues) {
+      const I = M.equipes(l.id, 0), n = I.length;
+      if (n < 8) continue;
+      const mien = s.sea && s.sea.e === "pro" && s.sea.L.id === l.id && !s.sea.L.d;
+      let F;
+      try {
+        F = mien ? C.tableau() : M.classement(l.id, 0, Math.max(4, Math.round(av * (n - 1) * 2)));
+      } catch (e) {
+        continue;
+      }
+      const A = I.slice().sort((a, b) => w.f[b] - w.f[a]);
+      F.forEach((t, k) => {
+        const c = cb(t.i);
+        if (!c || !c.k || c.k.moi || c.k.dm && (new Date(d) - /* @__PURE__ */ new Date(c.k.dm + "-15")) / 864e5 < 75) return;
+        const e = (k - A.indexOf(t.i)) / n;
+        let p = (c.r >= 74 ? 0.012 : 5e-3) + Math.max(0, e - 0.12) * (c.r >= 74 ? 0.55 : 0.36) + (k >= n - 3 && A.indexOf(t.i) < n - 5 ? 0.07 : 0) + (A.indexOf(t.i) < 3 && k >= 5 ? 0.05 : 0);
+        if (R() < p) changer(c, R() < 0.82 ? "S" : R() < 0.6 ? "M" : "R", jourAvant(d), 0);
+      });
+    }
+    return w.kh.slice(n0);
+  }
+  const jourAvant = (d) => {
+    const x = /* @__PURE__ */ new Date(d + "T12:00:00");
+    x.setDate(x.getDate() - ri(0, 9));
+    return C.jour(x.getFullYear(), x.getMonth() + 1, x.getDate());
+  };
+  function annonce(L, nouv, q = "ce mois-ci") {
+    const s = S();
+    let n = 0;
+    for (const x of L.slice().sort((a, b) => (b[1] === s.k) - (a[1] === s.k) || cb(b[1]).r - cb(a[1]).r)) {
+      const c = cb(x[1]);
+      if (x[1] !== s.k && (n >= 3 || !(c.r >= 85 || c.L === C.club().L && c.d === 0))) continue;
+      n++;
+      nouv(phrase(x));
+    }
+    const r = L.length - n;
+    if (r > 4 && n) nouv(`Et ${pl(r, "autre banc a changé", "autres bancs ont changé")} ${q}. Tout est dans l’onglet Entraîneurs.`);
+  }
+  const phrase = (x) => {
+    const c = cb(x[1]), q = x[5] >= 0 ? cb(x[5]) : null;
+    return `<b>${E(c.n)}</b> : ${E(x[3])} remplace ${E(x[2] || "l’ancien entraîneur")}${x[4] && RAI[x[4]] ? ", " + RAI[x[4]] : ""}${q ? `. Il quitte ${E(q.n)}` : ""}.`;
+  };
+  function chezMoi(L) {
+    const s = S(), x = L.filter((q) => q[1] === s.k).slice(-1)[0];
+    if (!x || s.en && s.en.on) return 0;
+    s.tac.f = cb(s.k).k.f;
+    s.tac.es = null;
+    s.co = ri(45, 55);
+    s.dem = null;
+    return 1;
+  }
+  function prendre(c, k, d) {
+    const o = c.k;
+    c.k = k;
+    if (o && !o.moi) {
+      libre(o, c, d);
+      log(d, c, o.n, k.n, "T", -1);
+    }
+  }
+  const rendre = (c, d, w) => changer(c, w || "L", d, 1);
+  function qui() {
+    const s = S(), p0 = C.prem0(), k = p0 && C.club().k;
+    return k ? [k.n, k.v ? 1 : 0] : [(Scn.perso(C.etage() === "U13" ? "e1" : "e2") || { n: "Ton éducateur" }).n, 0];
+  }
+  function suivre(r) {
+    const s = S();
+    if (!r || r.nat || r.co || r.ap) return;
+    const L = s.mc = s.mc || [], [n, v] = qui(), e = C.etage();
+    let x = L[L.length - 1];
+    if (!x || x[0] !== n || x[1] !== r.k || x[2] !== e) {
+      x = [n, r.k, e, r.d, r.d, 0, 0, 0, 0, 0, v];
+      L.push(x);
+      if (L.length > 60) L.shift();
+    }
+    x[4] = r.d;
+    if (r.v > 0) x[8]++;
+    if (r.mn) {
+      x[5]++;
+      x[6] += r.b || 0;
+      x[7] += r.p || 0;
+      x[9] = Math.round((x[9] + (r.n || 0)) * 10) / 10;
+    }
+  }
+  const MOI = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."], mois = (d) => d ? MOI[+d.slice(5, 7) - 1] + " " + d.slice(0, 4) : "", drap = (c) => c ? Vis.drapeau ? Vis.drapeau(c) : "" : "", pays = (c) => (M.D.pays[c] || [""])[0];
+  const estVrai = (n) => {
+    for (const q of table().values()) if (q.n === n) return 1;
+    return LB.includes("\n" + n + ";") || LB.startsWith(n + ";") ? 1 : 0;
+  };
+  const PHO = { "Mauricio Pochettino": "f/kpoch.webp", "Hansi Flick": "f/kflick.webp" }, photo = (n) => PHO[n] ? `<img alt="" src="${Vis.img(PHO[n])}">` : "";
+  const tete = (n, c, a, cb1) => PHO[n] ? `<span class="av" style="background:#fff">${photo(n)}</span>` : estVrai(n) ? `<span class="av avi" style="background:${cb1 || "#56606e"};color:#fff">${E(Vues.ini(n))}</span>` : `<span class="av">${Vis.face({ ...C.look({ u: M.hz ? Math.floor(M.hz(n.length, n.charCodeAt(0), n.charCodeAt(n.length - 1)) * 9999) : n.length }, c || "fr"), age: a || 50, haut: "#1d2230", fond: "#dfe3ea" })}</span>`;
+  const dt = (d) => U.jd(d) + " " + d.slice(0, 4), vus = (n) => `data-a="ko" data-v="f:${E(n)}"`;
+  const ligneM = (x, m) => {
+    const c = typeof x[1] === "string" ? W().c.find((q2) => q2.n === x[1]) : cb(x[1]), q = x[5] >= 0 ? cb(x[5]) : null;
+    return c ? `<button class="kom" ${vus(x[3])}>${Vis.ecu(c)}<div><small>${m ? mois(x[0]) : dt(x[0])} · ${E(c.n)}</small><b>${E(x[3])}</b><small>remplace ${E(x[2])}${RAI[x[4]] ? ", " + RAI[x[4]] : ""}${q ? " · il vient de " + E(q.n) : ""}</small></div></button>` : "";
+  };
+  let U = {};
+  const brancher = (u) => {
+    U = u;
+  };
+  function mouvements(sub) {
+    const s = S(), w = W(), k = sub.kf || "moi", c0 = C.club(), ok = (i) => k === "tous" || (k === "gr" ? cb(i).r >= 84 : k === "mon" ? i === s.k : cb(i).L === c0.L || i === s.k), sai = (d) => +d.slice(0, 4) - (d.slice(5, 7) < "06" ? 1 : 0), SA = [...new Set((w.kh || []).filter((x) => ok(x[1])).map((x) => sai(x[0])))].sort((a, b) => b - a), ks = SA.includes(+sub.ks) ? +sub.ks : 0, L = (w.kh || []).filter((x) => ok(x[1]) && (!ks || sai(x[0]) === ks)).slice().sort((a, b) => a[0] < b[0] ? 1 : -1), V = MV.split("\n").map((l) => l.split("|")).filter((x) => {
+      const c = w.c.find((q) => q.n === x[1]);
+      return c && ok(c.i);
+    });
+    let h = U.seg([["moi", "Championnat"], ["mon", "Mon club"], ["gr", "Grands clubs"], ["tous", "Tous"]], "kf", k);
+    h += U.ca("Dans ta partie", pro() ? "Les changements d’entraîneurs, du plus récent au plus ancien." : "Tant que tu n’es pas pro, les vrais entraîneurs restent en place.", (SA.length > 1 ? `<select data-c="ks" aria-label="Saison"><option value="0">Toutes les saisons</option>${SA.map((y) => `<option value="${y}" ${y === ks ? "selected" : ""}>Saison ${y}/${String(y + 1).slice(2)}</option>`).join("")}</select>` : "") + (L.length ? L.slice(0, 80).map((x) => ligneM(x)).join("") + (L.length > 80 ? `<p class="s">Et ${L.length - 80} autres avant. Choisis une saison pour les voir.</p>` : "") : `<p class="s">${pro() ? "Aucun changement pour l’instant. Les présidents regardent le classement." : "Les bancs commenceront à bouger le jour où tu signeras ton premier contrat pro."}</p>`));
+    return h + U.ca("Les vrais mouvements de 2026", "Avant le début de ta carrière. Relevés le 30 décembre 2026.", V.length ? V.map((x) => ligneM([x[0], x[1], x[2], x[4], x[3], -1], 1)).join("") : '<p class="s">Aucun dans cette sélection.</p>');
+  }
+  function clubs(sub) {
+    const w = W(), c0 = C.club(), id = sub.kl && M.ligue(sub.kl) ? sub.kl : c0.L, l = M.ligue(id) || M.D.ligues[0], L = w.c.filter((c) => c.L === l.id && c.d === 0).sort((a, b) => b.r - a.r), nv = L.filter((c) => c.k && c.k.v).length;
+    return U.ca("", "", `<select data-c="kl" aria-label="Championnat">${M.D.ligues.map((q) => `<option value="${q.id}" ${q.id === l.id ? "selected" : ""}>${E(q.n)}</option>`).join("")}</select>`) + U.ca(E(l.n), nv ? nv === L.length ? "Tous les entraîneurs sont les vrais, au départ." : `${nv} sur ${L.length} sont de vrais entraîneurs. Les autres sont inventés.` : "Ici, les entraîneurs sont inventés.", L.map((c) => {
+      const k = c.k;
+      return k ? `<button class="kol" ${vus(k.n)}>${Vis.ecu(c)}<div><b>${E(k.n)}</b><small>${E(c.n)}${k.dm ? " · depuis " + mois(k.dm) : ""}</small></div><span class="et${k.v ? "" : " g"}">${k.v ? E(k.f) : "inventé"}</span></button>` : "";
+    }).join(""));
+  }
+  function libres() {
+    const L = (W().kl || []).slice().sort((a, b) => rep(b) - rep(a)).slice(0, 45);
+    return U.ca("Sans club", pro() ? "Ils attendent un appel. Certains regardent le téléphone, d’autres ton club." : "Ils ont quitté leur club en 2026.", L.map((k) => `<button class="kol" ${vus(k.n)}><span class="avx">${tete(k.n, k.c, ageK(k))}</span><div><b>${E(k.n)}</b><small>${ageK(k) ? ageK(k) + " ans · " : ""}${pays(k.c)}${k.dc ? " · avant : " + E(k.dc) : ""}</small></div><span class="et">${Math.round(rep(k))}</span></button>`).join("") || '<p class="s">Personne. Tout le monde a trouvé un banc.</p>');
+  }
+  function miens() {
+    const L = (S().mc || []).slice().reverse(), q = C.prem0() && C.club().k;
+    let h = "";
+    if (q) h += U.ca("Ton entraîneur", "", `<button class="kol" ${vus(q.n)}><span class="avx">${tete(q.n, q.c, ageK(q), C.club().c1)}</span><div><b>${E(q.n)}</b><small>${pays(q.c)}${ageK(q) ? " · " + ageK(q) + " ans" : ""}${q.dm ? " · depuis " + mois(q.dm) : ""}</small></div><span class="et">${E(q.f)}</span></button><p class="s">${q.v ? "C’est une vraie personne : dans le jeu, c’est son adjoint, inventé, qui te parle." : "Cet entraîneur est inventé."}</p>`);
+    return h + U.ca("Ceux que tu as eus", "Ton bilan avec chacun.", L.length ? L.map((x) => `<div class="kol">${Vis.ecu(cb(x[1]))}<div><b>${E(x[0])}</b><small>${E(cb(x[1]).n)}${x[2] === "pro" ? "" : " " + x[2]} · ${mois(x[3])}${x[4].slice(0, 7) !== x[3].slice(0, 7) ? " à " + mois(x[4]) : ""}</small></div><div class="kob"><b>${x[5]} m · ${x[6]} b · ${x[7]} p</b><small>${x[5] ? "note " + String(Math.round(x[9] / x[5] * 10) / 10).replace(".", ",") : "pas encore joué"}</small></div></div>`).join("") : '<p class="s">Ça commence au prochain match.</p>');
+  }
+  function page(sub) {
+    const k = sub.kz || "mv";
+    return U.seg([["mv", "Mouvements"], ["cl", "Par club"], ["li", "Sans club"], ["mi", "Les miens"]], "kz", k) + ({ mv: mouvements, cl: clubs, li: libres, mi: miens }[k] || mouvements)(sub);
+  }
+  function fiche(n) {
+    const w = W(), c = w.c.find((q) => q.k && q.k.n === n), k = c ? c.k : (w.kl || []).find((q) => q.n === n), P = [];
+    for (const x of MV.split("\n").map((l) => l.split("|"))) {
+      if (x[4] === n) P.push([x[0], "arrive", x[1], 1]);
+      if (x[2] === n) P.push([x[0], RAI[x[3]] || "part", x[1], 1]);
+    }
+    for (const x of w.kh || []) {
+      if (x[3] === n) P.push([x[0], "arrive", cb(x[1]).n]);
+      if (x[2] === n) P.push([x[0], x[4] === "P" ? "part" : RAI[x[4]] || "part", cb(x[1]).n]);
+    }
+    P.sort((a, b) => a[0] < b[0] ? 1 : -1);
+    const v = k ? k.v : estVrai(n), ph = k && M.PHI[k.ph];
+    U.feuille(`${U.fx(E(n))}<div class="li" style="align-items:center"><span class="avx gr9">${tete(n, k && k.c, k ? ageK(k) : 50, c && c.c1)}</span><div style="flex:1"><b>${c ? E(c.n) : k ? "Sans club" : "Retraité du banc"}</b><p class="s">${k ? [pays(k.c), ageK(k) ? ageK(k) + " ans" : "", v ? "" : "nom inventé"].filter(Boolean).join(" · ") : ""}</p></div>${c ? Vis.ecu(c) : ""}</div>${k ? `${c ? U.lgn("En poste depuis", k.dm ? mois(k.dm) : "avant l’été 2026") : U.lgn("Dernier club", E(k.dc || "inconnu"))}${U.lgn("Système", E(k.f))}${ph ? U.lgn("Façon de jouer", E(ph[0])) : ""}${U.lgn("Réputation", Math.round(rep(k, c)))}` : ""}<label>Son parcours connu</label>${P.length ? P.map((x) => `<div class="nv"><small>${x[3] ? mois(x[0]) : dt(x[0])}</small><b>${E(x[2])}</b> : ${x[1]}</div>`).join("") : '<p class="s">Aucun changement connu depuis le début de 2026.</p>'}${c ? avant(c, n) : ""}${c ? U.gb("Voir son club", "club", c.i, "al pt") : ""}`);
+  }
+  function avant(c, n) {
+    const L = (W().kh || []).filter((x) => x[1] === c.i).slice().reverse().map((x) => [dt(x[0]), x[3], x[2], x[4]]).concat(MV.split("\n").map((l) => l.split("|")).filter((x) => x[1] === c.n).map((x) => [mois(x[0]), x[4], x[2], x[3]]));
+    return L.length ? `<label>Les entraîneurs de ${E(c.n)}</label>${L.slice(0, 14).map((x) => `<div class="nv"><small>${x[0]}</small><b>${E(x[1])}</b> remplace ${E(x[2])}${RAI[x[3]] ? ", " + RAI[x[3]] : ""}</div>`).join("")}` : "";
+  }
+  function ac(v) {
+    const i = v.indexOf(":");
+    if (v.slice(0, i) === "f") fiche(v.slice(i + 1));
+  }
+  return { photo, poser, ete, semaine, annonce, chezMoi, changer, prendre, rendre, suivre, page, fiche, ac, brancher, ageK, phrase, estVrai, tete, table, MV, LB, RAI, qui, get U() {
+    return U;
+  } };
+})();
+if (typeof module !== "undefined") module.exports = Coachs;

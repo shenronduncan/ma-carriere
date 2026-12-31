@@ -1,0 +1,306 @@
+"use strict";
+const Appels = (() => {
+  const C = Car, M = Monde, S = () => C.S, W = () => M.W, R = () => Math.random(), cl = (v, a, b) => v < a ? a : v > b ? b : v, ri = (a, b) => Math.floor(a + R() * (b - a + 1)), pk = (a) => a[Math.floor(R() * a.length)], E = (t) => Vis.esc(String(t)), pl = (n, m, p) => n + " " + (n > 1 ? p || m + "s" : m);
+  const NOM = { U13: ["les U13", "des U13", "avec les U13"], U15: ["les U15", "des U15", "avec les U15"], U17: ["les U17", "des U17", "avec les U17"], U19: ["les U19", "des U19", "avec les U19"], U21: ["les U21", "des U21", "avec les U21"], U23: ["les U23", "des U23", "avec les U23"], C: ["l’équipe C", "de l’équipe C", "avec l’équipe C"], B: ["l’équipe B", "de l’équipe B", "avec l’équipe B"] };
+  const court = (e) => ({ B: "équipe B", C: "équipe C" })[e] || e, niveau = (i) => C.nivJ(C.ACAT[i], C.club().r);
+  function pour(g = C.general(), a = C.age()) {
+    var _a;
+    const L = C.dispo(C.club()).filter((i) => i === 4 ? a < 22 : i === 5 ? a < 24 : true).sort((x, y) => niveau(x) - niveau(y));
+    let b = (_a = L[0]) != null ? _a : 7;
+    for (const i of L) if (niveau(i) <= g + 2) b = i;
+    return b;
+  }
+  const st = () => {
+    const s = S();
+    if (!s.apl || s.apl.k !== s.k) s.apl = { k: s.k, co: 30, g: 0, m: 0, b: 0, p: 0, t: 0, dm: -9 };
+    return s.apl;
+  };
+  const peut = () => {
+    const s = S();
+    return C.etage() !== "pro" && C.cat() >= 2 && s.ph !== "fini" && !(s.bas && !s.pro);
+  };
+  const montre = () => cl((C.perfs().n - 6.7) / 1.7, 0, 1), ecart = () => C.general() - M.niv(C.club().r);
+  function chance() {
+    if (!peut()) return 0;
+    const s = S(), a = st(), b = cl((ecart() + 32) / 24, 0, 1);
+    return cl(0.46 * b + 0.5 * montre() * (0.45 + 0.55 * b) + (ecart() >= -8 ? 0.2 : 0) + (a.co - 35) * 7e-3, 0, 0.96) * (s.bl || s.su2 > 0 ? 0 : 1) * (s.fo < 45 ? 0.3 : 1);
+  }
+  function agenda(c = C.club()) {
+    const y = S().y, ids = M.equipes(c.L, c.d), Q = M.calendrier(ids, M.tours(ids.length)), n = Q.length, pas = n > 40 ? 6.4 : n > 36 ? 7 : n > 30 ? 8.2 : n > 24 ? 10 : 13, o = [];
+    Q.forEach((q, r) => {
+      const m = q.find((x) => x[0] === c.i || x[1] === c.i);
+      if (m) o.push({ j: r + 1, d: C.plus(C.jour(y, 8, 15), Math.round(r * Math.min(pas, 282 / n))), o: m[0] === c.i ? m[1] : m[0], h: m[0] === c.i ? 1 : 0 });
+    });
+    return o;
+  }
+  function tirer(force) {
+    const s = S(), z = s.sea;
+    if (!peut() || !z || z.clos || s.ph !== "saison" || s.bl || s.su2 > 0) return null;
+    if (s.pro) {
+      if (!s.bas || s.swp) return null;
+      const q = Base.du();
+      if (!q) return null;
+      const k = s.bas.sea.i;
+      if (!force && s.bas.vu === k) return null;
+      s.bas.vu = k;
+      if (!force && R() > chance()) return null;
+      const g2 = Base.appeler();
+      if (!g2) return null;
+      const c2 = choix(g2);
+      g2.dc = c2[0];
+      g2.wy = c2[1];
+      st().g++;
+      return { f: g2, tit: c2[0] === "tit" };
+    }
+    if (s.bas) return null;
+    const f = z.cal[z.i];
+    if (f && f.ap) return null;
+    const der = s.res[s.res.length - 1], d0 = der && der.y === s.y && der.d < (s.d || "9") ? der.d : C.jour(s.y, 8, 1), x = agenda().find((q) => q.d > d0 && (!f || q.d <= f.d) && !(z.apj || []).includes(q.j));
+    if (!x) return null;
+    (z.apj = z.apj || []).push(x.j);
+    if (!force && R() > chance()) return null;
+    let d = x.d;
+    if (f && d >= f.d) d = C.plus(f.d, -1);
+    if (d <= d0) d = C.plus(d0, 1);
+    if (f && d >= f.d) return null;
+    const g = { d, c: "L", j: x.j, o: x.o, h: x.h, ap: 1 };
+    z.cal.splice(z.i, 0, g);
+    C.date();
+    s.fl.epro = Math.max(s.fl.epro || 0, 2);
+    const a = st(), neuf = !a.g;
+    const c = choix(g);
+    g.dc = c[0];
+    g.wy = c[1];
+    a.g++;
+    return { f: g, neuf, tit: c[0] === "tit" };
+  }
+  function choix(f) {
+    C.slotAuto();
+    const a = st(), n = C.geff(S().slot), k = C.concurrence(S().slot), ec = n - k, b = cl((ec + 30) / 26, 0, 1), pt = cl(-0.24 + montre() * 0.45 + cl((ec + 14) / 14, 0, 1.2) * 0.5 + (a.co - 35) * 0.012 - (a.m < 3 ? 0.12 : 0), 0, 0.94);
+    f.pe = cl(0.14 + b * 0.42 + montre() * 0.3 + (a.co - 35) * 6e-3, 0.12, 0.96);
+    if (R() < pt) return ["tit", "Le coach des pros te lance d’entrée : tu l’as mérité par tes matchs."];
+    return ["banc", a.g ? "Le coach des pros t’a repris dans le groupe. Tu commences sur le banc." : "Première fois dans le groupe pro. Tu commences sur le banc."];
+  }
+  function apres(r) {
+    const s = S(), a = st(), o = [];
+    a.co = cl(a.co + (r.mn ? (r.mn < 30 ? 2 + (r.n - 6.2) * 7 : 1 + (r.n - 6.5) * 8) + (r.b || 0) * 4 + (r.p || 0) * 3 : r.e === "abs" ? -14 : 1), 0, 100);
+    if (r.mn) {
+      const un = !a.m;
+      a.m++;
+      a.b += r.b || 0;
+      a.p += r.p || 0;
+      if (r.mn >= 60) a.t++;
+      if (s.pro) return o;
+      if (un) {
+        dire(`À ${C.age()} ans, tu joues ton premier match avec les pros ${E(Scn.de(C.club().n))}.`);
+        o.push("Premier match avec les pros");
+      }
+      if (r.b && a.b === r.b) {
+        dire(`Premier but avec les pros, à ${C.age()} ans.`);
+        o.push("Premier but avec les pros");
+      }
+      const pr = Math.round((C.club().r >= 80 ? 900 : C.club().r >= 65 ? 300 : 60) * (r.mn >= 60 ? 2 : 1) * (r.v > 0 ? 1.5 : 1));
+      if (!s.pro) {
+        s.ar += pr;
+        o.push("Prime de match : " + C.euro(pr));
+      }
+    }
+    return o;
+  }
+  const dire = (t) => {
+    const s = S();
+    s.nv = s.nv || [];
+    s.nv.unshift([s.d || "", t]);
+    s.nv = s.nv.slice(0, 24);
+  };
+  const attente = () => {
+    const s = S(), a = st();
+    return Math.max(0, 4 - (s.res.length + s.y * 1e3 - (a.dm || -9)));
+  };
+  function demander() {
+    const s = S(), a = st();
+    if (attente() > 0) return { ok: 0, t: "Tu l’as déjà demandé il y a peu. Joue encore quelques matchs." };
+    a.dm = s.res.length + s.y * 1e3;
+    const p = cl(0.12 + chance() * 0.95 + (s.co - 50) * 4e-3, 0.04, 0.95);
+    if (R() < p) {
+      a.co = cl(a.co + 5, 0, 100);
+      s.fl.epro = Math.max(s.fl.epro || 0, 2);
+      const z = s.sea;
+      const x = tirer(1);
+      if (x) return { ok: 1, t: `Accepté : tu t’entraînes avec eux cette semaine (plus de progrès, plus de fatigue), et tu es dans le groupe pour le prochain match. ${x.tit ? "Et tu es titulaire." : "Tu seras sur le banc."}` };
+      z.apj = (z.apj || []).slice(0, -1);
+      return { ok: 1, t: "Accepté : tu t’entraînes avec eux cette semaine. Tu progresses plus vite, mais ça fatigue plus. Le coach des pros te connaît mieux." };
+    }
+    return { ok: 0, t: montre() < 0.35 ? "Pas encore : il veut te voir faire de grands matchs dans ta catégorie." : "Pas cette semaine : le groupe est déjà fait. Continue comme ça." };
+  }
+  function fermer() {
+    const s = S(), z = s.sea, c = W().c[z.k0], t = z.sp && C.cumul(z.sp);
+    if (!t || !t.m) return;
+    s.his.push({ y: s.y, k: z.k0, e: "pro", L: c.L, d: c.d, ap: 1, pr: 0, rg: 0, nb: 0, m: t.m, mn: t.mn, b: t.b, p: t.p, n: Math.round(t.n / t.m * 100) / 100, hm: t.hm, cj: t.cj, cr: t.cr, st: {}, ac: Palma.abrege(z.sp), nu: Numero.ap(), g: C.general(), g0: z.deb.g, val: C.valeur() });
+    z.sp = null;
+  }
+  function titre() {
+    const s = S(), z = s.sea, c = W().c[z.k0], n = z.sp && z.sp.L ? z.sp.L.m : 0;
+    if (n < 5 || c.d) return;
+    const T = Stats.table(c.L, c.d);
+    if (T[0] && T[0].i === z.k0) {
+      s.tro.push({ y: s.y, n: M.ligue(c.L).n, c: "L", k: z.k0, e: "pro" });
+      s.fl.tro = (s.fl.tro || []).concat(M.ligue(c.L).n);
+      s.re = cl(s.re + 2, 0, 100);
+    }
+  }
+  function minutes(n = 6) {
+    const L = S().res.filter((r) => !r.nat && r.lv === "pro" && r.c !== "AM" && r.c !== "TP").slice(-n);
+    return L.length >= n ? L.reduce((a, r) => a + (r.mn || 0), 0) / L.length : 90;
+  }
+  function proposer(w) {
+    const s = S();
+    if (!s.pro || s.eqi || s.fl.int) return null;
+    const e = C.CATS[pour()];
+    s.fl.int = { e, w };
+    return s.fl.int;
+  }
+  function verifier() {
+    const s = S(), t = s.y * 100 + s.sea.i;
+    if (!s.pro || s.ph !== "saison") return null;
+    if (s.eqi) {
+      if (s.fl.rap || s.bl) return null;
+      const g = C.general(), bon = C.perfs().n >= 7.25 && C.perfs().k >= 4, p = g >= M.niv(C.club().r) - 4 ? 0.5 : bon ? 0.22 : 0;
+      if (R() < p) {
+        s.fl.rap = 1;
+        return { t: "Le coach te veut de nouveau avec le groupe pro.", o: "Rappelé chez les pros" };
+      }
+      return null;
+    }
+    if ((s.fl.inx || 0) > t - 12 && (s.fl.inx || 0) <= t || s.fl.int || s.role === "star" || s.role === "tit" || C.age() > 31 || s.pret) return null;
+    if (minutes() < 24 && C.chance(s.slot) < 0.42 && R() < 0.5) {
+      s.fl.inx = t;
+      proposer("banc");
+      return { t: "Tu joues peu avec les pros : le coach a une idée pour toi.", o: "Le coach veut te parler" };
+    }
+    return null;
+  }
+  function descendre(e) {
+    const s = S();
+    s.fl.int = null;
+    if (!Base.partir(() => {
+      s.eqi = e;
+    }, "pro")) Jeunes.changer(() => {
+      s.eqi = e;
+    });
+    s.mo = cl(s.mo - 2, 0, 100);
+    return `Tu joues maintenant ${NOM[e][2]}. Avant chacun de tes matchs, tu suis celui de l’équipe première. Tu restes pro, et tu peux être rappelé à tout moment.`;
+  }
+  function remonter() {
+    const s = S();
+    s.fl.rap = null;
+    s.fl.rem = { e: "pro" };
+    if (!Base.revenir()) Jeunes.changer(() => {
+      s.eqi = null;
+    });
+    s.co = cl(Math.max(s.co, 55), 0, 100);
+    s.mo = cl(s.mo + 8, 0, 100);
+    return "Tu retrouves le groupe professionnel.";
+  }
+  function redemander() {
+    const s = S(), t = s.y * 100 + s.sea.i;
+    if (s.bas && (s.bas.vol || s.bas.ch)) {
+      const w = Descente.baisse();
+      return w ? { ok: 0, t: "Refusé : " + w } : { ok: 1, t: remonter() };
+    }
+    if ((s.fl.rdm || 0) > t - 4 && (s.fl.rdm || 0) <= t) return { ok: 0, t: "Tu l’as demandé il y a peu. Joue encore quelques matchs." };
+    s.fl.rdm = t;
+    const p = cl(0.25 + (C.perfs().n - 6.8) * 0.45 + (ecart() + 8) * 0.03 + (st().co - 40) * 6e-3, 0.04, 0.95);
+    if (R() < p) return { ok: 1, t: remonter() };
+    return { ok: 0, t: C.perfs().n < 6.9 ? "Pas encore : montre plus dans tes matchs, et la porte s’ouvrira." : "Pas encore : le groupe est plein. Tu seras appelé dès qu’une place se libère." };
+  }
+  function placer() {
+    const s = S();
+    if (s.pro || C.age() < 20) return null;
+    const i = pour();
+    if (C.cat() === i && s.fl.pl === s.y) return null;
+    s.cat = i;
+    s.fl.pl = s.y;
+    return `Tu as passé l’âge des U19. À ton niveau (${C.general()}), le club te place ${NOM[C.CATS[C.cat()]][2]}, juste avant les pros.`;
+  }
+  const nivC = (j) => C.nivJ(C.ageJ(), C.club().r) + (j.d || 0), remplacer = (j) => {
+    const s = S(), l = M.ligue(C.club().L);
+    let n;
+    for (let g = 0; g < 30; g++) {
+      n = M.nomNeuf(R() < 0.8 && l ? l.p : pk(Object.keys(M.D.pays)));
+      if (!s.jc.some((x) => x.n === n)) break;
+    }
+    const v = { n, p: j.p, c: l ? l.p : "fr", u: ri(1, 1e6), d: Math.round(-3 + R() * 5) };
+    s.jc[s.jc.indexOf(j)] = v;
+    return v;
+  };
+  function signer(j) {
+    const c = C.club();
+    if (c.j.length < 14 || c.j.some((p) => p.n === j.n)) return;
+    const o = Math.round(Math.max(nivC(j), M.niv(c.r) - 17) * 10) / 10;
+    c.j.push({ n: j.n, p: j.p, o, t: Math.round(cl(Math.max(o + 6, M.niv(c.r) - 2 + R() * 7), o, 95)), a: W().y - Math.max(16, Math.min(21, C.ageJ())), c: j.c, f: "", u: W().uid++, l: -1, e: W().y + 3 });
+  }
+  function groupe(r) {
+    const s = S();
+    if (C.etage() === "pro" || !s.jc || !s.jc.length || r.nat || r.ap) return null;
+    const q = Stats.carnet().m;
+    for (const j of s.jc) {
+      const v = q[j.n];
+      if (v && v[0] >= 3) {
+        const n = v[3] / v[0];
+        j.d = cl(Math.round((j.d + (n - 6.85) * 0.12 + (R() - 0.5) * 0.35) * 10) / 10, -9, 13);
+      } else if (R() < 0.2) j.d = cl(j.d + (R() < 0.5 ? -0.3 : 0.3), -9, 13);
+    }
+    if (R() > 0.2) return null;
+    const i = C.cat(), L = s.jc.filter((j) => !j.riv).sort((a, b) => b.d - a.d), haut = L[0], bas = L[L.length - 1], am = (x2) => Gens.G().am.some((a) => a.n === x2.n) || Proches.lien({ ...x2, jn: 1 }) >= 64 ? " C’est ton ami." : "", NT = (t, j, x2) => {
+      Proches.noter(t, { ...j, jn: 1 }, x2);
+      return [t, x2, j];
+    }, x = R();
+    if (haut.d >= 4 && x < 0.62) {
+      if (i >= 2 && (i >= 3 || R() < 0.45)) {
+        if (R() < 0.5) {
+          haut.d += 0.6;
+          haut.ap = (haut.ap || 0) + 1;
+          return NT("pro", haut, `${haut.n}, ton coéquipier, est appelé avec les pros.${am(haut)}`);
+        }
+        signer(haut);
+        const v = remplacer(haut);
+        return NT("pro", haut, `${haut.n} signe pro : il quitte ton équipe pour le groupe professionnel.${am(haut)} ${v.n} prend sa place.`);
+      }
+      if (i < 3) {
+        const v = remplacer(haut);
+        return NT("surc", haut, `${haut.n} est promu en ${C.CATS[i + 1]}.${am(haut)} ${v.n} arrive à sa place.`);
+      }
+    }
+    if (bas.d <= -3.5 || x > 0.9 && bas.d < -1.5) {
+      const v = remplacer(bas);
+      if (R() < 0.35 && i >= 2) return NT("pret", bas, `${bas.n} part dans un autre centre pour jouer plus.${am(bas)} ${v.n} prend sa place.`);
+      return NT("desc", bas, `${bas.n} est rétrogradé ${i >= 4 ? "dans l’équipe du dessous" : "en équipe 2"}.${am(bas)} ${v.n} prend sa place.`);
+    }
+    if (x > 0.8 && L.length > 12) {
+      const j = L[2 + Math.floor(R() * (L.length - 3))];
+      return NT("sel", j, `${j.n} est appelé dans la sélection de son pays, chez les jeunes.${am(j)}`);
+    }
+    return null;
+  }
+  function carteInt(gb, ca) {
+    const s = S(), q = s.fl.int;
+    if (!q) return "";
+    const n = NOM[q.e], k = Math.round(C.concurrence(s.slot)), g = Math.round(C.geff(s.slot));
+    return ca("Le coach te parle franchement", "", `<p>${q.w === "neuf" ? "Tu es pro, bravo. Mais la marche est haute" : q.w === "note" ? "Tes derniers matchs ont déçu" : q.w === "ble" ? "Tu reviens de blessure et ta place a été prise" : q.w === "co" ? "Il n’a plus assez confiance pour te lancer" : "Tu joues trop peu avec les pros"} : tu es à ${g} à ton poste, le titulaire est à ${k}. Il te propose de jouer ${n[2]} pour garder du rythme.</p><p class="s">Tu restes pro, tu t’entraînes avec le groupe, et tu peux être appelé à tout moment.</p>${gb("Jouer " + n[2], "eqo")}${gb("Rester avec les pros", "eqn", "", "al pt")}`);
+  }
+  function carteRap(gb, ca) {
+    return S().fl.rap ? ca("Le coach te rappelle", "", `<p>Tes matchs ${NOM[S().eqi] ? NOM[S().eqi][2] : ""} ont convaincu. Il te veut de nouveau avec les pros.</p>${gb("Rejoindre les pros", "eqr")}${gb("Rester encore un peu ici", "eqx", "", "al pt")}`) : "";
+  }
+  function carte(gb, ca) {
+    if (!peut()) return "";
+    const s = S(), a = st(), p = chance(), t = attente();
+    return ca("Avec les pros", "", `<p class="s">${s.pro ? "Tu as ton contrat." : "Pas besoin de contrat :"} ${s.pro ? "Tu" : "tu"} peux être appelé sur le banc, entrer quelques minutes, ou même être titulaire. Ce sont surtout tes matchs qui décident.</p><div class="g4"><div><b>${a.g}</b><span>Appels</span></div><div><b>${a.m}</b><span>Matchs joués</span></div><div><b>${a.b}</b><span>Buts</span></div><div><b>${a.p}</b><span>Passes déc.</span></div></div><div class="jg"><div><span>Confiance du coach des pros</span><b>${Math.round(a.co)}</b></div><i><s style="width:${cl(a.co, 2, 100)}%;--co:${a.co >= 60 ? "#1ea55b" : a.co >= 35 ? "#e8a02c" : "#df4040"}"></s></i></div><div class="li" style="margin-top:.16rem"><span>Chances d’être appelé au prochain match</span><b>${Math.round(p * 100)} %</b></div>${s.fl.epro > 0 ? '<p class="s">Cette semaine, tu t’entraînes avec les pros : plus de progrès, plus de fatigue.</p>' : ""}${s.bl ? '<p class="s">Blessé : on verra à ton retour.</p>' : t ? `<p class="s">Tu pourras redemander dans ${pl(t, "match")}.</p>` : gb("Demander à m’entraîner avec les pros", "apd", "", "al pt")}`);
+  }
+  function echelle() {
+    const i = C.etage() === "pro" ? 8 : C.cat(), D = C.dispo(C.club()), h = [0, 1, 2, 3].map((k) => `<span class="${k === i ? "ici" : k < i ? "fait" : ""}">${C.CATS[k]}</span>`).join("") + `<span class="${i === 8 ? "ici" : ""}">Pros</span>`;
+    return `<div class="ech">${h}</div><p class="s ech1">Entre les U19 et les pros, seulement si besoin :</p><div class="ech ech2">${D.map((k) => `<span class="${k === i ? "ici" : ""}">${k === 6 ? "Équipe C" : k === 7 ? "Équipe B" : C.CATS[k]}</span>`).join("")}</div>`;
+  }
+  return { remplacer, NOM, court, niveau, pour, st, peut, chance, agenda, tirer, choix, apres, demander, attente, fermer, titre, minutes, proposer, verifier, descendre, remonter, redemander, placer, groupe, signer, carteInt, carteRap, carte, echelle, montre };
+})();
+if (typeof module !== "undefined") module.exports = Appels;

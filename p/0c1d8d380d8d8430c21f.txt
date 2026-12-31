@@ -1,0 +1,144 @@
+"use strict";
+const Coupes = (() => {
+  const R = () => Math.random(), pk = (a) => a[Math.floor(R() * a.length)], ri = (a, b) => Math.floor(a + R() * (b - a + 1)), C = Car, M = Monde, S = () => C.S, W = () => M.W;
+  const LIGUE = { en: ["Carabao Cup", 5], pt: ["Taça da Liga", 3], sc: ["Scottish League Cup", 4], eg: ["Coupe de la Ligue égyptienne", 4], za: ["Carling Knockout", 4], ma: ["Coupe de l’Excellence", 4], us: ["Leagues Cup", 4], br: ["Championnat d’État", 4], mx: ["Leagues Cup", 4], ar: ["Torneo Apertura", 4], sn: ["Coupe de la Ligue sénégalaise", 5], in: ["Durand Cup", 4] };
+  const SUPER = { sc: "Supercoupe d’Écosse", su: "Supercoupe de Suisse", at: "Supercoupe d’Autriche", cz: "Supercoupe de Tchéquie", no: "Supercoupe de Norvège", sk: "Supercoupe de Slovaquie", se: "Supercoupe de Suède", in: "Supercoupe d’Inde", za: "Supercoupe d’Afrique du Sud", au: "Supercoupe d’Australie", en: "Community Shield", es: "Supercoupe d’Espagne", de: "Supercoupe d’Allemagne", it: "Supercoupe d’Italie", fr: "Trophée des champions", nl: "Johan Cruijff Schaal", pt: "Supertaça", be: "Supercoupe de Belgique", tr: "Supercoupe de Turquie", br: "Supercopa do Brasil", us: "Campeones Cup", sa: "Supercoupe saoudienne", ie: "President’s Cup irlandaise", gr: "Supercoupe de Grèce", ua: "Supercoupe d’Ukraine", az: "Supercoupe d’Azerbaïdjan", pl: "Superpuchar Polski", ro: "Supercupa României", cm: "Super Coupe Roger Milla", ci: "Coupe Félix Houphouët-Boigny", sn: "Supercoupe du Sénégal", ng: "Super Cup du Nigeria", dz: "Supercoupe d’Algérie", tn: "Supercoupe de Tunisie", eg: "Supercoupe d’Égypte", ar: "Trofeo de Campeones", mx: "Campeón de Campeones", kr: "K League Super Cup", cn: "Supercoupe de Chine" };
+  const CONTI = { E: "Supercoupe d’Europe", A: "Supercoupe de la CAF", S: "Recopa Sudamericana" };
+  const KO = { C: 1, YC: 1, JC: 1, TP: 1, SC: 1, CL: 1, C3: 1, SE: 1, CI: 1 }, AMI = { AM: 1, TP: 1 };
+  const payL = (L) => {
+    const l = M.ligue(L);
+    return l ? l.p : "fr";
+  };
+  const NJ = { JC: { en: { U18: "FA Youth Cup" }, fr: { U18: "Coupe Gambardella", U19: "Coupe Gambardella" }, de: { U19: "DFB-Pokal des juniors" }, es: { U19: "Copa del Rey Juvenil" }, it: { U19: "Coppa Italia Primavera" } }, Y: { en: { U18: "U18 Premier League", U21: "Premier League 2" }, it: { U19: "Campionato Primavera" }, es: { U19: "División de Honor Juvenil" }, de: { U19: "DFB-Nachwuchsliga U19", U17: "DFB-Nachwuchsliga U17" }, fr: { U19: "Championnat National U19", U17: "Championnat National U17" } } };
+  const cn3 = (p) => typeof Tableau !== "undefined" && Tableau.C3[p] ? Tableau.C3[p][0] : "Troisième coupe", moiK = () => S() && S().sea ? S().sea.k0 : -1;
+  function nom(c, L, lv) {
+    const p = payL(L), j = lv && lv !== "pro" ? " " + ({ B: "des équipes B", C: "des équipes C" }[lv] || lv) : "";
+    if (c === "L") return (M.ligue(L) || { n: "Championnat" }).n;
+    if (c === "C") return C.NOMC[L] || C.NOMC[M.racine(L)] || "Coupe nationale";
+    if (c === "Y") return j && (NJ.Y[p] || {})[lv] || (j ? ((M.ligue(M.racine(L)) || {}).n || "Championnat") + j : "Championnat");
+    if (c === "YC") return "Tournoi international" + j;
+    if (c === "JC") return j && (NJ.JC[p] || {})[lv] || (C.NOMC[L] || C.NOMC[M.racine(L)] || "Coupe nationale") + j;
+    if (c === "C3") return cn3(p);
+    if (c === "TP") return "Tournoi de pré-saison" + j;
+    if (c === "AM") return "Match amical" + j;
+    if (c === "SC") return SUPER[p] || "Supercoupe " + Scn.duP(p);
+    if (c === "CL") {
+      const e = p === "br" && typeof Tableau !== "undefined" && Tableau.etat(moiK());
+      return e ? "Campeonato " + e : (LIGUE[p] || ["Coupe de la Ligue"])[0];
+    }
+    if (c === "SE") return CONTI[(M.ligue(L) || {}).z] || "Supercoupe continentale";
+    if (c === "CI") return "Coupe intercontinentale";
+    if (c === "N") return "Match international";
+    if (c === "T") return "Tournoi international";
+    return C.CONT[c] ? C.CONT[c][0] : "Coupe";
+  }
+  const jour = C.jour, plus = C.plus, gagne = (k, cs) => S().tro.some((t) => t.y === S().y - 1 && t.k === k && cs.includes(t.c));
+  function ajouter(cal, c, e, L) {
+    const s = S(), y = s.y, z = (M.ligue(c.L) || {}).z, q = s.ql && s.ql[c.i], top = /^[EASIN]1$/.test(q || ""), X = (...l) => {
+      for (const k of l) cal.push(...Tableau.calendrier(k, c.i));
+    };
+    if (e === "pro") {
+      cal.push({ d: jour(y, 7, 25), c: "AM", o: -1, h: 1 }, { d: jour(y, 8, 5), c: "AM", o: -1, h: 0 });
+      X("TP", "CL", "C3");
+      if (y > 2026) X("SC", "SE", "CI");
+      if ((y + 1) % 4 === 1 && c.d === 0 && Tableau.inscrits("CM", 32, -1).includes(c.i)) {
+        Tableau.poule("CM", c.i).forEach((o, i) => cal.push({ d: jour(y + 1, 6, 18 + i * 4), c: "CM", o, h: 2, j: i + 1 }));
+        for (let i = 0; i < 4; i++) cal.push({ d: plus(jour(y + 1, 7, 1), i * 4), c: "CM", r: 3 - i, o: -1, h: 2 });
+      }
+    } else {
+      cal.push({ d: jour(y, 8, 22), c: "AM", o: -1, h: 1 });
+      X("TP", "JC");
+      if (/U1[79]/.test(e) && top && z === "E") {
+        Tableau.poule("YE", c.i).forEach((o, i) => cal.push({ d: plus(jour(y, 9, 23), i * 15), c: "YE", o, h: i % 2, j: i + 1 }));
+        const R2 = Tableau.KO.YE, d = ["2-24", "3-17", "4-24", "4-27"];
+        for (let i = 0; i < R2.length; i++) {
+          const [m, k] = d[i].split("-").map(Number);
+          cal.push({ d: jour(y + 1, m, k), c: "YE", r: R2.length - 1 - i, o: -1, h: 2 });
+        }
+      }
+    }
+  }
+  function adversaire(f) {
+    const s = S(), c = C.club(), se = s.sea, vu = (se.vuX = se.vuX || {})[f.c] = se.vuX[f.c] || [], z = (M.ligue(c.L) || {}).z, ok = (q) => q.i !== c.i && !vu.includes(q.i), jeu = W().c.filter(ok);
+    let L;
+    const zone = (q) => (M.ligue(q.L) || { z: { xeu: "E", xaf: "A", xsu: "S" }[q.L] }).z, proche = (q, n) => Math.abs(q.r - c.r) <= n;
+    if (f.c === "JC") {
+      L = jeu.filter((q) => M.racine(q.L) === M.racine(c.L));
+      L.sort((a2, b) => a2.r - b.r);
+      if (f.r < 3) L = L.slice(Math.floor(L.length * (3 - f.r) * 0.17));
+    } else if (f.c === "CL") {
+      L = jeu.filter((q) => q.d === 0 && M.racine(q.L) === M.racine(c.L));
+      L.sort((a2, b) => a2.r - b.r);
+      L = f.r <= 1 ? L.slice(Math.floor(L.length * 0.6)) : L;
+    } else if (f.c === "SC") {
+      const p = (W().pal[c.L] || []).slice(-1)[0];
+      L = p && p[1] !== c.i ? [W().c[p[1]]] : jeu.filter((q) => q.L === c.L && q.d === 0).sort((a2, b) => b.r - a2.r).slice(0, 3);
+    } else if (f.c === "SE") L = jeu.filter((q) => q.d === 0 && zone(q) === z).sort((a2, b) => b.r - a2.r).slice(0, 8);
+    else if (f.c === "CI" || f.c === "CM") {
+      L = jeu.filter((q) => q.d === 0 && zone(q) !== (f.r === void 0 || f.r <= 1 ? "" : z)).sort((a2, b) => b.r - a2.r);
+      const n = f.c === "CM" && f.r === void 0 ? 90 : f.r >= 2 ? 26 : 12;
+      L = L.slice(0, n);
+      if (f.c === "CM" && f.r === void 0 && R() < 0.5) L = L.filter((q) => zone(q) !== "E");
+    } else if (f.c === "YE") L = jeu.filter((q) => s.ql[q.i] === s.ql[c.i] && q.L !== c.L);
+    else if (f.c === "YC") L = jeu.filter((q) => q.d === 0 && q.L !== c.L && zone(q) === z && proche(q, 14));
+    else L = jeu.filter((q) => q.d < 2 && q.L !== c.L && proche(q, 9) && (zone(q) === z || R() < 0.25));
+    if (!L.length) L = jeu.filter((q) => q.d === 0 && q.L === c.L);
+    if (!L.length) L = jeu;
+    const a = pk(L);
+    vu.push(a.i);
+    f.o = a.i;
+    if (f.h === void 0 || f.h === 2 && /^(JC|CL)$/.test(f.c) && f.r > 0) f.h = ri(0, 1);
+    return f;
+  }
+  function eliminatoires(eq, y, m) {
+    const z = (M.D.pays[S().me.nat] || [, , , "E"])[3], k = { E: "de l’Euro", A: "de la CAN", S: "de la Copa América", N: "de la Gold Cup", I: "de la Coupe d’Asie" }[z] || "du tournoi continental";
+    if (eq && eq !== "A") return "Éliminatoires " + eq;
+    const an = m > 7 ? y + 1 : y;
+    return an % 4 === 1 || an % 4 === 2 ? "Éliminatoires de la Coupe du monde" : "Éliminatoires " + k;
+  }
+  function tournoiJeune(eq) {
+    const y = S().y + 1, z = (M.D.pays[S().me.nat] || [, , , "E"])[3];
+    if (eq === "U21") return y % 2 ? ["Euro U21", "E"] : null;
+    if (eq === "U23") return y % 4 === 0 ? ["Jeux olympiques", "M"] : y % 4 === 3 ? [({ A: "CAN ", S: "Tournoi préolympique sud-américain ", N: "Championnat CONCACAF ", I: "Coupe d’Asie " }[z] || "Tournoi continental ") + eq, z] : null;
+    if (y % 2 === 0 || eq === "U15") return [({ A: "CAN ", E: "Euro ", S: "Championnat sud-américain ", N: "Championnat CONCACAF ", I: "Coupe d’Asie " }[z] || "Tournoi continental ") + eq, z];
+    return ["Coupe du monde " + eq, "M"];
+  }
+  const ORD = ["L", "Y", "AP", "C", "CL", "C3", "JC", "E1", "E2", "E3", "A1", "A2", "S1", "S2", "I1", "I2", "N1", "YE", "YC", "SC", "SE", "CI", "CM", "N", "T", "TP", "AM"];
+  const phaseMot = (c, j) => {
+    let f = null;
+    try {
+      f = S().sea.tb && Tableau.PH[c] ? Tableau.phase(c, { me: S().sea.k0 }) : null;
+    } catch (e) {
+    }
+    return f && f.nj ? `${f.rang}${f.rang > 1 ? "e" : "er"}${f.G ? " de ton groupe" : " de la phase de ligue"} après ${f.nj} match${f.nj > 1 ? "s" : ""}` : "Journée " + j + " à jouer";
+  };
+  function saison() {
+    const s = S(), se = s.sea, by = {}, add = (c, k) => by[c] = by[c] || { c, J: [], F: [] };
+    for (const r of s.res) if (r.y === s.y && (r.k === se.k0 || r.nat)) add(r.ap ? "AP" : r.c).J.push(r);
+    if (!se.clos) for (let i = se.i; i < se.cal.length; i++) add(se.cal[i].ap ? "AP" : se.cal[i].c).F.push(se.cal[i]);
+    return Object.values(by).sort((a, b) => ORD.indexOf(a.c) - ORD.indexOf(b.c)).map((q) => {
+      const m = q.J.length, l = q.J[m - 1], ga = (s.sea.en && s.en ? s.en.tro : s.tro).some((t2) => t2.y === s.y && t2.c === q.c && (t2.k === se.k0 || t2.nat));
+      let e = "", t = "";
+      const der = l && l.r !== void 0 ? C.tourN(l) : "";
+      if (q.c === "AP") t = q.F.length ? "Tu es dans le groupe pour le prochain match" : "Quand le coach des pros t’appelle";
+      else if (ga) {
+        e = "ok";
+        t = "Gagné";
+      } else if (q.c === "L" || q.c === "Y") {
+        const rg = C.tableau().findIndex((x) => x.i === se.k0) + 1;
+        t = m ? rg + (rg > 1 ? "e" : "er") + " après " + m + " match" + (m > 1 ? "s" : "") : "Commence bientôt";
+      } else if (q.c === "AM") t = q.F.length ? "Prochain match à venir" : "Terminé";
+      else if (q.c === "N") t = q.F.length ? "Si le sélectionneur t’appelle" : "Terminé";
+      else if (q.F.length) {
+        const n = q.F[0];
+        t = /^S[CE]$/.test(q.c) ? "Un seul match, à jouer" : n.r !== void 0 ? C.tourN({ c: q.c, r: n.r, k: se.k0 }) + " à jouer" : n.g ? "Groupe, match " + n.g : n.j ? phaseMot(q.c, n.j) : "À jouer";
+      } else if (KO[q.c] || C.CONT[q.c] || q.c === "T") {
+        e = "non";
+        t = /^S[CE]$/.test(q.c) ? "Perdu" : der ? "Éliminé en " + der.toLowerCase() : "Éliminé en phase de groupes";
+      } else t = "Terminé";
+      return { ...q, e, t, n: q.c === "AP" ? "Avec les pros" : q.c === "T" ? se.t && se.t.n || "Tournoi" : q.c === "N" ? "Sélection nationale" : nom(q.c, se.L.id, se.e) };
+    });
+  }
+  return { LIGUE, SUPER, KO, AMI, nom, ajouter, adversaire, eliminatoires, tournoiJeune, saison };
+})();
+if (typeof module !== "undefined") module.exports = Coupes;

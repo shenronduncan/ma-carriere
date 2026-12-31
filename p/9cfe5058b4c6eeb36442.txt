@@ -1,0 +1,252 @@
+"use strict";
+const Stats = (() => {
+  const M = Monde, C = Car, S = () => C.S, W = () => M.W, cl = (v, a, b) => v < a ? a : v > b ? b : v;
+  const PRF = "Kylian Mbappé 95 18;Ousmane Dembélé 85 35;Harry Kane 100 28;Erling Haaland 93 14;Victor Osimhen 85 17;Lautaro Martínez 68 16;Julián Álvarez 58 18;Viktor Gyökeres 75 15;Serhou Guirassy 72 15;Mikel Oyarzabal 50 20;Alexander Isak 75 18;Marcus Thuram 55 25;Cristiano Ronaldo 85 10;Benjamin Šeško 50 10;Son Heung-min 55 30;Robert Lewandowski 82 10;Mateo Retegui 75 20;Hugo Ekitiké 58 25;Ferran Torres 65 20;Omar Marmoush 55 30;Ollie Watkins 50 25;Kai Havertz 45 18;João Pedro 50 25;Ivan Toney 75 15;Igor Thiago 65 5;Deniz Undav 65 20;Vangelis Pavlidis 75 15;Samu Aghehowa 75 8;Rasmus Højlund 42 12;Pedro 70 15;Moise Kean 58 8;Luis Suárez 80 20;Karim Benzema 70 30;Jonathan David 55 17;Jean-Philippe Mateta 55 8;Gonçalo Ramos 70 15;Folarin Balogun 50 12;Dušan Vlahović 50 12;Donyell Malen 50 20;Ayoub El Kaabi 80 10;Alexander Sørloth 70 8;Vedat Muriqi 50 7;Pierre-Emerick Aubameyang 60 25;Patrik Schick 70 5;Nicolas Jackson 45 17;Romelu Lukaku 50 30;Memphis Depay 45 30;Joaquín Panichelli 55 7;Ante Budimir 55 8;Youssef En-Nesyri 60 8;Ricardo Pepi 85 10;Gabriel Jesus 40 25;Franculino 75 15;Adrián Martínez 60 10;Vinícius Júnior 48 35;Khvicha Kvaratskhelia 35 35;Raphinha 62 38;Luis Díaz 52 38;Nico Williams 22 35;Rafael Leão 38 32;Kenan Yıldız 35 27;Matheus Cunha 42 20;Jérémy Doku 22 42;Christian Pulisic 45 30;Bradley Barcola 45 35;Anthony Gordon 35 20;Yan Diomande 40 30;Sadio Mané 50 30;Cody Gakpo 42 22;Ademola Lookman 50 22;Salem Al-Dawsari 45 40;Kerem Aktürkoğlu 45 20;Kaoru Mitoma 30 17;Iliman Ndiaye 35 10;Gabriel Martinelli 32 20;Denis Bouanga 75 25;Barış Alper Yılmaz 35 25;Christos Tzolis 50 50;Leandro Trossard 38 25;Marcus Rashford 38 30;Igor Paixão 40 30;Mika Godts 45 40;Michael Olise 50 65;Lamine Yamal 50 55;Désiré Doué 45 35;Bukayo Saka 42 38;Mohamed Salah 55 42;Jarrod Bowen 38 25;Bryan Mbeumo 48 22;Antoine Semenyo 50 15;Rodrygo 35 25;Mason Greenwood 65 22;Francisco Trincão 40 42;Takefusa Kubo 22 15;Serge Gnabry 45 35;Savinho 15 40;Ritsu Doan 35 20;Riccardo Orsolini 45 15;Pedro Neto 25 30;Mohammed Kudus 25 30;Matías Soulé 32 25;Maghnes Akliouche 25 35;Leroy Sané 40 25;Kingsley Coman 35 35;Karim Adeyemi 40 25;Ismaïla Sarr 35 17;Estêvão 35 25;Antony 40 30;Riyad Mahrez 35 45;Malcom 40 35;Domenico Berardi 40 35;Brahim Díaz 30 25;Francisco Conceição 20 25;Anders Dreyer 50 50;Lionel Messi 95 60;Jude Bellingham 40 30;Martin Ødegaard 20 35;Jamal Musiala 50 25;Florian Wirtz 35 40;Cole Palmer 55 30;Bruno Fernandes 32 50;Phil Foden 40 25;Nico Paz 40 30;Kevin De Bruyne 30 40;Eberechi Eze 35 25;Rayan Cherki 30 60;Pedro Gonçalves 50 30;Morgan Rogers 30 25;Morgan Gibbs-White 30 25;Giorgian de Arrascaeta 55 45;Fermín López 48 40;Dani Olmo 50 25;Arda Güler 25 45;Álex Baena 25 35;Xavi Simons 35 30;Paulo Dybala 40 35;Oihan Sancet 45 12;Neymar 40 30;Lucas Paquetá 25 20;João Félix 60 40;Isco 35 30;Hans Vanaken 35 25;Antoine Griezmann 40 30;Charles De Ketelaere 30 35;Talisca 55 20;Vitinha 20 25;Pedri 15 30;João Neves 20 28;Federico Valverde 20 20;Scott McTominay 38 15;Nicolò Barella 12 28;Frenkie de Jong 8 15;Dominik Szoboszlai 25 25;Bruno Guimarães 25 25;Alexis Mac Allister 15 15;Youri Tielemans 15 20;Enzo Fernández 30 20;Mikel Merino 30 15;Tijjani Reijnders 28 15;Bernardo Silva 12 15;Fabián Ruiz 20 20;Sergej Milinković-Savić 40 25;Adrien Rabiot 22 18;Joey Veerman 15 50;Joshua Kimmich 10 35;Declan Rice 15 25;Hakan Çalhanoğlu 35 20;Rodri 15 15;Rúben Neves 20 25;Nuno Mendes 15 20;Federico Dimarco 18 35;Théo Hernandez 20 20;Alejandro Grimaldo 28 35;Achraf Hakimi 18 35;Trent Alexander-Arnold 10 35;Denzel Dumfries 30 15;Gabriel Magalhães 12 5;Virgil van Dijk 10 3;Nico Schlotterbeck 10 10;Idrissa Balde 38 34".split(";").reduce((o, l) => {
+    const m = l.match(/^(.+) (\d+) (\d+)$/);
+    o.set(m[1], [m[2] / 100, m[3] / 100]);
+    return o;
+  }, /* @__PURE__ */ new Map());
+  let O0 = null;
+  const depart = (n) => {
+    if (!O0) {
+      O0 = /* @__PURE__ */ new Map();
+      for (const q of M.D.clubs) for (const e of q[8]) {
+        const x = O0.get(e[0]);
+        if (!x || e[2] > x[2]) O0.set(e[0], e);
+      }
+    }
+    return O0.get(n);
+  };
+  const profil = (p) => {
+    const z = PRF.get(p.n);
+    if (!z) return null;
+    const e = depart(p.n);
+    return e && e[1] === p.p && e[4] === p.c ? [z, e[2]] : null;
+  };
+  const BU = [[0, 0], [0.03, 15e-4], [0.022, 16e-4], [0.022, 16e-4], [0.03, 2e-3], [0.045, 42e-4], [0.08, 75e-4], [0.09, 98e-4], [0.09, 98e-4], [0.17, 0.0148]], PA = [[0, 0], [0.015, 8e-4], [0.05, 5e-3], [0.05, 5e-3], [0.035, 3e-3], [0.07, 52e-4], [0.11, 9e-3], [0.1, 85e-4], [0.1, 85e-4], [0.07, 35e-4]], NB = [1, 2, 1, 1, 1.3, 1.8, 1, 1, 1, 1.2];
+  const moyenne = (c) => {
+    const L = c.j.map((p) => p.o).sort((a, b) => b - a).slice(0, 14);
+    return L.length ? L.reduce((a, b) => a + b, 0) / L.length : 60;
+  };
+  function taux(p, moy) {
+    const q = profil(p);
+    if (q) {
+      const z = q[0], k = cl(Math.exp((p.o - q[1]) * 0.035), 0.3, 1.3);
+      return [z[0] * k, z[1] * k];
+    }
+    const d = cl(15 + (p.o - moy), 2, 30), v = 0.8 + 0.45 * M.hz(9, p.u, 3);
+    return [(BU[p.p][0] + BU[p.p][1] * d) * v, (PA[p.p][0] + PA[p.p][1] * d) * (2.05 - v)];
+  }
+  let CA = /* @__PURE__ */ new Map(), cle = "";
+  function equipe(c, t) {
+    const k0 = W().y + ":" + W().gr;
+    if (cle !== k0) {
+      CA = /* @__PURE__ */ new Map();
+      cle = k0;
+    }
+    const k = c.i + ":" + t.j + ":" + t.bp + ":" + c.j.length;
+    if (CA.has(k)) return CA.get(k);
+    const y = W().y, h = (p, q) => M.hz(y, p.u, q), moy = moyenne(c), R = c.j.map((p) => {
+      const rg = c.j.filter((q) => q.p === p.p && (q.o > p.o || q.o === p.o && q.u < p.u)).length, n = NB[p.p];
+      let s = p.o > moy + 5 ? 0.88 + 0.09 * h(p, 11) : rg < Math.floor(n) ? 0.82 + 0.13 * h(p, 11) : rg < n + 0.9 ? 0.42 + 0.24 * h(p, 11) : 0.1 + 0.18 * h(p, 11);
+      if (h(p, 12) < 0.09) s *= 0.5;
+      const st = !!profil(p), f = st ? 0.92 + 0.34 * h(p, 13) : 0.84 + 0.42 * h(p, 13), x = taux(p, moy);
+      return { p, s, st, b: x[0] * s * t.j * f, a: x[1] * s * t.j * (st ? 0.92 + 0.34 * h(p, 14) : 0.84 + 0.42 * h(p, 14)) };
+    }), o = /* @__PURE__ */ new Map(), part = (k2, T) => {
+      const s1 = R.reduce((a, x) => a + (x.st ? x[k2] : 0), 0), s2 = R.reduce((a, x) => a + (x.st ? 0 : x[k2]), 0), r = T / (s1 + s2 || 1), ks = cl(r, 0.74, 1.25), kx = (p) => ks < 1 ? ks + (1 - ks) * cl((p.o - 84) / 8, 0, 1) * 0.55 : ks, pr = R.reduce((a, x) => a + (x.st ? x[k2] * kx(x.p) : 0), 0), ko = s1 ? cl((T - pr) / (s2 || 1), 0.28, 1.7) : cl(r, 0.45, 1.7);
+      return (x) => x.st ? kx(x.p) : ko;
+    }, kB = part("b", t.bp * 0.96), kA = part("a", t.bp * 0.74), fo = t.j ? (t.pt / t.j - 1.35) * 0.12 : 0, de = t.j ? cl(1.25 - t.bc / t.j, -0.8, 0.9) * 0.2 : 0;
+    for (const x of R) {
+      const p = x.p, m = Math.round(t.j * x.s), b = m ? Math.floor(x.b * kB(x) + h(p, 15)) : 0, a = m ? Math.floor(x.a * kA(x) + h(p, 16)) : 0;
+      o.set(p.u, { m, b, p: a, n: m ? Math.round(cl(6.56 + (p.o - moy) * 0.022 + Math.max(0, p.o - 78) * 0.028 + fo + (p.p <= 4 ? de : 0) + (b * 1.05 + a * 0.75) / m * 0.82 + (h(p, 17) - 0.5) * 0.3, 5.9, 8.6) * 100) / 100 : 0 });
+    }
+    if (CA.size > 400) CA = /* @__PURE__ */ new Map();
+    CA.set(k, o);
+    return o;
+  }
+  function carnet() {
+    const s = S(), e = s.sea.e;
+    let q = s.eqs;
+    if (!q || q.y !== s.y || q.k !== s.k || q.e !== e) {
+      q = s.eqs = { y: s.y, k: s.k, e, m: {} };
+      for (const r of s.res || []) if (r.y === s.y && r.k === s.k && r.lv === e && !r.nat) noter(r, q);
+    }
+    return q;
+  }
+  function noter(r, q) {
+    if (r.c === "AM" || r.c === "TP") return;
+    const N = q.m, L = r.c === "L" || r.c === "Y", li = (n) => N[n] = N[n] || [0, 0, 0, 0, 0, 0, 0];
+    if (r.F && r.F.p && r.F.p[0]) {
+      for (const p of r.F.p[0]) {
+        const n0 = r.F.p[0].n0 || 11, i = r.F.p[0].indexOf(p);
+        if (p[11] || !(i < n0 || p[5])) continue;
+        const x = li(p[0]);
+        x[0]++;
+        x[1] += p[7] | 0;
+        x[2] += p[8] | 0;
+        x[3] = Math.round((x[3] + (p[4] || 6.7)) * 10) / 10;
+        if (L) {
+          x[4] += p[7] | 0;
+          x[5] += p[8] | 0;
+          x[6]++;
+        }
+      }
+    } else for (const b of r.bt || []) if (b[2] === 0 && !b[3] && b[1] && b[5] !== "csc") {
+      const x = li(b[1]);
+      x[0]++;
+      x[1]++;
+      x[3] += 7.4;
+      if (L) {
+        x[4]++;
+        x[6]++;
+      }
+      if (b[4]) {
+        const z = li(b[4]);
+        z[2]++;
+        if (L) z[5]++;
+      }
+    }
+  }
+  function apres(r) {
+    const s = S();
+    if (r.nat || r.ap) return;
+    const q = carnet();
+    if (q.der === s.res.length + ":" + r.d) return;
+    q.der = s.res.length + ":" + r.d;
+    if (s.res[s.res.length - 1] === r && !q.neuf) {
+      noter(r, q);
+    }
+    q.neuf = 0;
+  }
+  const avance = () => {
+    const f = C.fixe(), s = S();
+    return s.sea && s.sea.clos ? 1 : f ? cl((new Date(f.d) - /* @__PURE__ */ new Date(s.y + "-08-15")) / (282 * 864e5), 0, 1) : 1;
+  };
+  function table(L, d = 0) {
+    const s = S(), se = s && s.sea;
+    if (se && se.e === "pro" && L === se.L.id && (se.L.d || 0) === d) return C.tableau();
+    const B = s && s.bas && s.bas.sea;
+    if (B && B.e === "pro" && L === B.L.id && (B.L.d || 0) === d) {
+      const n = M.calendrier(M.equipes(L, d), M.tours(M.equipes(L, d).length)).length;
+      return M.classement(L, d, Math.round(avance() * n), B.k0, B.rl);
+    }
+    const ids = M.equipes(L, d), N = M.calendrier(ids, M.tours(ids.length)).length;
+    const k0 = se && se.rlp ? W().c[se.k0] : null, mi = k0 && k0.L === L && k0.d === d;
+    return mi ? M.classement(L, d, Math.round(avance() * N), k0.i, se.rlp) : M.classement(L, d, Math.round(avance() * N));
+  }
+  let LC = /* @__PURE__ */ new Map();
+  function ligue(L, d = 0) {
+    const s = S(), se = s && s.sea, k = [L, d, W().y, W().gr, se ? se.i : 0, se ? se.clos : 0, s ? s.k : 0, s ? s.res.length : 0].join();
+    if (LC.has(k)) return LC.get(k);
+    const o = [], mienne = se && se.e === "pro" && L === se.L.id && (se.L.d || 0) === d, ca = mienne ? carnet() : null;
+    for (const t of table(L, d)) {
+      const c = W().c[t.i];
+      if (!c) continue;
+      const Q = equipe(c, t), mo = moyenne(c);
+      for (const p of c.j) {
+        const q = Q.get(p.u);
+        if (!q) continue;
+        const x = ca && c.i === se.k0 && s.k === se.k0 && ca.m[p.n];
+        o.push(ca && c.i === se.k0 && s.k === se.k0 ? { n: p.n, u: p.u, c: c.i, po: p.p, o: p.o, a: W().y - p.a, na: p.c, t: taux(p, mo), m: x ? x[6] : 0, b: x ? x[4] : 0, p: x ? x[5] : 0, no: x && x[0] ? x[3] / x[0] : 0 } : { n: p.n, u: p.u, c: c.i, po: p.p, o: p.o, a: W().y - p.a, na: p.c, t: taux(p, mo), m: q.m, b: q.b, p: q.p, no: q.n });
+      }
+    }
+    if (mienne) {
+      const l = se.st.L;
+      if (l && l.m) o.push({ n: s.me.fn + " " + s.me.ln, moi: 1, u: -1, c: se.k0, po: POI[s.pos], o: C.general(), a: C.age(), na: s.me.nat, t: moiT(), m: l.m, b: l.b, p: l.p, no: l.n / l.m });
+    }
+    if (LC.size > 40) LC = /* @__PURE__ */ new Map();
+    LC.set(k, o);
+    return o;
+  }
+  const POI = { GB: 0, DC: 1, DG: 2, DLG: 2, DD: 3, DLD: 3, MDC: 4, MC: 5, MOC: 6, MG: 7, AG: 7, MD: 8, AD: 8, BU: 9 };
+  const moiT = () => {
+    const s = S();
+    return s.pro ? taux({ n: "", u: 1, p: POI[s.pos], o: C.general() }, moyenne(C.club())) : [0.2, 0.2];
+  };
+  const premiers = (L, q, n = 8) => ligue(L).filter((x) => q !== "no" || x.m >= Math.max(3, avance() * 12)).sort((a, b) => b[q] - a[q] || b.b + b.p - a.b - a.p || a.m - b.m).slice(0, n);
+  const mienD = (c) => {
+    const z = S() && S().sea;
+    return z && z.e === "pro" && z.L.d === 1 && z.L.id === c.L;
+  };
+  function joueur(c, p) {
+    const s = S(), se = s.sea, mien = se && se.e === "pro" && c.i === s.k && c.i === se.k0;
+    if (mien) {
+      const x = carnet().m[p.n];
+      return { l: { m: x ? x[6] : 0, b: x ? x[4] : 0, p: x ? x[5] : 0, n: x && x[0] ? x[3] / x[0] : 0 }, t: { m: x ? x[0] : 0, b: x ? x[1] : 0, p: x ? x[2] : 0, n: x && x[0] ? x[3] / x[0] : 0 }, vrai: 1 };
+    }
+    const li = M.ligue(c.L);
+    const est = () => {
+      const j = Math.round(avance() * 30), h = (q2) => M.hz(W().y, c.i, q2);
+      return { i: c.i, j, bp: Math.round(j * (1 + 0.7 * h(31))), bc: Math.round(j * (1 + 0.7 * h(32))), pt: Math.round(j * (1 + 0.8 * h(33))) };
+    };
+    const t = !li || c.d > 1 || c.d && !mienD(c) ? est() : table(c.L, c.d).find((q2) => q2.i === c.i) || est();
+    if (!t.j) return { l: { m: 0, b: 0, p: 0, n: 0 } };
+    const q = equipe(c, t).get(p.u);
+    return q ? { l: q } : null;
+  }
+  function fiche(c, j) {
+    const s = S(), o = {};
+    if (j.jn) {
+      const x = copain(j.n), q = carnet().m[j.n];
+      o.t = x;
+      o.l = q ? { m: q[6], b: q[4], p: q[5], n: x.n } : { m: 0, b: 0, p: 0, n: 0 };
+      o.vrai = 1;
+    } else if (j.y !== void 0) {
+      o.l = { m: j.m, b: j.b, p: j.pd, n: j.no };
+    } else {
+      const p = c.j.find((x) => x.u === j.u);
+      if (!p) return null;
+      Object.assign(o, joueur(c, p));
+    }
+    if (o.vrai) {
+      const D = [];
+      for (const r of (s.res || []).slice(-15)) {
+        if (!r.F || !r.F.p || !r.F.p[0] || r.nat || r.k !== c.i) continue;
+        const x = r.F.p[0].find((q) => q[0] === j.n && !q[11]);
+        if (x && (r.F.p[0].indexOf(x) < 11 || x[5])) D.push({ d: r.d, o: r.o, n: x[4] || 0, b: x[7] | 0, p: x[8] | 0, sc: r.gf + "-" + r.ga, v: r.v });
+      }
+      o.der = D.slice(-5).reverse();
+    }
+    try {
+      const L = j.jn || j.y !== void 0 ? jeunes(C.tableau()) : c.d && !mienD(c) ? [] : ligue(c.L, c.d);
+      if (L.length && o.l && o.l.m) {
+        const rg = (k) => 1 + L.filter((x) => x[k] > o.l[k]).length;
+        o.rb = o.l.b ? rg("b") : 0;
+        o.rp = o.l.p ? rg("p") : 0;
+      }
+    } catch (e) {
+    }
+    return o;
+  }
+  const copain = (n) => {
+    const x = carnet().m[n];
+    return x ? { m: x[0], b: x[1], p: x[2], n: x[0] ? x[3] / x[0] : 0 } : { m: 0, b: 0, p: 0, n: 0 };
+  };
+  function nomFixe(c, q) {
+    const l = M.ligue(c.L), na = l ? l.p : c.p || "fr", z = M.bassin ? M.bassin(na) : M.D.noms[(M.D.pays[na] || [])[5]] || M.D.noms.fr, h = (i) => M.hz(W().y, c.i, q, i);
+    return z[0][Math.floor(h(1) * z[0].length)] + " " + z[1][Math.floor(h(2) * z[1].length)];
+  }
+  function jeunes(tab) {
+    const s = S(), o = [], lv = C.CATS.indexOf(s.sea.e) * 10;
+    for (const t of tab) {
+      const c = W().c[t.i];
+      if (t.i === s.sea.k0) {
+        const ca = carnet();
+        for (const n in ca.m) if (ca.m[n][6]) {
+          const jx = (s.jc || []).find((j) => j.n === n);
+          o.push({ v: jx ? "j" + jx.u : "", n, c: t.i, m: ca.m[n][6], b: ca.m[n][4], p: ca.m[n][5], no: ca.m[n][3] / ca.m[n][0] });
+        }
+        continue;
+      }
+      for (let q = 0; q < 3; q++) {
+        if ((s.rcp || []).includes(W().y + ":" + c.i + ":" + (lv + q))) continue;
+        const h = (i) => M.hz(W().y, c.i, lv + q, i), m = Math.round(t.j * (0.8 + 0.2 * h(3))), b = Math.floor(t.bp * [0.3, 0.16, 0.09][q] * (0.7 + 0.6 * h(4)) + h(5)), p = Math.floor(t.bp * [0.08, 0.2, 0.13][q] * (0.7 + 0.6 * h(6)) + h(7));
+        o.push({ v: "y" + q, n: nomFixe(c, lv + q), c: t.i, m, b, p, no: m ? 6.75 + (b + p * 0.8) / m * 0.75 + (h(8) - 0.5) * 0.3 + (t.pt / Math.max(1, t.j) - 1.4) * 0.1 : 0 });
+      }
+    }
+    const l = s.sea.st.Y;
+    if (l && l.m) o.push({ n: s.me.fn + " " + s.me.ln, moi: 1, c: s.sea.k0, m: l.m, b: l.b, p: l.p, no: l.n / l.m });
+    return o;
+  }
+  return { fiche, taux, profil, moiT, moyenne, equipe, table, ligue, premiers, joueur, copain, carnet, apres, noter, jeunes, avance, POI, nomFixe, PRF };
+})();

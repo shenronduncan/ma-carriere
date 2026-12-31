@@ -1,0 +1,6 @@
+/* Après le jeu : dans l'application Android, enregistrer un fichier et le bouton Retour */
+(function(){var W=window,D=document,A=W.Appli;if(!A)return;
+Sauve.donner=function(nom,blob){return new Promise(function(ok){var r=new FileReader();r.onload=function(){try{A.enregistrer(nom,String(r.result).split(',')[1]||'');ok('ok')}catch(e){ok('non')}};r.onerror=function(){ok('non')};r.readAsDataURL(blob)})};
+W.__retour=function(){try{var v=D.getElementById('voile'),m=D.getElementById('match'),esc=function(){W.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))};
+ if(v&&!v.hidden){App.AC.fermer();return}if(D.documentElement.classList.contains('fiche-on')||D.querySelector('.vdo,.bsf')){esc();return}if(m&&!m.hidden){esc();return}
+ if(App.S&&!D.querySelector('.cine,.gala,.plat')){var t=D.querySelector('.nvb [aria-current]')||D.querySelector('.tabs [aria-selected=true]');if(t&&t.getAttribute('data-v')!=='j'){App.AC.tab('j');return}}}catch(e){}A.sortir()}})();

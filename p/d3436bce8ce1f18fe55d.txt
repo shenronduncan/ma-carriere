@@ -1,0 +1,146 @@
+"use strict";
+const Renom = (() => {
+  const C = Car, M = Monde, S = () => C.S, W = () => M.W, R = () => Math.random(), cl = (v, a, b) => v < a ? a : v > b ? b : v, ri = (a, b) => Math.floor(a + R() * (b - a + 1)), pk = (a) => a[Math.floor(R() * a.length)], E = (t) => Vis.esc(String(t != null ? t : "")), pl = (n, m, p) => n + " " + (n > 1 ? p || m + "s" : m);
+  const nb = (n) => n >= 1e6 ? (n / 1e6).toFixed(1).replace(".", ",") + " M" : n >= 1e4 ? Math.round(n / 1e3) + " k" : n >= 1e3 ? (n / 1e3).toFixed(1).replace(".", ",") + " k" : String(Math.round(n));
+  const lum = (c) => {
+    const f = (M.ligue(c.L) || { f: 50 }).f, x = 0.6 * c.r + 0.4 * f;
+    return 4 + 64 * Math.pow(cl((x - 40) / 55, 0, 1.05), 1.5);
+  }, part = (c) => cl((lum(c) - 4) / 64, 0, 1);
+  const JEU = { U13: 1.5, U15: 2.5, U17: 5, U19: 8, U21: 10, U23: 11 };
+  const PRX = (n) => /^Nommé/.test(n) ? 0 : /^Ballon d’or/.test(n) ? 9 : /FIFA/.test(n) ? 8 : /africain|asiatique|Amérique|CONCACAF/.test(n) ? 5 : /Kopa|Golden Boy|Soulier d’or/.test(n) ? 4 : /mois|semaine/.test(n) ? 0.3 : /uteur|asseur/.test(n) ? 2 : /type/.test(n) ? 1.5 : 2.6;
+  const COU = (c) => c === "T" ? 6 : c === "C1" || c === "CL" ? 4 : c === "N" ? 3.5 : /^(JC|YC|YE|Y)$/.test(c) ? 0.15 : c === "L" ? 2.4 : 1.1;
+  function detail() {
+    const s = S(), c = C.club(), a = C.age(), pro = C.prem0(), L = s.res.filter((r) => r.mn).slice(-14), P = L.filter((r) => r.lv === "pro" || r.ap), nm = L.length ? L.reduce((x, r) => x + (r.n || 6.5), 0) / L.length : 6.5, ga = L.length ? L.reduce((x, r) => x + (r.b || 0) + (r.p || 0), 0) / L.length : 0, mn = L.length ? s.res.slice(-14).reduce((x, r) => x + (r.mn || 0), 0) / (90 * Math.min(14, s.res.length || 1)) : 0.3, E0 = lum(c), lf = part(c);
+    let ex, pre = 0;
+    if (pro) {
+      ex = E0 * (0.42 + 0.58 * cl(mn * 1.25, 0, 1));
+      pre = Math.max(0, 19 - a) * 3.2 * (0.5 + 0.5 * lf) * cl(P.length / 8, 0.25, 1);
+    } else {
+      const pm = Object.values(s.sea.sp || {}).reduce((x, q) => x + (q.m || 0), 0);
+      ex = (JEU[C.etage()] || 6) * Math.pow(c.r / 86, 2);
+      if (pm) {
+        ex = Math.max(ex, E0 * (0.12 + 0.42 * cl(pm / 18, 0, 1)));
+        pre = Math.max(0, 19 - a) * 3.2 * (0.5 + 0.5 * lf) * cl(pm / 9, 0, 1);
+      } else if (s.swp || s.fl.appro) ex += 1.5;
+    }
+    const pf = cl((nm - 6.7) * 11 + ga * 9, -6, 30) * (pro ? 0.35 + 0.65 * lf : 0.17), nt = s.res.filter((r) => r.nat === "A" && r.mn).length, yt = s.res.filter((r) => r.nat && r.nat !== "A" && r.mn).length, na = nt ? 3 + 7 * cl(nt / 25, 0, 1) * cl((M.D.pays[s.me.nat][4] - 50) / 35, 0.3, 1) : yt ? 1 : 0;
+    let ho = 0;
+    for (const w of s.aw || []) ho += PRX(w.n) * (w.e && w.e !== "pro" ? 0.12 : 1) * Math.pow(0.82, Math.max(0, s.y - w.y));
+    for (const t of s.tro || []) ho += COU(t.c) * (t.e && t.e !== "pro" && t.e !== "A" ? 0.15 : 1) * Math.pow(0.8, Math.max(0, s.y - t.y));
+    ho = Math.min(20, ho);
+    const af = s.aff ? Math.min(5, (s.aff.b || 0) * 0.05) : 0, o = [["Là où tu joues", ex], ["Ton âge", pre], ["Tes performances", pf], ["La sélection", na], ["Tes trophées et tes prix", ho]];
+    if (af) o.push(["Le scandale du moment", af]);
+    return o;
+  }
+  function cible() {
+    const x = Math.max(0, detail().reduce((a, q) => a + q[1], 0));
+    return x < 60 ? x : 60 + 40 * (1 - Math.exp(-(x - 60) / 40));
+  }
+  function match(r) {
+    const s = S(), t = cible(), d = t - (s.re || 0), an = s.re || 0;
+    s.re = cl(an + d * (d > 0 ? r && r.mn ? 0.075 : 0.02 : 0.02), 0, 100);
+    return s.re - an;
+  }
+  const bosse = (v) => {
+    const s = S();
+    s.re = cl((s.re || 0) + v * (C.prem0() ? 0.4 + 0.6 * part(C.club()) : 0.12), 0, 100);
+  };
+  function joueur(p, c) {
+    const r = p.p >= 6 ? 1 : p.p === 5 ? 0.86 : p.p === 4 ? 0.62 : 0.4, pa = typeof Prix !== "undefined" ? Prix.combien(p.n) : 0;
+    return cl(lum(c) * r + cl((p.o - 79) * 2.1, 0, 28) + Math.min(14, pa * 3), 1, 99);
+  }
+  const MO = [[6, "Inconnu, sauf de ta famille"], [12, "Connu dans ton quartier"], [20, "Connu dans ta ville"], [30, "On parle de toi dans les journaux locaux"], [42, "Connu dans tout le championnat"], [56, "Connu dans tout le pays"], [70, "Connu dans plusieurs pays"], [84, "Une star"], [94, "Une star mondiale"], [101, "Une légende"]], mot = (v) => MO.find((m) => v < m[0])[1];
+  function lieux() {
+    const s = S(), v = s.re || 0, c = C.club(), p = (M.ligue(c.L) || { p: "fr" }).p, l = [["Dans la ville du club", cl(v * 1.15 + (C.prem0() ? 16 : 5), 0, 100)], ["En " + M.D.pays[p][0], cl(v * 1.05 + (C.prem0() ? 4 : 0), 0, 100)]];
+    if (p !== s.me.nat) l.push([M.D.pays[s.me.nat][0], cl(v * 1.12 + (c.r > 76 ? 7 : 2) + (s.res.some((r) => r.nat === "A" && r.mn) ? 9 : 0), 0, 100)]);
+    l.push(["Dans le monde", cl(v * 0.94, 0, 100)]);
+    return l;
+  }
+  const GR = [["ga", "Garçons", "#2f7fd6"], ["fi", "Filles", "#e0579a"], ["ho", "Hommes", "#1f7a4d"], ["fe", "Femmes", "#c2571a"], ["an", "Les anciens", "#7a5ab8"]];
+  const F = () => {
+    const s = S();
+    s.fan = s.fan || { ga: 34, fi: 21, ho: 25, fe: 14, an: 6 };
+    return s.fan;
+  }, plus = (k, v) => {
+    const f = F();
+    f[k] = Math.max(2, (f[k] || 2) + v);
+  }, total = () => Math.round(12 + Vie.V().ab * 0.42 + (S().su || 0) * (S().re || 1) * 0.6);
+  const parts = () => {
+    const f = F(), t = GR.reduce((a, g) => a + f[g[0]], 0);
+    return GR.map((g) => [...g, f[g[0]] / t]);
+  };
+  const PE = ["#8a5a3a", "#dba987", "#5a3825", "#c68e63", "#f1c9a5", "#7a4c34"], HA = ["#1f5f8a", "#c2571a", "#1f7a4d", "#7a1f3d", "#40407a"];
+  const qui = (k) => {
+    const f = k === "fi" || k === "fe" || k === "an" && R() < 0.5, a = { ga: ri(7, 13), fi: ri(7, 13), ho: ri(24, 52), fe: ri(24, 52), an: ri(66, 82) }[k], n = M.nomAlea(pk([(M.ligue(C.club().L) || { p: "fr" }).p, S().me.nat, "fr"]), f ? 1 : 0);
+    return { g: k, n: String(n).split(" ")[0], a, f: f ? 1 : 0, p: pk(PE), s: f ? pk(["long", "tresses", "chignon", "boucle"]) : pk(["court", "ras", "court", "degrade"]), c: a > 62 ? "#d9d9de" : pk(["#17110f", "#3b2416", "#7a4a22"]), h: pk(HA) };
+  };
+  const tete = (x) => ({ n: x.n || "Un supporter", t: pl(x.a || 30, "an"), svg: Vis.face({ peau: x.p, sty: x.s, chev: x.c, age: x.a, fem: x.f, haut: x.h, fond: "#dcead0" }) });
+  const EV = {
+    f_des: ["fi", (x) => ({ t: "Le dessin", x: `${x.n} t’attend à la barrière avec un dessin. C’est toi. Tu as six doigts à chaque main. « C’est pour mieux tirer. »`, o: [["L’accrocher dans ton vestiaire", "su+3 mo+5", "Il est au-dessus de ton casier. Tout le monde compte les doigts.", () => plus("fi", 2)], ["Signer le dessin", "su+2 mo+2", "Elle l’a repris. Il vaut plus cher maintenant, dit-elle.", () => plus("fi", 1)]] })],
+    f_mai: ["ga", (x) => ({ t: "Une pancarte", x: `${x.n}, ${x.a} ans, tient une pancarte : « Ton maillot contre ma sœur ». La sœur est à côté. Elle n’est pas d’accord.`, o: [["Donner le maillot, sans la sœur", "su+4 mo+4", "Il dort avec. La sœur a eu ton short. Elle ne sait pas quoi en faire.", () => {
+      plus("ga", 2);
+      plus("fi", 1);
+    }], ["Lui taper dans la main", "su+2 mo+2", "Il ne s’est pas lavé la main pendant une semaine. Sa mère t’a écrit.", () => plus("ga", 1)]] })],
+    f_tat: ["ho", (x) => ({ t: "Le tatouage", x: `${x.n} soulève sa manche. Ton visage, en grand, sur son bras. Ton nom, en dessous. Avec deux fautes.`, o: [["Le remercier, sans rien dire des fautes", "su+3 mo+3", "Un ami le lui a dit le lendemain. Il a gardé les fautes. « C’est unique. »", () => plus("ho", 2)], ["Le lui dire, doucement", "su+1 mo+2", "Il a appelé son tatoueur. Son tatoueur, c’est son frère.", () => plus("ho", 1)]] })],
+    f_ech: ["an", (x) => ({ t: "L’écharpe", x: `${x.n}, ${x.a} ans, t’a tricoté une écharpe. Elle mesure trois mètres. Le numéro n’est pas le tien.`, o: [["La porter à l’échauffement", "su+4 mo+4", "Tu as failli marcher dessus deux fois. Tout le stade a applaudi l’écharpe.", () => plus("an", 3)], ["L’inviter au prochain match", "su+3 mo+4", "Elle a apporté des gâteaux pour tout le banc. Et un avis sur la défense.", () => plus("an", 2)]] })],
+    f_ban: ["fe", (x) => ({ t: "Les Tribunes du haut", x: `${x.n} a monté un groupe de supportrices. Elles sont quarante. Elles ont un tambour, une bâche, et aucune patience pour les corners à deux.`, o: [["Aller les saluer après chaque match", "su+4 mo+3", "Elles ont écrit une chanson. On l’a chantée dans tout le stade. Même en face.", () => plus("fe", 3)], ["Signer leur bâche", "su+3 mo+2", "Tu as signé en bas à droite. C’est la première chose qu’on voit.", () => plus("fe", 2)]] })],
+    f_lit: ["ga", (x) => ({ t: "Chambre 14", x: `On t’a transmis une lettre. ${x.n} est à l’hôpital depuis un mois. Il regarde tous tes matchs. Il a la télécommande, c’est la règle.`, o: [["Aller le voir demain", "mo+5 re+1 fo-2", "Vous avez joué aux cartes. Il triche. Tu n’as rien dit. Il est sorti trois semaines plus tard.", () => plus("ga", 3)], ["Lui envoyer une vidéo", "mo+3 su+1", "Il l’a montrée à tout l’étage. L’infirmière la connaît par cœur.", () => plus("ga", 2)]] })],
+    f_equ: ["fi", (x) => ({ t: "L’équipe des filles", x: `${x.n} est capitaine de l’équipe féminine du quartier. Elles s’entraînent le mercredi. Elles cherchent un gardien. « Juste pour mercredi. »`, o: [["Y aller, avec des gants", "su+3 mo+6 fo-3", "Neuf buts encaissés. Elles t’ont donné un carton de participation.", () => {
+      plus("fi", 3);
+      plus("fe", 1);
+    }], ["Leur offrir des ballons", "ar-1s su+3 mo+3", "Quinze ballons. Elles en ont mis un sous verre.", () => plus("fi", 2)]] })],
+    f_cou: ["ho", (x) => ({ t: "Sur la pelouse", x: `${x.n} a sauté la barrière et court vers toi. Il est poursuivi par deux stadiers. Il n’a plus qu’une chaussure.`, o: [["Le prendre dans tes bras", "su+4 mo+3", "Il a crié « merci ». Puis il est parti, très vite, entouré. Tu as gardé la chaussure.", () => plus("ho", 2)], ["Lui montrer la sortie", "su+1", "Il a hoché la tête. Il s’est trompé de sens."]] })],
+    f_rou: ["fe", (x) => ({ t: "Au feu rouge", x: `La voiture d’à côté klaxonne. ${x.n} baisse sa vitre et te tend un stylo. Le feu passe au vert. Personne n’avance.`, o: [["Signer, vite", "su+3 mo+3", "Tu as signé sa liste de courses. Elle a acheté le reste de mémoire.", () => plus("fe", 2)], ["Te garer plus loin", "su+4 mo+3", "Onze voitures se sont garées aussi. Vous avez fait un parking.", () => {
+      plus("fe", 2);
+      plus("ho", 1);
+    }]] })],
+    f_fam: ["an", (x) => ({ t: "Neuf cents kilomètres", x: `Une famille a roulé toute la nuit pour te voir. ${x.n}, ${x.a} ans, n’avait jamais vu la mer, ni un corner en vrai. Aujourd’hui, c’est fait.`, o: [["Les inviter au bord du terrain", "su+4 mo+6", "Le grand-père a tiré un penalty. Le gardien a plongé du bon côté, puis de l’autre.", () => {
+      plus("an", 2);
+      plus("ga", 1);
+      plus("fi", 1);
+    }], ["Prendre une photo tous ensemble", "su+3 mo+3", "Elle est dans leur salon. Tu as les yeux fermés.", () => plus("an", 1)]] })],
+    f_coi: ["ga", (x) => ({ t: "La même coupe", x: `${x.n} s’est fait la même coupe que toi. Son père l’accompagne. Il s’est fait la même aussi. Elle ne lui va pas.`, o: [["Prendre la photo des trois", "su+3 mo+4", "Le coiffeur a affiché la photo. Il fait maintenant un prix de groupe.", () => {
+      plus("ga", 2);
+      plus("ho", 1);
+    }], ["Changer de coupe demain", "su+1 mo+3", "Ils ont changé aussi. Le même jour. Tu ne sais pas comment.", () => plus("ga", 1)]] })],
+    f_inv: ["ho", (x) => ({ t: "Celui de la pelouse", x: `${x.n} t’écrit. « C’est moi qui ai couru vers vous. J’ai six mois d’interdiction de stade. Ma mère a ajouté trois mois. Ça valait le coup, mais je m’excuse. »`, o: [["Lui répondre avec humour", "su+3 mo+3", "« Bonne accélération. » Il a imprimé la phrase. Elle est encadrée.", () => plus("ho", 2)], ["Lui promettre une place dans neuf mois", "su+4 re+1", "Il a mis une alarme. Sa mère aussi.", () => plus("ho", 3)], ["Lui rappeler que c’est dangereux", "re+1", "« Promis, la prochaine fois je reste assis. » Il t’a envoyé une photo de sa chaise.", () => plus("ho", 1)]] })],
+    f_msg: ["fi", (x) => ({ t: "Un message, tous les lundis", x: `${x.n}, ${x.a} ans, t’écrit chaque lundi depuis un an. Aujourd’hui : « Je sais que tu ne lis pas. Mais j’ai marqué mon premier but. »`, o: [["Répondre : « Raconte »", "su+4 mo+6", "Elle a raconté. Quatre pages. Il y avait un schéma. Le schéma était juste.", () => plus("fi", 3)], ["Lui envoyer un dessin de l’action", "su+3 mo+5", "Tu dessines très mal. Elle a fait encadrer le dessin.", () => plus("fi", 2)]] })],
+    f_mar: ["fe", (x) => ({ t: "Une invitation", x: `${x.n} se marie samedi avec un supporter du même rang. Ils se sont rencontrés sur ton but contre le leader. Ils t’invitent.`, o: [["Passer cinq minutes, par surprise", "su+5 mo+6 fo-1", "Le marié a pleuré. La mariée a crié ton nom avant le sien.", () => {
+      plus("fe", 2);
+      plus("ho", 2);
+    }], ["Envoyer un maillot avec leurs deux prénoms", "su+4 ar-1s", "Ils le portent un jour sur deux.", () => plus("fe", 2)]] })],
+    f_riv: ["fe", (x) => ({ t: "L’autre écharpe", x: `${x.n} porte l’écharpe du club rival. « Je ne vous aime pas. Mais votre but, là, je l’ai regardé deux fois. »`, o: [["Lui dire que ça compte double", "su+2 mo+4", "« Ne le répétez pas. » Tu l’as répété. Elle a ri.", () => plus("fe", 2)], ["Lui proposer d’échanger les écharpes", "su+3 mo+3", "Elle a refusé. Elle a gardé la tienne quand même.", () => plus("fe", 1)]] })]
+  };
+  for (const k in EV) Famille.EV[k] = (q) => {
+    const v = EV[k][1](q);
+    return { t: v.t, w: "fan", x: v.x, o: v.o };
+  };
+  function apresMatch(r) {
+    const s = S(), f = F(), n = s.y * 100 + s.sea.i;
+    if (r.b) {
+      plus("ga", 0.06 * r.b);
+      plus("fi", 0.05 * r.b);
+    }
+    if (r.n >= 8) {
+      plus("ho", 0.05);
+      plus("fe", 0.05);
+      plus("an", 0.03);
+    }
+    if (Famille.F().q.length || !r.mn || n - (f.sm || 0) < 4 || R() > 0.06 + (s.re || 0) * 22e-4) return;
+    const vu = f.vu || [], L = Object.keys(EV).filter((k2) => !vu.includes(k2));
+    if (!L.length) {
+      f.vu = [];
+      return;
+    }
+    const k = pk(L);
+    f.sm = n;
+    f.vu = [...vu, k].slice(-11);
+    Famille.file(k, qui(EV[k][0]));
+  }
+  function carte({ ca, jau }) {
+    const s = S(), D = detail().filter((q) => Math.abs(q[1]) >= 0.5), t = cible(), v = s.re || 0, x = Math.max(8, ...D.map((q) => q[1]));
+    return ca("Ta réputation", mot(v) + ".", `${lieux().map((l) => jau(E(l[0]), l[1], "#3b82d6")).join("")}<label>D’où elle vient</label>${D.map((q) => `<div class="rn"><span>${q[0]}</span><i><s style="width:${cl(q[1] / x * 100, 2, 100)}%"></s></i></div>`).join("")}<p class="s" style="margin-top:.12rem">${t > v + 3 ? "Elle est en train de monter." : t < v - 3 ? "Elle est en train de baisser." : "Elle est stable."} Ta note générale ne compte pas.</p>`) + ca("Tes fans", `${nb(total())} personnes te suivent de près.`, `<div class="rfb">${parts().map((g) => `<i style="width:${(g[3] * 100).toFixed(1)}%;background:${g[2]}"></i>`).join("")}</div><div class="rfl">${parts().map((g) => `<span><i style="background:${g[2]}"></i>${g[1]} <b>${Math.round(g[3] * 100)} %</b></span>`).join("")}</div>`);
+  }
+  return { lum, part, detail, cible, match, bosse, joueur, mot, lieux, apresMatch, carte, tete, fans: total, parts, plus, qui, EV };
+})();
+if (typeof module !== "undefined") module.exports = Renom;

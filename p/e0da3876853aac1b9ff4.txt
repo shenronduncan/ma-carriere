@@ -1,0 +1,188 @@
+"use strict";
+const Maj = (() => {
+  const B = window.EMB || null, KC = "ma-carriere-1-code", E = (t) => Vis.esc(String(t != null ? t : "")), ls = (k, v) => {
+    try {
+      if (v === void 0) return localStorage.getItem(k);
+      if (v === null) localStorage.removeItem(k);
+      else localStorage.setItem(k, v);
+    } catch (e) {
+    }
+    return null;
+  };
+  let U = {}, etat = "", pret = null, vu = 0, cache = 0, poids = 0;
+  const V = () => window.VERSION || { n: 0, d: "", t: "" };
+  function empreinte(s) {
+    let a = 3735928559, b = 1103547991;
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i);
+      a = Math.imul(a ^ c, 2654435761);
+      b = Math.imul(b ^ c, 1597334677);
+    }
+    a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909);
+    b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909);
+    return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+  }
+  const PK = "428a2f9871374491b5c0fbcfe9b5dba53956c25b59f111f1923f82a4ab1c5ed5d807aa9812835b01243185be550c7dc372be5d7480deb1fe9bdc06a7c19bf174e49b69c1efbe47860fc19dc6240ca1cc2de92c6f4a7484aa5cb0a9dc76f988da983e5152a831c66db00327c8bf597fc7c6e00bf3d5a7914706ca63511429296727b70a852e1b21384d2c6dfc53380d13650a7354766a0abb81c2c92e92722c85a2bfe8a1a81a664bc24b8b70c76c51a3d192e819d6990624f40e3585106aa07019a4c1161e376c082748774c34b0bcb5391c0cb34ed8aa4a5b9cca4f682e6ff3748f82ee78a5636f84c878148cc7020890befffaa4506cebbef9a3f7c67178f2", KS = PK.match(/.{8}/g).map((x) => parseInt(x, 16) | 0), N = "c56e75555b4640a516d8f9d28b378bae5e3d5eec3a48c5a788b7d6c36794d290f25500c6a919b2be5b2945ed18499aa4f0b35bd72993b897cad6da372e9bdea6c51a340fab158fdaee6b9f3f0b2568e8bf0e559a7244df16733d9922fbf67cb10269cfae33d2a35c1479dbb6b5ba88c4916115de86e7b4995377300a3a49fa45a47e3b275c66b407f5c2182724d971c8c3c7882532667a0e95d0f2403094e51f00120d0ca37eed27ea4075451665f4fa267b6014f712d11a8eacc42bbe8cb1272db70a09ae479c6b3579f4a427fb006c6d7496d6ff0bc6d65bd31030aa78732ebe3ddb629712cc0474a51ea77bd250a3f59812ac5298c51f8ac0b68d1cb35695";
+  function sha(t) {
+    const b = new TextEncoder().encode(t), n = b.length, m = ((n + 8 >> 6) + 1) * 16, w = new Int32Array(m), q = new Int32Array(64);
+    for (let i = 0; i < n; i++) w[i >> 2] |= b[i] << 24 - (i & 3) * 8;
+    w[n >> 2] |= 128 << 24 - (n & 3) * 8;
+    w[m - 1] = n * 8;
+    w[m - 2] = Math.floor(n / 536870912);
+    const H = [1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225].map((x) => x | 0), r = (x, k) => x >>> k | x << 32 - k;
+    for (let o = 0; o < m; o += 16) {
+      let [a, c, d, e, f, g, h, k] = H;
+      for (let i = 0; i < 64; i++) {
+        if (i < 16) q[i] = w[o + i];
+        else {
+          const x = q[i - 15], y = q[i - 2];
+          q[i] = (r(y, 17) ^ r(y, 19) ^ y >>> 10) + q[i - 7] + (r(x, 7) ^ r(x, 18) ^ x >>> 3) + q[i - 16] | 0;
+        }
+        const u = k + (r(f, 6) ^ r(f, 11) ^ r(f, 25)) + (f & g ^ ~f & h) + KS[i] + q[i] | 0, v = (r(a, 2) ^ r(a, 13) ^ r(a, 22)) + (a & c ^ a & d ^ c & d) | 0;
+        k = h;
+        h = g;
+        g = f;
+        f = e + u | 0;
+        e = d;
+        d = c;
+        c = a;
+        a = u + v | 0;
+      }
+      [a, c, d, e, f, g, h, k].forEach((x, i) => {
+        H[i] = H[i] + x | 0;
+      });
+    }
+    return H.map((x) => (x >>> 0).toString(16).padStart(8, "0")).join("");
+  }
+  function sceau(t, s) {
+    if (!/^[0-9a-f]{512}$/.test(s)) return false;
+    const n = BigInt("0x" + N), x = BigInt("0x" + s);
+    if (x >= n) return false;
+    return x * x % n * x % n === BigInt("0x0001" + "ff".repeat(202) + "003031300d060960864801650304020105000420" + sha(t));
+  }
+  const code = () => ls(KC) || B && B.code || "", places = () => {
+    const c = code();
+    return !c ? [] : /^https?:/.test(c) ? [c.replace(/\/?$/, "/")] : ["https://raw.githubusercontent.com/" + c + "/ma-carriere/HEAD/", "https://cdn.jsdelivr.net/gh/" + c + "/ma-carriere@main/"];
+  };
+  const attendre = (p, ms) => Promise.race([p, new Promise((_, n) => setTimeout(() => n(new Error("lent")), ms))]);
+  async function prendre(f, ms, neuf) {
+    let er = new Error("absent");
+    for (const u of places()) try {
+      const r = await attendre(fetch(u + f + (neuf ? "?t=" + Math.floor(Date.now() / 6e4) : ""), neuf ? { cache: "no-store" } : {}), ms);
+      if (!r.ok) throw new Error("absent");
+      return await attendre(r.text(), ms);
+    } catch (e) {
+      er = e;
+    }
+    throw er;
+  }
+  async function chercher() {
+    if (!B) return "";
+    if (!places().length) return etat = "sans";
+    if (typeof BigInt === "undefined" || typeof TextEncoder === "undefined") return etat = "vieux";
+    if (etat === "cours") return etat;
+    etat = "cours";
+    poids = 0;
+    dire();
+    try {
+      const t = await prendre("maj" + B.jeu + ".txt", 15e3, 1), i = t.indexOf("\n"), j = t.slice(i + 1);
+      if (!sceau(j, t.slice(0, i).trim())) throw new Error("sceau");
+      const m = JSON.parse(j);
+      vu = Date.now();
+      if (m.jeu !== B.jeu || !(m.n > Math.max(V().n, pret ? pret.n : 0)) || m.n === +ls("ma-carriere-1-mauvaise" + B.jeu)) return etat = pret ? "prete" : "jour";
+      const a = B.maj, p = {};
+      for (const k of m.ordre) {
+        if (m.h[k] === B.h[k]) continue;
+        if (a && a.h[k] === m.h[k] && a.p[k] !== void 0) {
+          p[k] = a.p[k];
+          continue;
+        }
+        const x = await prendre("p/" + m.h[k].slice(0, 20) + ".txt", 6e4);
+        if (sha(x) !== m.h[k]) throw new Error("sceau");
+        p[k] = x;
+        poids += x.length;
+      }
+      if (!await B.ranger({ n: m.n, d: m.d, t: m.t, ordre: m.ordre, h: m.h, p })) throw new Error("place");
+      pret = { n: m.n, d: m.d, t: m.t };
+      return etat = "prete";
+    } catch (e) {
+      return etat = e && e.message === "place" ? "place" : e && e.message === "sceau" ? "sceau" : "reseau";
+    } finally {
+      dire();
+    }
+  }
+  const dire = () => {
+    if (etat === "prete") bandeau();
+    if (U.onglet && U.onglet() === "s" && U.libre()) {
+      const v = document.querySelector("#voile");
+      if ((!v || v.hidden) && !(document.activeElement && document.activeElement.id === "mjc")) {
+        const y = scrollY;
+        U.page();
+        scrollTo(0, y);
+      }
+    }
+  };
+  function bandeau() {
+    if (document.querySelector(".mjb") || !U.libre || !U.libre()) return;
+    const d = document.createElement("div");
+    d.className = "mjb";
+    d.innerHTML = '<span><b>Mise à jour prête</b>Elle s’ouvrira au prochain lancement.</span><button data-a="mj" data-v="go">Relancer</button><button data-a="mj" data-v="x" aria-label="Fermer">✕</button>';
+    document.body.appendChild(d);
+  }
+  function relancer() {
+    try {
+      if (Car.S) Sauve.garder(1);
+    } catch (e) {
+    }
+    Promise.resolve(Points.attente).then(() => location.reload());
+  }
+  const MOT = { cours: "Je regarde s’il y a plus récent…", jour: "Tu as la dernière version.", prete: "Une version plus récente est prête. Elle s’ouvrira toute seule au prochain lancement.", reseau: "Pas de réponse. Vérifie ta connexion et le code, le jeu réessaiera tout seul.", place: "La mise à jour n’a pas pu être gardée sur ce téléphone. Utilise plutôt l’application.", sceau: "Cette mise à jour ne vient pas du jeu. Elle est refusée, et rien n’a changé.", vieux: "Le navigateur de ce téléphone est trop ancien pour les mises à jour automatiques. Le jeu marche quand même.", sans: "Écris ici le code de mise à jour pour que le jeu se mette à jour tout seul." };
+  function carte(u) {
+    const v = V(), d = v.d ? +v.d.slice(8, 10) + " " + ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."][+v.d.slice(5, 7) - 1] + " " + v.d.slice(0, 4) : "";
+    return u.ca("Mises à jour", `Version ${v.n}${d ? ", du " + d : ""}.`, !B ? '<p class="s">Le jeu en ligne se met à jour tout seul : tu as toujours la dernière version.</p>' : `<p class="s">${MOT[etat] || (places().length ? "Le jeu cherche tout seul, dès qu’il y a du réseau." : MOT.sans)}</p>${etat === "prete" ? u.gb("Relancer maintenant", "mj", "go") : ""}${places().length && etat !== "prete" ? u.gb("Chercher maintenant", "mj", "c", "al pt") : ""}<label for="mjc">Code de mise à jour</label><div class="mjl"><input type="text" id="mjc" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="donné avec le jeu" value="${E(code())}">${u.gb("Valider", "mj", "k", "al pt")}</div>`);
+  }
+  function ac(v) {
+    if (v === "go") return relancer();
+    if (v === "x") {
+      const b = document.querySelector(".mjb");
+      if (b) b.remove();
+      return;
+    }
+    if (v === "c") {
+      chercher();
+      return;
+    }
+    if (v === "k") {
+      const e = document.querySelector("#mjc"), c = e ? e.value.trim().replace(/^@/, "") : "";
+      if (c && !/^[\w-]{1,39}$/.test(c) && !/^https?:\/\//.test(c)) return U.info("Code pas reconnu", "Il n’a que des lettres, des chiffres et des tirets.");
+      ls(KC, c || null);
+      if (e) e.blur();
+      etat = "";
+      chercher();
+      U.page();
+    }
+  }
+  function brancher(u) {
+    U = u;
+    if (!B) return;
+    setTimeout(chercher, 1e4);
+    setInterval(() => {
+      if (!document.hidden && Date.now() - vu > 18e5) chercher();
+    }, 3e5);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        cache = Date.now();
+        return;
+      }
+      if (pret && Date.now() - cache > 3e5 && U.libre()) relancer();
+      else if (Date.now() - vu > 18e5) chercher();
+    });
+  }
+  return { brancher, chercher, carte, ac, empreinte, sha, sceau, get etat() {
+    return etat;
+  }, get pret() {
+    return pret;
+  }, get poids() {
+    return poids;
+  } };
+})();

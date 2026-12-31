@@ -1,0 +1,204 @@
+"use strict";
+const Chez = (() => {
+  const C = Car, S = () => C.S, R = () => Math.random(), cl = (v, a, b) => v < a ? a : v > b ? b : v, ri = (a, b) => Math.floor(a + R() * (b - a + 1)), pk = (a) => a[Math.floor(R() * a.length)], PI = Math.PI, sn = Math.sin, cs = Math.cos, E = (t) => Vis.esc(String(t != null ? t : ""));
+  const B = () => {
+    const s = S();
+    return s.chz = s.chz || { n: 0, c: 0, g: {}, vu: [], pr: null };
+  }, sem = () => S().y * 100 + S().sea.i, reste = () => {
+    const b = B();
+    if (b.n !== sem()) {
+      b.n = sem();
+      b.c = 0;
+    }
+    return Math.max(0, 3 - b.c);
+  };
+  const mort = (w) => S().dcd && S().dcd[w];
+  function pers(w) {
+    const s = S();
+    if (w === "moi") return { ...Plateau.moi(), nm: s.me.fn, w };
+    if (w === "cp") {
+      const c = s.vie && s.vie.cp;
+      return c ? Plateau.perso({ peau: c.peau, chev: c.chev, sty: c.sty, f: 1, c: c.haut, ech: 0.95, nm: c.n.split(" ")[0], w }) : null;
+    }
+    if (/^e:/.test(w)) {
+      const e = (s.vie.enf || []).find((x) => String(x.u || 0) === w.slice(2));
+      return e ? Plateau.perso({ peau: s.me.peau, sty: e.x === "f" ? "tresses" : "court", f: e.x === "f" ? 1 : 0, c: e.x === "f" ? "#d64f7a" : "#2c6fbb", ech: Plateau.taille(s.y - e.y), nm: e.n, w, a0: s.y - e.y }) : null;
+    }
+    const po = typeof Potes !== "undefined" && Potes.de(w);
+    if (po) return Plateau.perso({ peau: po.peau, chev: po.chev, sty: po.sty, f: po.x === "f" ? 1 : 0, c: po.haut, ech: Plateau.taille(Potes.age(po)) * (po.x === "f" ? 0.96 : 1), nm: po.n.split(" ")[0], w });
+    if (mort(w)) return null;
+    const p = Scn.perso(w);
+    if (!p) return null;
+    const q = /^(so|f[2-8])$/.test(w) ? Foyer.de(w) : null, f = q ? q.x === "f" : w === "ma" || w === "gm", a = q ? Foyer.age(w) : p.a || 45;
+    return Plateau.perso({ peau: s.me.peau, chev: Plateau.gris("#17110f", a), sty: f ? q ? "tresses" : "chignon" : q ? "ras" : "court", f: f ? 1 : 0, c: { ma: "#7a1f3d", pa: "#1f5f4a", gf: "#5b6238", gm: "#5a2a6b", on: "#8a5a12" }[w] || (f ? "#d64f7a" : "#1f5f8a"), ech: Plateau.taille(a) * (f ? 0.96 : 1), nm: String(p.n).split(" ")[0], w, a0: a });
+  }
+  const frat = () => Foyer.ids().filter((w) => !mort(w)), il = (w) => {
+    const q = /^(so|f[2-8])$/.test(w) ? Foyer.de(w) : null;
+    return q && q.x === "f" ? "elle" : "il";
+  };
+  function ctx() {
+    const s = S(), f = frat(), a = C.age(), j = f.filter((w) => Foyer.age(w) <= a + 4 && Foyer.age(w) >= 4), v = s.vie || {}, r = (s.res || []).slice(-1)[0];
+    return { ma: !mort("ma"), pa: !mort("pa") && !(Foyer.cfg && Foyer.cfg() && Foyer.cfg().vf === "mere"), gf: !mort("gf"), gm: !mort("gm"), so: j[0] || f[0] || null, f, a, cp: a >= 18 && v.cp ? v.cp : null, vit: !!(a >= 18 && v.cp && v.cp.e), enf: (v.enf || []).filter((e) => s.y - e.y >= 2 && s.y - e.y <= 11), po: typeof Potes !== "undefined" ? Potes.tous().filter((x) => !x.dep && !x.e.dm && !x.e.ml) : [], niv: +v.mai || 0, per: r && r.mn && r.v < 0, gag: r && r.mn && r.v > 0, but: r && r.b || 0, ani: v.ani };
+  }
+  const nm = (w) => {
+    const p = pers(w);
+    return p ? p.nm : "?";
+  };
+  const serre = (a, b, x, y, e = 0.19) => [{ p: pers(a), x: x - e, y, a: PI / 2, an: "calin" }, { p: pers(b), x: x + e, y, a: -PI / 2, an: "calinh" }], bise = (a, b, x, y) => [{ p: pers(a), x: x - 0.23, y, a: PI / 2, an: "bisou" }, { p: pers(b), x: x + 0.23, y, a: -PI / 2, an: "tient" }], face = (a, b, x, y, u = "attend", v = "attend", e = 0.42) => [{ p: pers(a), x: x - e, y, a: PI * 0.72, an: u }, { p: pers(b), x: x + e, y, a: -PI * 0.72, an: v }], tourne = (a, b, x, y) => [a, b].map((w, i) => ({ p: pers(w), x, y, an: "danse", fn: (h, t) => {
+    const o = t * 0.55 + (i ? PI : 0);
+    h.x = x + cs(o) * 0.2;
+    h.y = y + sn(o) * 0.2;
+    h.a = Math.atan2(-cs(o), -sn(o));
+  } })), sofa = (L, x = -0.95, y = 3.98) => L.map(([w, an], i) => ({ p: pers(w), x: x + (i - (L.length - 1) / 2) * (L.length > 3 ? 0.5 : 0.6), y, a: PI, an: an || "banc" })), table = (L, x = 0.75) => L.map(([w, an], i) => ({ p: pers(w), x: x + (i - (L.length - 1) / 2) * (L.length > 3 ? 0.56 : 0.62), y: 2.13, a: PI, an: an || "mange" })), epaules = (a, e, x, y) => {
+    const A = pers(a), K = pers(e);
+    return [{ p: A, x, y, a: PI, an: "porte", fn: (h, t) => {
+      h.x = x + sn(t * 0.8) * 0.5;
+    } }, { p: K, x, y: y + 0.04, a: PI, an: "perche", z: 1.42 * (A.ech || 1) - 0.44 * (K.ech || 0.6), fn: (h, t) => {
+      h.x = x + sn(t * 0.8) * 0.5;
+      h.z = h.z1 = 1.42 * (A.ech || 1) - 0.44 * (K.ech || 0.6) + 0.03 * Math.abs(sn(t * 4));
+    } }];
+  }, avion = (a, e, x, y) => [{ p: pers(a), x, y, a: PI, an: "accueil", fn: (h, t) => {
+    h.a = PI + t * 2.1;
+  } }, { p: pers(e), x, y, a: 0, an: "vole", z: 0.75, fn: (h, t) => {
+    const o = t * 2.1;
+    h.x = x - sn(o) * 0.75;
+    h.y = y - cs(o) * 0.75;
+    h.a = -PI / 2 - o + PI;
+    h.z = h.z1 = 0.78 + 0.16 * sn(t * 3);
+  } }], deb = (w, x, y, an = "attend", a = PI) => ({ p: pers(w), x, y, a, an });
+  const CU = { x: 0.75, y: 2.1, d: 5.2, h: 1.7, tz: 0.98, hf: 0.3, v: 0.56 }, SA = { x: -0.95, y: 3.9, d: 6.2, h: 1.6, tz: 0.85, hf: 0.3, v: 0.57 }, DEB = { x: 0, y: 2.2, d: 5, h: 1.6, tz: 1, hf: 0.38, v: 0.58 }, JA = { x: 0, y: 3, d: 6, h: 1.8, tz: 0.95, hf: 0.32, v: 0.6 };
+  const MO = {
+    f_ret: { l: "fam", p: "sa", si: (c) => c.ma, t: "Tu rentres", x: () => "Ta mère ouvre avant que tu sonnes. Elle a entendu le portail. Elle entend toujours le portail.", A: () => face("moi", "ma", 0.4, 1.6, "salut", "accueil"), cam: { ...DEB, x: 0.4, y: 1.6 }, o: [["La serrer dans tes bras", "fa+5 mo+6", "« Tu as maigri. » Tu as pris trois kilos.", () => serre("moi", "ma", 0.4, 1.6), ["ma", 4]], ["Un bisou sur la joue", "fa+3 mo+4", "« Enlève tes chaussures. » Elle souriait en le disant.", () => bise("moi", "ma", 0.4, 1.6), ["ma", 3]], ["Lui tendre ton sac de linge", "fa+1 mo+2", "Elle a regardé le sac. Le sac a eu peur.", () => face("moi", "ma", 0.4, 1.6, "donne", "mains"), ["ma", 1]]] },
+    f_rep: { l: "fam", p: "cu", si: (c) => c.ma && c.pa, t: "À table", x: (c) => `Ton père demande comment était le match. Il l’a vu. Deux fois. ${c.so ? nm(c.so) + " a déjà pris le plus gros morceau." : ""}`, A: (c) => table([["pa"], ["moi"], [c.so || "ma"], ...c.so ? [["ma"]] : []]), cam: { ...CU, hf: 0.27 }, o: [["Tout raconter quand même", "fa+5 mo+4", "Il a hoché la tête à chaque phrase. À la fin, il a dit : « C’est ce que j’ai vu. »", null, ["pa", 4]], ["Lui demander son avis", "fa+6 di+1", "Il a posé sa fourchette. Ça a duré jusqu’au dessert. Il avait des schémas.", null, ["pa", 6]], ["Faire la vaisselle", "fa+4 fo-1", "Personne ne l’avait demandé. Ta mère a regardé ton père. Ton père a regardé l’horloge.", (c) => [deb("moi", -0.9, 3.5, "cuisine", 0.4), deb("ma", 0.1, 3.4, "mains", -0.9)], ["ma", 4]]] },
+    f_film: { l: "fam", p: "sa", si: (c) => c.so, t: "Le film", x: (c) => `${nm(c.so)} s’endort sur ton épaule, à la dixième minute. ${il(c.so) === "elle" ? "Elle" : "Il"} avait choisi le film.`, A: (c) => sofa([[c.so, "dortas"], ["moi", "banc"]]), cam: SA, lum: "soir", o: [["Ne plus bouger", "fa+4 mo+5", "Une heure vingt sans bouger. Tu ne sens plus ton bras. Ça valait le coup.", null, (c) => [c.so, 5]], [`Le porter jusqu’à son lit`, "fa+4 mo+3 fo-1", "« Je ne dormais pas. » Dit avec les yeux fermés.", (c) => serre("moi", c.so, -0.2, 1.9, 0.15), (c) => [c.so, 5]], ["Prendre une photo", "fa+2 mo+4", "La photo sert encore. Aux anniversaires, surtout.", (c) => sofa([[c.so, "dortas"], ["moi", "selfie"]]), (c) => [c.so, 2]]] },
+    f_cui: { l: "fam", p: "cu", si: (c) => c.pa || c.ma, t: "La sauce", x: (c) => `${c.pa ? "Ton père" : "Ta mère"} te montre comment faire la sauce. « On ne mesure pas. On sent. » Tu ne sens rien.`, A: (c) => [deb("moi", -1.35, 3.35, "cuisine", 0.55), deb(c.pa ? "pa" : "ma", -0.35, 3.35, "cuisine", -0.6)], cam: { x: -0.8, y: 3.3, d: 4.8, h: 1.6, tz: 1, hf: 0.36, v: 0.58 }, o: [["Goûter", "fa+4 mo+4", "Il manquait du sel. Puis il y en avait trop. Puis c’était parfait, et personne ne sait pourquoi.", null, (c) => [c.pa ? "pa" : "ma", 4]], ["Prendre des notes", "fa+3 mo+2", "Tu as écrit : « un peu ». Onze fois.", null, (c) => [c.pa ? "pa" : "ma", 3]], ["L’embrasser sur la joue", "fa+5 mo+5", "Farine sur ton nez. Personne ne te l’a dit avant le dessert.", (c) => bise("moi", c.pa ? "pa" : "ma", -0.8, 3.2), (c) => [c.pa ? "pa" : "ma", 5]]] },
+    f_con: { l: "fam", p: "sa", si: (c) => c.so, t: "La revanche", x: (c) => `${nm(c.so)} te défie à la console. À ton propre jeu. Avec ton propre joueur.`, A: (c) => sofa([["moi", "manette"], [c.so, "manette"]]), cam: SA, o: [[`Faire exprès de perdre`, "fa+4 mo+3", "Le quartier est au courant. Le quartier d’à côté aussi.", (c) => [...sofa([["moi", "mains"]], -1.3), deb(c.so, 0.2, 2.6, "saute")], (c) => [c.so, 6]], ["Gagner 9-0", "mo+4", "Ta mère a dû intervenir. Vous avez été punis tous les deux.", null, (c) => [c.so, -1]], ["Proposer de jouer ensemble", "fa+5 mo+5", "Vous avez perdu contre un inconnu de huit ans. Ensemble.", null, (c) => [c.so, 5]]] },
+    f_nuit: { l: "fam", p: "cu", si: (c) => c.pa, t: "Deux heures du matin", x: () => "Tu ouvres le frigo. Ton père est déjà là, dans le noir, avec un yaourt. Vous êtes deux à ne pas dormir.", A: () => face("moi", "pa", 1.1, 2.9, "attend", "mange"), cam: { x: 1.1, y: 2.9, d: 4.6, h: 1.6, tz: 1, hf: 0.38, v: 0.58 }, lum: "nuit", o: [["Prendre un yaourt aussi", "mo+5 fa+4", "Vous n’avez presque rien dit. C’était une très bonne conversation.", () => table([["moi"], ["pa"]], 1), ["pa", 5]], ["Lui dire que tu as peur du prochain match", "mo+6 fa+5", "« Moi aussi, à chaque fois. » Il a dit ça au yaourt.", () => serre("moi", "pa", 1.1, 2.7), ["pa", 7]], ["Repartir sur la pointe des pieds", "mo+1", "La troisième marche a grincé. Il a dit : « Bonne nuit. »", null, ["pa", 1]]] },
+    f_dan: { l: "fam", p: "sa", si: (c) => c.gm || c.ma, t: "Sa chanson passe", x: (c) => `Une vieille chanson passe à la radio. ${c.gm ? "Mamie" : "Ta mère"} se lève. Quand cette chanson passe, tout s’arrête.`, A: (c) => [deb(c.gm ? "gm" : "ma", 0.4, 1.8, "makossa"), deb("moi", -0.7, 2.3, "applaudit")], cam: { ...DEB, x: -0.05, y: 1.9 }, o: [["Danser ensemble", "fa+6 mo+7", "Tu as suivi ses pas. Avec une chanson de retard.", (c) => tourne("moi", c.gm ? "gm" : "ma", 0, 1.8), (c) => [c.gm ? "gm" : "ma", 6]], ["Monter le son", "fa+4 mo+4", "Les voisins ont tapé au mur. En rythme.", (c) => [deb(c.gm ? "gm" : "ma", 0.4, 1.8, "bikutsi"), deb("moi", -0.5, 1.8, "makossa")], (c) => [c.gm ? "gm" : "ma", 4]], ["Filmer", "fa+2 mo+3 su+1", "Cent mille vues. Et une seule question : « Tu as pris mon bon profil ? »", (c) => [deb(c.gm ? "gm" : "ma", 0.4, 1.8, "makossa"), deb("moi", -0.6, 1.7, "selfie", 1.2)], (c) => [c.gm ? "gm" : "ma", 2]]] },
+    f_jar: { l: "fam", p: "ja", si: (c) => c.pa, t: "Le but du jardin", x: () => "Ton père se met dans les buts. Il a gardé ses chaussures de ville. « Vas-y. Fort. »", A: () => [deb("pa", -0.2, 5.6, "accueil"), deb("moi", 0.3, 2.6, "attend", 0)], cam: { x: 0, y: 3.8, d: 6.4, h: 1.9, tz: 0.9, hf: 0.3, v: 0.6 }, o: [["Tirer fort", "mo+4 fa+3", "Le ballon est chez le voisin. Ton père aussi, pour le récupérer.", () => [deb("pa", -0.2, 5.6, "mains"), deb("moi", 0.3, 3, "poing")], ["pa", 4]], ["Le laisser arrêter", "fa+6 mo+4", "Il en parle encore. L’arrêt devient plus beau chaque année.", () => [deb("pa", -0.2, 5.4, "saute"), deb("moi", 0.3, 3, "applaudit", 0)], ["pa", 6]], ["Échanger les rôles", "mo+5 fa+4", "Il a marqué. Il a fait ta célébration. Mieux que toi.", () => [deb("moi", -0.2, 5.6, "mains"), deb("pa", 0.3, 3, "ciel")], ["pa", 5]]] },
+    f_pho: { l: "fam", p: "sa", si: (c) => c.ma, t: "L’album", x: () => "Ta mère a sorti l’album. Il y a toi, à quatre ans, déguisé en ballon.", A: () => sofa([["moi", "banc"], ["ma", "lit"]]), cam: SA, lum: "soir", o: [["Tourner les pages avec elle", "fa+6 mo+5", "Une photo était cornée. Elle la regarde plus souvent que les autres.", () => sofa([["moi", "blottig"], ["ma", "blottid"]]), ["ma", 6]], ["Cacher la photo du ballon", "mo+3 fa+2", "Elle en avait trois autres. Une est au travail.", null, ["ma", 3]]] },
+    f_def: { l: "fam", p: "sa", si: (c) => c.per && c.ma, t: "Après la défaite", x: () => "Tu fixes le mur. Ta mère s’assoit à côté de toi. Elle ne dit rien. Elle a apporté deux cuillères et un pot de glace.", A: () => sofa([["moi", "dortas"], ["ma", "mange"]]), cam: SA, lum: "soir", o: [["Poser la tête sur son épaule", "mo+8 fa+5", "« Mercredi, tu joues. Ce soir, tu manges. »", () => sofa([["ma", "blottig"], ["moi", "blottid"]]), ["ma", 7]], ["Prendre une cuillère", "mo+6 fa+4", "Le pot était vide avant la fin du générique.", null, ["ma", 5]]] },
+    f_dep: { l: "fam", p: "sa", si: (c) => c.ma && c.pa, t: "Le départ", x: () => "Ton sac est deux fois plus lourd qu’à l’arrivée. Il y a sept boîtes dedans, et un pull que tu n’as jamais aimé.", A: () => [deb("ma", -0.6, 1.9), deb("moi", 0.1, 1.7, "tient"), deb("pa", 0.85, 1.95)], cam: { ...DEB, x: 0.1, y: 1.8, hf: 0.36 }, o: [["Serrer ta mère, puis ton père", "fa+6 mo+5", "Ton père a tapé deux fois dans ton dos. C’est une phrase entière, chez lui.", () => [...serre("moi", "ma", -0.3, 1.8), deb("pa", 0.85, 1.95, "mains")], ["ma", 5]], ["Promettre d’appeler dimanche", "fa+4 mo+3", "Tu as appelé samedi. Ta mère a cru à une catastrophe.", () => [deb("ma", -0.6, 1.9, "salut"), deb("moi", 0.1, 1.7, "salut"), deb("pa", 0.85, 1.95, "salut")], ["ma", 4]]] },
+    f_gm1: { l: "fam", p: "sa", si: (c) => c.gm, t: "Mamie est là", x: () => "Mamie t’attend dans le salon depuis ce matin. Elle a mis son beau pull violet. « Viens là, que je te regarde. »", A: () => face("moi", "gm", 0.4, 1.6, "salut", "ouvre"), cam: { ...DEB, x: 0.4, y: 1.6 }, o: [["La serrer dans tes bras", "fa+7 mo+8", "Elle ne lâche pas la première. Toi non plus. Papi a dit : « Et moi ? »", () => serre("moi", "gm", 0.4, 1.6), ["gm", 6]], ["Un bisou sur chaque joue", "fa+5 mo+6", "Elle en a rendu quatre. Tu avais du rouge à lèvres jusqu’au soir.", () => bise("gm", "moi", 0.4, 1.6), ["gm", 5]], ["Tourner sur toi-même, pour qu’elle voie bien", "fa+4 mo+5", "« Tu as encore grandi. » Elle dit ça à chaque fois. Elle a raison à chaque fois.", () => [{ p: pers("moi"), x: 0.15, y: 1.7, an: "aigle", fn: (h, t) => {
+      h.a = PI + t * 2.4;
+    } }, deb("gm", 0.95, 1.7, "applaudit", -2.2)], ["gm", 4]]] },
+    f_gm2: { l: "fam", p: "cu", si: (c) => c.gm, t: "Les beignets", x: () => "Mamie fait des beignets. « Pour toi. » Il y en a soixante. Tu es seul dans la cuisine.", A: () => [deb("gm", -0.5, 3.35, "cuisine", -0.5), deb("moi", -1.4, 3.3, "applaudit", 0.7)], cam: { x: -0.95, y: 3.2, d: 4.8, h: 1.6, tz: 1, hf: 0.36, v: 0.58 }, o: [["En manger douze", "mo+7 fa+4 fo+3", "« C’est tout ? » Elle était inquiète.", () => table([["moi"], ["gm", "applaudit"]], 1), ["gm", 6]], ["Apprendre la recette", "fa+7 mo+4", "La recette tient en trois mots : « Regarde mes mains. »", () => [deb("gm", -0.5, 3.35, "cuisine", -0.5), deb("moi", -1.4, 3.35, "cuisine", 0.6)], ["gm", 7]], ["En garder pour le vestiaire", "ve+5 fa+3", "Le vestiaire demande depuis si Mamie peut venir à l’entraînement.", null, ["gm", 4]]] },
+    f_gm3: { l: "fam", p: "sa", si: (c) => c.gm, t: "Le secret de Mamie", x: () => "Mamie te raconte sa jeunesse, sur le canapé. Elle jouait au foot, pieds nus, avec les garçons. Elle marquait. Personne ne te l’avait jamais dit.", A: () => sofa([["moi", "banc"], ["gm", "lit"]]), cam: SA, lum: "soir", o: [["Lui demander de tout raconter", "fa+8 mo+8", "Elle avait gardé une photo. Elle a le même regard que toi avant un penalty.", () => sofa([["moi", "blottid"], ["gm", "blottig"]].reverse()), ["gm", 8]], ["Lui lancer un ballon en mousse", "mo+9 fa+6", "Contrôle de la poitrine. Volée. La lampe n’a pas survécu. Mamie, si.", () => [deb("gm", -0.4, 2.2, "poing"), deb("moi", 0.5, 2.1, "saute")], ["gm", 8]]] },
+    f_eau: { l: "fam", p: "cu", si: (c) => c.so, t: "La vaisselle", x: (c) => `${nm(c.so)} lave, tu essuies. Une goutte t’arrive sur le front. Exprès.`, A: (c) => [deb(c.so, -1.4, 3.4, "cuisine", 0.3), deb("moi", -0.5, 3.4, "mains", -0.4)], cam: { x: -0.95, y: 3.3, d: 4.8, h: 1.6, tz: 0.95, hf: 0.36, v: 0.58 }, o: [["Répondre avec le torchon", "fa+4 mo+6", "Il y avait de l’eau jusqu’au plafond. Personne n’a su expliquer comment.", (c) => [deb(c.so, -1.4, 2.9, "saute"), deb("moi", -0.5, 2.9, "boxe", -1.2)], (c) => [c.so, 6]], ["Rester digne", "fa+2 mo+2", "Trois secondes. Tu as tenu trois secondes.", null, (c) => [c.so, 3]]] },
+    c_mat: { l: "moi", p: "cu", si: (c) => c.vit, t: "Le matin", x: () => `${nm("cp")} a pris ta tasse. Elle sait que c’est ta tasse. Elle te regarde en buvant.`, A: () => face("moi", "cp", -0.5, 2.7, "attend", "mange"), cam: { x: -0.5, y: 2.7, d: 4.7, h: 1.6, tz: 1, hf: 0.38, v: 0.58 }, o: [["Un bisou sur le front", "mo+5", "Elle a gardé la tasse. Tu as gagné quand même.", () => bise("moi", "cp", -0.5, 2.7), ["cp", 5]], ["Préparer le petit déjeuner", "mo+4 fo-1", "Les œufs étaient brûlés. Elle les a finis. C’est ça, l’amour.", () => [deb("moi", -1.2, 3.35, "cuisine", 0.5), deb("cp", 0.1, 2.9, "applaudit", -1)], ["cp", 6]], ["Boire dans la sienne", "mo+3", "Chacun la tasse de l’autre. Le café avait le même goût.", null, ["cp", 3]]] },
+    c_cui: { l: "moi", p: "cu", si: (c) => c.cp, t: "À deux dans la cuisine", x: () => `Vous cuisinez ensemble. ${nm("cp")} a de la sauce sur le nez. Elle ne le sait pas.`, A: () => [deb("moi", -1.4, 3.35, "cuisine", 0.55), deb("cp", -0.4, 3.35, "cuisine", -0.55)], cam: { x: -0.9, y: 3.2, d: 4.8, h: 1.6, tz: 1, hf: 0.37, v: 0.58 }, lum: "soir", o: [["La prendre dans tes bras", "mo+7", "Maintenant, tu as de la sauce sur le pull. Et tu t’en moques.", () => serre("moi", "cp", -0.9, 3), ["cp", 6]], ["Danser en attendant que l’eau bouille", "mo+7", "L’eau a débordé. Vous dansiez encore.", () => tourne("moi", "cp", -0.7, 2.8), ["cp", 7]], ["Lui dire, pour la sauce", "mo+3", "Elle t’en a mis aussi. Pour l’équilibre.", null, ["cp", 3]]] },
+    c_film: { l: "moi", p: "sa", si: (c) => c.cp && c.niv > 1, t: "Un film, une couverture", x: () => `Une seule couverture. ${nm("cp")} a pris les trois quarts. C’est la règle, apparemment.`, A: () => sofa([["moi", "banc"], ["cp", "banc"]]), cam: SA, lum: "nuit", o: [["Passer ton bras autour d’elle", "mo+7 fo+2", "Elle a posé la tête sur ton épaule. Tu n’as rien compris au film. Tu n’as rien regretté.", () => sofa([["moi", "blottig"], ["cp", "blottid"]]), ["cp", 7]], ["Lui tenir la main", "mo+5 fo+1", "Elle serre plus fort quand il y a du suspense. Tu as encore la marque.", () => sofa([["moi", "tient"], ["cp", "tientg"]]).map((q) => ({ ...q, an: "banc" })), ["cp", 5]], ["T’endormir au générique", "fo+5 mo+2", "Le générique de début. Elle a pris une photo.", () => sofa([["cp", "banc"], ["moi", "dortas"]]), ["cp", 1]]] },
+    c_dan: { l: "moi", p: "sa", si: (c) => c.cp && c.gag, t: "Une victoire, une chanson", x: () => `Tu rentres tard. ${nm("cp")} a laissé la musique allumée. Elle te tend la main, sans un mot.`, A: () => face("moi", "cp", 0.5, 1.8, "attend", "donne"), cam: { ...DEB, x: 0.5, y: 1.8 }, lum: "soir", o: [["Danser, lentement", "mo+9", "Trois chansons. Puis la même, encore une fois.", () => tourne("moi", "cp", 0.5, 1.8), ["cp", 8]], ["La faire tourner", "mo+8", "Vous avez renversé la lampe. Elle éclaire mieux depuis.", () => [deb("moi", 0.2, 1.8, "danse", 1.4), { p: pers("cp"), x: 0.75, y: 1.8, an: "aigle", fn: (h, t) => {
+      h.a = t * 4;
+    } }], ["cp", 7]]] },
+    c_def: { l: "moi", p: "sa", si: (c) => c.cp && c.per, t: "Elle a vu le match", x: () => `Tu pousses la porte. ${nm("cp")} a éteint la télé. Elle ouvre les bras.`, A: () => face("moi", "cp", 0.3, 1.8, "triste", "accueil"), cam: { ...DEB, x: 0.3, y: 1.8 }, lum: "soir", o: [["Te blottir contre elle", "mo+9", "Ça a duré longtemps. Personne n’a compté.", () => serre("cp", "moi", 0.3, 1.8), ["cp", 7]], ["Tout lui raconter", "mo+7", "À la fin, elle a dit : « Le numéro 4 était nul. » Il n’y avait pas de numéro 4.", () => sofa([["cp", "banc"], ["moi", "banc"]]), ["cp", 5]]] },
+    c_plu: { l: "moi", p: "sa", si: (c) => c.cp, t: "Coupure de courant", x: () => `Il pleut. Tout s’éteint. ${nm("cp")} a trouvé une bougie, puis toi.`, A: () => sofa([["cp", "banc"], ["moi", "banc"]]), cam: SA, lum: "nuit", o: [["Raconter des histoires", "mo+6", "Elle connaît maintenant tous tes buts de quartier. Même ceux qui n’ont pas existé.", () => sofa([["cp", "blottig"], ["moi", "blottid"]]), ["cp", 6]], ["Jouer aux ombres sur le mur", "mo+6", "Ton chien ressemblait à une chaise. Elle a ri pendant dix minutes.", () => [...sofa([["cp", "applaudit"]], -1.3), deb("moi", -0.1, 2.9, "aigle", 1.6)], ["cp", 6]]] },
+    c_dis: { l: "moi", p: "cu", si: (c) => c.vit, t: "Le lave-vaisselle", x: () => `« Les bols, c’est en haut. » ${nm("cp")} l’a déjà dit hier. Et avant-hier. Le ton monte pour un bol.`, A: () => face("cp", "moi", -0.3, 2.7, "dispute", "proteste"), cam: { x: -0.3, y: 2.7, d: 4.7, h: 1.6, tz: 1, hf: 0.38, v: 0.58 }, o: [["T’excuser, et ranger le bol en haut", "mo+4", "Le silence a duré quatre secondes. Puis elle a ri. Puis toi.", () => serre("moi", "cp", -0.3, 2.7), ["cp", 6]], ["Défendre les bols en bas", "mo-3", "Vous avez dormi fâchés. Le bol est resté sur la table, tout seul.", null, ["cp", -6]], ["Acheter des bols qui vont partout", "mo+3", "Elle a gardé l’ancien. Il est en haut.", () => face("moi", "cp", -0.3, 2.7, "donne", "mains"), ["cp", 3]]] },
+    c_eto: { l: "moi", p: "ja", si: (c) => c.cp && c.niv > 2, t: "Dans le jardin, le soir", x: () => `${nm("cp")} t’a appelé dehors pour te montrer une étoile. C’était un avion. Vous l’avez regardé quand même.`, A: () => [{ p: pers("moi"), x: -0.32, y: 2.4, a: PI, an: "tient" }, { p: pers("cp"), x: 0.32, y: 2.4, a: PI, an: "tientg" }], cam: { ...JA, y: 2.4, d: 5, hf: 0.38 }, lum: "nuit", o: [["Lui dire que tu l’aimes", "mo+9", "Elle a répondu : « Je sais. » Puis : « Moi aussi. » L’avion est revenu.", () => serre("moi", "cp", 0, 2.4), ["cp", 8]], ["Rester là, sans rien dire", "mo+7 fo+2", "Il faisait froid. Aucun de vous deux n’a voulu rentrer le premier.", () => [{ p: pers("moi"), x: -0.2, y: 2.4, a: PI, an: "calin" }, { p: pers("cp"), x: 0.22, y: 2.36, a: PI, an: "tientg" }], ["cp", 6]]] },
+    e_avi: { l: "moi", p: "sa", si: (c) => c.enf.some((e) => S().y - e.y <= 7), t: "L’avion", x: (c) => `${pe(c, 7).n} arrive en courant, les bras écartés. ${pe(c, 7).x === "f" ? "Elle" : "Il"} veut faire l’avion. Encore.`, A: (c) => [deb("moi", -0.5, 1.9, "accueil", PI * 0.7), deb(we(c, 7), 0.6, 1.7, "vole", -1.4)], cam: { ...DEB, x: 0, y: 1.8 }, o: [["Décoller", "mo+7 fo-2", "Quatorze tours. Atterrissage sur le canapé. La tour de contrôle a dit : « Moins fort. »", (c) => avion("moi", we(c, 7), 0, 1.9), (c) => [we(c, 7), 7]], ["Un énorme câlin d’abord", "mo+7", "Il ne voulait plus lâcher. Toi non plus.", (c) => serre("moi", we(c, 7), 0, 1.8, 0.14), (c) => [we(c, 7), 6]]] },
+    e_epa: { l: "moi", p: "ja", si: (c) => c.enf.some((e) => S().y - e.y <= 8) && c.niv > 2, t: "Vu d’en haut", x: (c) => `${pe(c, 8).n} veut voir ce que voient les géants.`, A: (c) => [deb("moi", -0.3, 2.6, "accueil", PI * 0.8), deb(we(c, 8), 0.45, 2.4, "saute")], cam: { ...JA, y: 2.5, d: 5.4, hf: 0.34 }, o: [["Sur tes épaules", "mo+8 fo-1", "« On voit la maison de Mamie ! » Elle habite à trois cents kilomètres.", (c) => epaules("moi", we(c, 8), 0, 2.6), (c) => [we(c, 8), 7]], ["Faire la course jusqu’à l’arbre", "mo+6 fo-2", "Tu as perdu. Tu avais du retard, des jambes trop longues, et du cœur.", (c) => [deb("moi", -0.8, 3.2, "mains"), deb(we(c, 8), 0.5, 3.2, "ciel")], (c) => [we(c, 8), 6]]] },
+    e_his: { l: "moi", p: "ch", si: (c) => c.enf.some((e) => S().y - e.y <= 9), t: "L’histoire du soir", x: (c) => `${pe(c, 9).n} connaît le livre par cœur. Si tu sautes une page, ça se voit.`, A: (c) => [{ p: pers(we(c, 9)), x: -1.45, y: 3.1, a: PI, an: "assis", z: 0.42 }, { p: pers("moi"), x: -0.62, y: 2.75, a: PI * 0.86, an: "lit" }], cam: { x: -1.05, y: 2.9, d: 4.7, h: 1.7, tz: 0.9, hf: 0.38, v: 0.58 }, lum: "nuit", o: [["Faire toutes les voix", "mo+7 fa+2", "Le loup avait la voix de ton coach. C’était très réussi.", null, (c) => [we(c, 9), 7]], ["Sauter une page", "mo+2", "« Tu as oublié la souris. » Tu as repris depuis le début.", null, (c) => [we(c, 9), 2]], ["Un bisou sur le front, et éteindre", "mo+5 fo+2", "« Encore une. » Tu as lu encore une. Puis une autre.", (c) => [{ p: pers(we(c, 9)), x: -1.45, y: 3.1, a: PI, an: "assis", z: 0.42 }, { p: pers("moi"), x: -0.85, y: 2.95, a: -2.2, an: "penche" }], (c) => [we(c, 9), 6]]] },
+    e_des: { l: "moi", p: "sa", si: (c) => c.enf.some((e) => S().y - e.y <= 6), t: "Le mur", x: (c) => `${pe(c, 6).n} a dessiné sur le mur. C’est toi, avec quatre bras. « Pour mieux attraper la coupe. »`, A: (c) => [deb(we(c, 6), 0.7, 2.2, "mains"), deb("moi", -0.4, 2.1, "attend", PI * 0.75)], cam: { ...DEB, x: 0.1, y: 2.1 }, o: [["Encadrer le dessin, directement sur le mur", "mo+7", "Les invités demandent le nom de l’artiste.", (c) => serre("moi", we(c, 6), 0.1, 2, 0.14), (c) => [we(c, 6), 8]], ["Nettoyer ensemble", "mo+3 fo-1", "Un bras est resté. Personne ne veut l’enlever.", null, (c) => [we(c, 6), 4]]] },
+    p_con: { l: "moi", p: "sa", si: (c) => c.po.length > 1 && c.niv > 1, t: "Vendredi soir", x: (c) => `${nm(c.po[0].id)} et ${nm(c.po[1].id)} sont arrivés « pour cinq minutes ». C’était il y a quatre heures.`, A: (c) => sofa([[c.po[0].id, "manette"], ["moi", "manette"], [c.po[1].id, "mange"]]), cam: { ...SA, hf: 0.28 }, lum: "soir", o: [["Lancer un tournoi", "mo+7 fo-2", "Le règlement fait douze pages. Il change à chaque défaite.", null, (c) => [c.po[0].id, 5]], ["Commander à manger", "mo+6", "Six pizzas pour trois. Il n’en restait pas.", null, (c) => [c.po[1].id, 5]], ["Les mettre dehors, gentiment", "fo+4 mo+1", "Ils ont parlé une heure de plus. Sur le pas de la porte.", (c) => [deb(c.po[0].id, -0.4, 1.8, "salut"), deb("moi", 0.3, 2, "attend"), deb(c.po[1].id, 1, 1.8, "salut")], (c) => [c.po[0].id, 1]]] },
+    a_chi: { l: "moi", p: "sa", si: (c) => /chien|chat/.test(c.ani || "") && c.niv > 1, t: "La place est prise", x: (c) => `${c.ani === "chat" ? "Le chat" : "Le chien"} dort à ta place. Il y a trois autres places. Aucune n’est ta place.`, A: () => [deb("moi", 0.2, 2.6, "attend", -2.4)], bete: [-1, 3.4, 1.2], cam: SA, o: [["T’asseoir par terre, à côté", "mo+6 fo+2", "Il a ouvert un œil. Puis il a posé la tête sur ton genou.", () => [{ p: pers("moi"), x: -0.3, y: 2.9, a: PI, an: "assis" }]], ["Négocier avec un biscuit", "mo+4", "Il a pris le biscuit. Il n’a pas bougé.", () => [deb("moi", -0.1, 2.9, "donne", -2.2)]]] },
+    s_cui: { l: "moi", p: "cu", si: () => 1, t: "Une recette facile", x: () => "La recette dit : « Prêt en dix minutes. » Ça fait une heure. Il y a de la fumée.", A: () => [deb("moi", -0.9, 3.35, "cuisine", 0.4)], cam: { x: -0.9, y: 3.2, d: 4.8, h: 1.6, tz: 1, hf: 0.38, v: 0.58 }, o: [["Appeler ta mère", "mo+4 fa+3", "« Éteins le feu. » C’était un très bon conseil.", () => [deb("moi", -0.6, 2.9, "telephone")], ["ma", 4]], ["Goûter quand même", "mo+2 fo+1", "Croustillant dehors. Croustillant dedans.", () => [deb("moi", -0.6, 2.9, "mange")]], ["Des pâtes", "mo+3 fo+2", "Toujours des pâtes. Les pâtes ne jugent pas.", null]] },
+    s_tel: { l: "moi", p: "sa", si: (c) => c.niv > 1, t: "Le canapé est grand", x: () => "La maison est calme. Un peu trop. Tu entends le frigo réfléchir.", A: () => sofa([["moi", "banc"]]), cam: SA, lum: "soir", o: [["Inviter quelqu’un", "mo+5", (c) => "Une heure plus tard, il y avait du bruit, des miettes, et une chaise de moins.", (c) => c.po.length ? sofa([["moi", "manette"], [c.po[0].id, "manette"]]) : null, (c) => c.po.length ? [c.po[0].id, 4] : null], ["Profiter du silence", "fo+5 mo+2", "Tu as fini un livre. Tu n’avais pas fini un livre depuis longtemps.", () => sofa([["moi", "lit"]])], ["Appeler la maison", "fa+5 mo+4", "Tout le monde a parlé en même temps. Tu n’as rien compris. C’était parfait.", () => [deb("moi", -0.2, 2.6, "telephone")], ["ma", 4]]] }
+  };
+  const pe = (c, m) => c.enf.find((e) => S().y - e.y <= m) || c.enf[0], we = (c, m) => "e:" + (pe(c, m).u || 0);
+  const bloc = (z, c, A, cam) => {
+    const fam = z.l === "fam";
+    return () => Maison.jouer(z.p, A(c), { pr: fam ? Maison.FAM : null, dc: fam ? Maison.FDC[z.p] : null, lum: z.lum, cam: cam || z.cam, bete: z.bete, chat: c.ani === "chat" });
+  };
+  function moment(id, fin) {
+    const z = MO[id], c = ctx();
+    if (!z || !z.si(c)) return null;
+    const b = B();
+    reste();
+    b.c++;
+    b.vu = [id, ...b.vu.filter((x) => x !== id)].slice(0, 16);
+    if (b.pr === id) b.pr = null;
+    const app = (o) => {
+      var _a;
+      const l = Scn.appliquer(o[1]);
+      const r = typeof o[4] === "function" ? o[4](c) : o[4];
+      if (r && r[0]) {
+        if (/^e:/.test(r[0])) {
+          const e = (S().vie.enf || []).find((x) => String(x.u || 0) === r[0].slice(2));
+          if (e) e.l = cl(((_a = e.l) != null ? _a : 72) + r[1], 0, 100);
+        } else Gens.bouger(r[0], r[1]);
+      }
+      return l;
+    };
+    return Plateau.ouvrir({ fin: "Continuer", pas: [{ sc: bloc(z, c, z.A), t: z.t, s: z.x(c), c: z.o.map((o) => [o[0], () => {
+      app(o);
+      let A2 = null;
+      try {
+        A2 = o[3] ? o[3](c) : null;
+      } catch (e) {
+      }
+      return [{ sc: A2 ? bloc(z, c, () => A2, camDe(A2, z)) : bloc(z, c, z.A), s: typeof o[2] === "function" ? o[2](c) : o[2], d: 6 }];
+    }]) }] }, fin);
+  }
+  const camDe = (A, z) => {
+    const x = A.reduce((a, q) => a + q.x, 0) / A.length, y = A.reduce((a, q) => a + q.y, 0) / A.length, l = Math.max(...A.map((q) => q.x)) - Math.min(...A.map((q) => q.x));
+    return { ...z.cam, x, y, d: 4.6, hf: l > 1.5 ? 0.3 : l > 0.9 ? 0.35 : 0.4 };
+  };
+  const possibles = (l, c = ctx()) => Object.keys(MO).filter((k) => (!l || MO[k].l === l) && (MO[k].l === "fam" || c.niv > 0) && MO[k].si(c));
+  const choisir = (l) => {
+    const L = possibles(l), v = B().vu, N = L.filter((k) => !v.slice(0, Math.max(3, L.length - 3)).includes(k));
+    return pk(N.length ? N : L);
+  };
+  function signes(h) {
+    const w = h.w, b = B(), ad = C.age() >= 18, o = (t, a, b2, v, L) => [t, a, b2, () => {
+      var _a;
+      const n = sem(), k = b.g[w] === n;
+      if (!k) {
+        b.g[w] = n;
+        S().mo = cl(S().mo + v * 0.6, 0, 100);
+        if (/^e:/.test(w)) {
+          const e = (S().vie.enf || []).find((x) => String(x.u || 0) === w.slice(2));
+          if (e) e.l = cl(((_a = e.l) != null ? _a : 72) + v, 0, 100);
+        } else Gens.bouger(w, v);
+        if (/^(ma|pa|gf|gm|on|so|f[2-8])$/.test(w)) S().fa = cl(S().fa + v * 0.5, 0, 100);
+        Sauve.garder();
+      }
+      return pk(L);
+    }];
+    if (!w) return [];
+    if (w === "cp") return ad ? [o("La prendre dans tes bras", "calin", "calinh", 4, ["Elle a soupiré. Un soupir content.", "« Encore cinq minutes. » Il y en a eu dix."]), o("Un bisou sur le front", "bisou", "tient", 4, ["Elle a fermé les yeux. Puis elle a souri.", "« Et c’est pour quoi, ça ? » Pour rien. C’est le meilleur moment."]), o("Danser, sans musique", "danse", "danse", 5, ["Vous avez dansé sur le bruit du frigo.", "Elle a compté les pas. Toi, tu as compté sur elle."]), o("Lui dire que tu l’aimes", "tient", "tientg", 5, ["« Répète. » Tu as répété.", "Elle a rougi. Après tout ce temps."])] : [];
+    if (/^e:/.test(w)) return [o("Un gros câlin", "calin", "calinh", 4, ["Ses bras ne font pas le tour. Ça ne l’empêche pas de serrer.", "« Tu piques. » Tu avais oublié de te raser."]), o("Un bisou sur la joue", "bisou", "saute", 3, ["Essuyé d’un revers de manche. Puis : « Encore. »"]), o("Lui demander sa journée", "penche", "tient", 3, ["Une histoire de quarante minutes, avec un dinosaure.", "« Rien. » Puis tout."])];
+    if (/^(so|f[2-8])$/.test(w)) return [o("Le serrer dans tes bras".replace("Le", il(w) === "elle" ? "La" : "Le"), "calin", "calinh", 4, ["« Lâche-moi. » Personne n’a lâché.", "Un câlin de cinq secondes. Le record de la famille."]), o("Un check", "donne", "donne", 3, ["Vous avez votre propre check. Il dure quatorze secondes."]), o("Lui ébouriffer les cheveux", "penche", "mains", 3, ["Vengeance promise. Elle est venue le lendemain, dans ton lit, avec des glaçons."])];
+    if (/^(ma|gm)$/.test(w)) return [o("La serrer dans tes bras", "calin", "calinh", 5, ["Elle sent toujours la même chose. La maison.", "« Tu as mangé ? » Elle a posé la question sans lâcher."]), o("Un bisou sur la joue", "bisou", "tient", 4, ["Elle a remis ton col en place. Il était déjà en place."]), o("Lui dire merci", "tient", "tientg", 5, ["« Merci de quoi ? » Tu n’as pas su par où commencer."])];
+    if (/^(pa|gf|on)$/.test(w)) return [o("Le serrer dans tes bras", "calin", "calin", 5, ["Il a tapé trois fois dans ton dos. Trois. D’habitude, c’est deux.", "Il a dit : « Bon. » Il avait les yeux qui brillaient."]), o("Un check", "donne", "donne", 3, ["Il l’a raté. Il s’entraîne en cachette depuis."]), o("Lui dire merci", "tient", "tientg", 5, ["Il a regardé le plafond. Longtemps. Il y avait une fissure très intéressante."])];
+    return [o("Une accolade", "calin", "calin", 3, ["Trop forte. Comme d’habitude."]), o("Un check", "donne", "donne", 3, ["Raté, comme à chaque fois. C’est devenu votre check."])];
+  }
+  const chezEux = () => {
+    const c = ctx(), L = [...c.ma ? ["ma"] : [], ...c.pa ? ["pa"] : [], ...c.f.filter((w) => Foyer.age(w) < 26).slice(0, 3), ...c.gm ? ["gm"] : [], ...c.gf ? ["gf"] : []], P = { sa: [], cu: [], ch: [], ja: [] };
+    L.forEach((w, i) => P[w === "ma" ? "cu" : w === "pa" || w === "gm" ? "sa" : w === "gf" ? "ja" : ["ja", "ch", "sa", "cu"][i % 4]].push(w));
+    return P;
+  };
+  function visiter(fin) {
+    const P = chezEux();
+    return Maison.visiter("sa", fin, { pieces: ["sa", "cu", "ch", "ja"], pr: Maison.FAM, dc: Maison.FDC, gens: (p) => P[p].map(pers).filter(Boolean), signes });
+  }
+  function semaine(r) {
+    const b = B();
+    b.pr = null;
+    const c = ctx(), d = c.per ? possibles(null, c).filter((k) => /_def$/.test(k)) : c.gag ? possibles(null, c).filter((k) => k === "c_dan") : [];
+    if (R() < 0.42) {
+      b.pr = d.length && R() < 0.7 ? pk(d) : choisir(null) || null;
+    }
+  }
+  const ou = (z) => z.l === "fam" ? "Chez tes parents" : "Chez toi";
+  const soir = ({ gb, ca }) => {
+    const b = B(), z = b.pr && MO[b.pr];
+    if (!z || !z.si(ctx()) || reste() <= 0) return "";
+    return ca("Ce soir, à la maison", `${ou(z)} : ${z.t.toLowerCase()}.`, `<div class="duo">${gb("Y aller", "chm", b.pr, "pt")}${gb("Pas ce soir", "chn", "", "al pt")}</div>`);
+  };
+  function carte({ gb, ca }) {
+    const c = ctx(), n = reste(), q = n ? `Encore ${n} moment${n > 1 ? "s" : ""} avant le prochain match.` : "Le prochain match approche. Vous vous verrez après.", v = c.vit ? [nm("cp")] : [], k = [...v, ...c.enf.map((e) => e.n)];
+    return ca("À la maison", q, `<label>Chez tes parents</label><div class="duo">${gb("Vivre un moment", "cho", "fam", "pt", n ? "" : "")}${gb("Entrer", "chv", "fam", "al pt")}</div>${c.niv > 0 ? `<label>Chez toi${k.length ? ", avec " + E(k.join(", ")) : ""}</label><div class="duo">${gb("Vivre un moment", "cho", "moi", "pt")}${gb("Entrer", "chv", "moi", "al pt")}</div>` : ""}<p class="s" style="margin-top:.12rem">Quand tu es entré, touche quelqu’un pour le serrer dans tes bras.</p>`);
+  }
+  return { MO, B, ctx, pers, moment, possibles, choisir, signes, visiter, semaine, soir, carte, reste, bloc };
+})();
+if (typeof module !== "undefined") module.exports = Chez;

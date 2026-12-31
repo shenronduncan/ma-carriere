@@ -1,0 +1,578 @@
+"use strict";
+const Marche = (() => {
+  const cl = (v, a, b) => v < a ? a : v > b ? b : v, R = () => Math.random(), rd = (a, b) => a + R() * (b - a), ri = (a, b) => Math.floor(rd(a, b + 1)), pk = (a) => a[Math.floor(R() * a.length)], M = Monde, C = Car;
+  const S = () => C.S, W = () => M.W, cb = (i) => W().c[i], pays = (c) => {
+    const l = M.ligue(c.L);
+    return l ? l.p : c.p;
+  }, zone = (c) => {
+    const l = M.ligue(c.L);
+    return l ? l.z : "E";
+  };
+  const UE = ["fr", "es", "pt", "it", "de", "nl", "be"];
+  function permis(c) {
+    const s = S(), a = C.age(), p = pays(c), q = pays(C.club());
+    if (p === q) return true;
+    if (a >= 18) return true;
+    return a >= 16 && UE.includes(p) && UE.includes(q);
+  }
+  const notes = (n = 10) => {
+    const L = S().res.filter((r) => r.mn && r.k === S().k && !(r.ap && r.mn < 30)).slice(-n);
+    return L.length ? L.reduce((s, r) => s + r.n, 0) / L.length : 6.4;
+  };
+  const salaire = (g, c, ro) => Argent.salaire(g, c, ro);
+  const RO = { star: "Joueur clé", tit: "Titulaire", rot: "Rotation", esp: "Espoir" };
+  const roleVu = (c) => {
+    const d = C.general() - M.niv(c.r);
+    return d >= 3 ? "star" : d >= -1.5 ? "tit" : d >= -6 ? "rot" : "esp";
+  };
+  function seuilPro(c) {
+    const a = C.age();
+    return M.niv(c.r) - (a <= 16 ? 17 : a === 17 ? 21 : a === 18 ? 20 : 18);
+  }
+  function premier() {
+    const s = S(), c = s.pret ? cb(s.pret.k) : C.club(), g = C.general();
+    if (s.pro && !(s.ct && s.ct.asp) || C.age() < 16 || g < seuilPro(c) - Math.max(0, s.pot - 85) * 0.7 - (s.apl && s.apl.k === s.k ? Math.min(9, s.apl.m * 0.8) : 0)) return null;
+    return contrat();
+  }
+  function contrat() {
+    const s = S(), c = s.pret ? cb(s.pret.k) : C.club(), g = C.general();
+    return { k: c.i, ty: "pro", sal: salaire(g, c, "esp"), an: ri(2, 3), ro: g >= M.niv(c.r) - 5 ? "rot" : "esp", m: 0, nu: ri(30, 49) };
+  }
+  function surveiller() {
+    const s = S(), g = C.general(), a = C.age(), n = notes(), moi = C.club(), L = s.mk.iv;
+    for (const v of L) {
+      v.s = cl(v.s + (n - 6.75) * 14 + (s.pro ? 4 : 2) + rd(-9, 9) + (s.mk.li ? 8 : 0), 0, 100);
+      if (v.k === s.k) v.s = 0;
+    }
+    s.mk.iv = L.filter((v) => v.s > 8).sort((x, y) => y.s - x.s).slice(0, 8);
+    const veut = (s.pro ? 3 : 2) + Math.floor(s.re / 18) + (s.mk.li ? 2 : 0);
+    if (s.mk.iv.length < Math.min(8, veut)) {
+      const pr = s.pro, ok = W().c.filter((c) => c.d === 0 && c.i !== s.k && c.i !== (s.pret && s.pret.k) && !s.mk.iv.some((v) => v.k === c.i) && (pr ? M.niv(c.r) >= g - 5 && M.niv(c.r) <= g + (n > 7.3 ? 7 : n > 6.8 ? 4.5 : 2) : c.r >= moi.r - 9 && c.r <= moi.r + (n > 7.4 ? 26 : n > 7 ? 14 : 5)));
+      if (ok.length) {
+        const w = ok.map((c2) => (pays(c2) === pays(moi) ? 3.2 : zone(c2) === zone(moi) ? 1.3 : 0.8) * (pr ? 1 : pays(c2) === pays(moi) ? 2 : 0.55) * (c2.r > moi.r ? 1.5 : 1) * (pays(c2) === s.me.nat ? 1.6 : 1));
+        let t = R() * w.reduce((x, y) => x + y, 0), c = ok[0];
+        for (let i = 0; i < ok.length; i++) if ((t -= w[i]) < 0) {
+          c = ok[i];
+          break;
+        }
+        s.mk.iv.push({ k: c.i, s: rd(14, 34) + (n - 6.6) * 16 + s.re * 0.18 });
+      }
+    }
+    s.mk.iv.sort((x, y) => y.s - x.s);
+  }
+  const etape = (v) => !permis(cb(v.k)) ? "Possible sur exception" : v.s > 66 ? "Prêt à faire une offre" : v.s > 38 ? "Intéressé" : "T’observe";
+  let oid = 1;
+  function offre(k, ty) {
+    const s = S(), c = cb(k), g = C.general(), ro = roleVu(c), v = C.valeur();
+    const f = ty === "pret" ? 0 : ty === "libre" || ty === "centre" ? 0 : Math.round(v * rd(0.82, 1.35) * (s.mk.li ? 0.92 : 1) * 10) / 10;
+    return { id: oid++, k, ty, m: f, sal: ty === "centre" ? 0 : ty === "pret" ? s.ct ? s.ct.sal : 0 : salaire(g, c, ro), an: ty === "pret" ? 1 : C.age() > 32 ? 1 : C.age() > 29 ? 2 : ri(3, 5), ro, nu: ri(7, 33), st: ty === "pret" || ty === "libre" || ty === "centre" ? "toi" : "club", es: 0, ...ty === "pret" && s.pro && R() < 0.45 ? { op: Math.max(0.05, Math.round(v * rd(0.85, 1.25) * 100) / 100) } : {} };
+  }
+  function prets(n, ou, clb) {
+    const s = S(), g = C.general(), moi = C.club(), L = [], pris = new Set(s.mk.of.map((o) => o.k)), ok = W().c.filter((c) => c.d < 2 && c.i !== s.k && !pris.has(c.i) && permis(c) && (s.pro ? M.niv(c.r) <= g + 2.5 && M.niv(c.r) >= g - 7 : c.r <= moi.r + 4 && c.r >= moi.r - 26) && (ou !== "pays" || pays(c) === s.me.nat) && (ou !== "ici" || pays(c) === pays(moi)) && (ou !== "loin" || pays(c) !== pays(moi)));
+    if (s.pro && ok.filter((c) => c.d === 0).length >= n) {
+      for (let i = ok.length - 1; i >= 0; i--) if (ok[i].d) ok.splice(i, 1);
+    }
+    while (L.length < n && ok.length) {
+      const w = ok.map((c) => pays(c) === pays(moi) ? 3 : zone(c) === zone(moi) ? 1.2 : 0.7);
+      let t = R() * w.reduce((x, y) => x + y, 0), i = 0;
+      for (; i < ok.length - 1; i++) if ((t -= w[i]) < 0) break;
+      const q = ok.splice(i, 1)[0], o = offre(q.i, "pret");
+      o.ro = roleVu(q) === "esp" ? "rot" : roleVu(q);
+      if (clb) o.clb = 1;
+      L.push(o);
+    }
+    return L;
+  }
+  function clubPrete() {
+    const s = S(), st = C.statut();
+    if (s.pret || C.age() > 25) return false;
+    const p = s.pro ? st === "Espoir" ? 0.55 : st === "Remplaçant" ? 0.4 : st === "Rotation" ? 0.1 : 0 : C.chance(s.slot) < 0.38 ? 0.35 : 0.06;
+    return R() < p;
+  }
+  function offres(ete) {
+    const s = S(), a = C.age(), g = C.general(), L = [], moi = C.club();
+    s.mk.of = [];
+    s.mk.ph = ete ? "ete" : "hiver";
+    if (!s.pro) {
+      if (ete) {
+        for (const v of s.mk.iv) if (v.s > 52 && L.length < 3) {
+          const ok = permis(cb(v.k));
+          if (!ok && R() > 0.55) continue;
+          const o = offre(v.k, "centre");
+          if (!ok) o.exc = 1;
+          L.push(o);
+        }
+      }
+      if (!s.pret) {
+        if (s.mk.pr) L.push(...prets(ri(2, 4), s.mk.pr === "loin" ? "tout" : s.mk.pr));
+        else if (clubPrete()) L.push(...prets(ri(1, 2), "ici", 1));
+      }
+      s.mk.of = L;
+      return L;
+    }
+    if (s.lib) {
+      const c = W().c.filter((c2) => c2.d === 0 && M.niv(c2.r) <= g + 4 && M.niv(c2.r) >= g - 11 && permis(c2)).sort((x, y) => y.r - x.r), n = ri(2, 4);
+      const p = c.slice(0, Math.max(6, Math.floor(c.length * 0.35))), ici = W().c.filter((c2) => c2.d < 2 && c2.i !== s.k && (pays(c2) === pays(moi) || pays(c2) === s.me.nat) && M.niv(c2.r) <= g + 5 && M.niv(c2.r) >= g - 14).sort((x, y) => y.r - x.r).slice(0, 8);
+      for (let i = 0; i < 2 && ici.length && R() < 0.8; i++) {
+        const q = ici.splice(Math.floor(R() * ici.length), 1)[0];
+        if (p.includes(q)) p.splice(p.indexOf(q), 1);
+        L.push(offre(q.i, "libre"));
+      }
+      for (let i = 0; i < n && p.length; i++) {
+        const q = p.splice(Math.floor(R() * p.length), 1)[0];
+        L.push(offre(q.i, "libre"));
+      }
+      if (s.pro && !s.fl.lache && s.di > 28 && M.niv(moi.r) <= g + 9 && M.niv(moi.r) >= g - 16 && R() < 0.85) L.unshift(offre(s.k, "libre"));
+      if (!L.length) {
+        const q = W().c.filter((c2) => c2.d < 2).sort((x, y) => Math.abs(M.niv(x.r) - g + 3) - Math.abs(M.niv(y.r) - g + 3))[0];
+        L.push(offre(q.i, "libre"));
+      }
+      s.mk.of = L;
+      return L;
+    }
+    for (const v of s.mk.iv) {
+      const lib = permis(cb(v.k));
+      if (v.k === s.k || !lib && R() > 0.55) continue;
+      const p = (v.s - 36) / 55 + (s.mk.li ? 0.3 : 0) + (ete ? 0.05 : -0.12) + (s.ct && s.ct.fin <= s.y + 1 ? 0.15 : 0);
+      if (R() < p && L.length < 4) {
+        const o = offre(v.k, "transfert");
+        if (!lib) o.exc = 1;
+        const bu = cb(v.k).b, court = s.mk.li || s.ct && s.ct.fin <= s.y + 1;
+        if (bu * 1.4 < o.m) {
+          if (bu * 1.4 < o.m * 0.6 && !court) {
+            if (!s.pret && !/^Titulaire/.test(C.statut()) && R() < 0.6 && lib) L.push(offre(v.k, "pret"));
+            continue;
+          }
+          o.m = Math.round(bu * rd(0.8, 1.3) * 100) / 100;
+        }
+        if (o.m > 0.01 || s.mk.li) L.push(o);
+      }
+    }
+    if (!s.pret) {
+      s.mk.of = L;
+      if (s.mk.pr) L.push(...prets(ri(2, 4), s.mk.pr));
+      else if (!L.some((o) => o.ty === "pret") && clubPrete()) L.push(...prets(ri(1, 3), "tout", 1));
+    }
+    s.mk.of = L;
+    return L;
+  }
+  function reponseClub(o) {
+    const s = S(), v = C.valeur(), cle = C.statut() === "Titulaire indiscutable" ? 1.35 : C.statut() === "Titulaire" ? 1.12 : 0.8, ve = v * cle * (s.mk.li ? 0.72 : 1) * (s.ct && s.ct.fin <= s.y + 1 ? 0.7 : 1) * cl(1.05 - (cb(o.k).r - C.club().r) * 0.018, 0.45, 1.1);
+    if (s.ct && s.ct.cl && o.m >= s.ct.cl) {
+      o.st = "toi";
+      return { ok: 1, t: "La clause libératoire est payée. Ton club ne peut pas s’y opposer." };
+    }
+    if (o.m >= ve * rd(0.8, 1.05)) {
+      o.st = "toi";
+      return { ok: 1, t: `Ton club accepte ${C.mio(o.m)}. À toi de décider.` };
+    }
+    o.st = "non";
+    return { ok: 0, t: `Ton club refuse ${C.mio(o.m)}. Il t’estime à ${C.mio(Math.max(ve, o.m * 1.1))}.` };
+  }
+  const nbP = (c, p) => c.j.filter((j) => M.APT[p][j.p] <= 4).length, mieux = (c, p) => c.j.slice().sort((a, b) => b.o - M.APT[p][b.p] - (a.o - M.APT[p][a.p]))[0];
+  function insister(o) {
+    const s = S();
+    s.di = cl(s.di - 12, 0, 100);
+    s.co = cl(s.co - 8, 0, 100);
+    s.su = cl(s.su - 10, 0, 100);
+    if (R() < 0.42 + (s.mk.li ? 0.15 : 0)) {
+      o.m = Math.round(o.m * rd(1.05, 1.2) * 10) / 10;
+      o.st = "toi";
+      return { ok: 1, t: "Le président cède. L’offre est acceptée, mais les supporters l’ont mal pris." };
+    }
+    o.st = "non";
+    o.ins = 1;
+    return { ok: 0, t: "Le président ne bouge pas : pour lui, l’offre est trop basse et il n’a personne pour te remplacer. L’ambiance est lourde." };
+  }
+  function negocier(o, q) {
+    const s = S(), c = cb(o.k);
+    o.es = (o.es || 0) + 1;
+    const p = cl(0.62 - (o.es - 1) * 0.2 + (s.re - 20) * 4e-3 + (C.general() - M.niv(c.r)) * 0.035 + (s.sv.agent ? 0.1 : 0), 0.08, 0.92);
+    if (R() < p) {
+      if (q === "sal") {
+        const n = Math.round(o.sal * rd(1.08, 1.24) / 5) * 5;
+        o.sal = Math.max(o.sal + 5, n);
+        return { ok: 1, t: `Accord : ${C.euro(o.sal)} par semaine.` };
+      }
+      if (q === "role") {
+        const L = ["esp", "rot", "tit", "star"], i = L.indexOf(o.ro);
+        if (i < 3) {
+          o.ro = L[i + 1];
+          return { ok: 1, t: `On te promet un rôle : ${RO[o.ro].toLowerCase()}.` };
+        }
+        return { ok: 0, t: "Tu es déjà au sommet de leur hiérarchie." };
+      }
+      if (q === "an") {
+        o.an = o.an >= 5 ? 2 : o.an + 1;
+        return { ok: 1, t: `Durée : ${o.an} an${o.an > 1 ? "s" : ""}.` };
+      }
+      if (q === "cl") {
+        o.cl = Math.round(C.valeur() * rd(1.6, 2.4) * 10) / 10;
+        return { ok: 1, t: `Clause libératoire : ${C.mio(o.cl)}.` };
+      }
+    }
+    if (o.es >= 3 && R() < 0.4) {
+      o.st = "mort";
+      return { ok: 0, t: "Tu en demandes trop. Ils retirent leur offre." };
+    }
+    return { ok: 0, t: q === "sal" ? "Ils ne montent pas plus haut : tu serais mieux payé que leurs joueurs du même statut." : q === "role" ? ((m) => m && m.o >= C.geff(s.pos) - 1 ? `Le coach ne promet rien : ${m.n} est à ${Math.round(m.o)} à ton poste, et toi à ${Math.round(C.geff(s.pos))}.` : "Le coach ne promet rien : il veut d’abord te voir à l’entraînement.")(mieux(c, s.pos)) : q === "an" ? C.age() > 29 ? `Ils refusent : à ${C.age()} ans, le club ne signe pas plus long.` : "Ils refusent : le club garde la même durée pour tous ses nouveaux joueurs." : "Ils refusent : le club ne veut pas te voir partir à un prix fixé d’avance." };
+  }
+  function signer(o, hiver2) {
+    const s = S(), av = s.k, n = cb(o.k), a = cb(av);
+    if (n.j.length < 14) M.peupler(n, s.y);
+    s.fl.lache = 0;
+    if (o.k === av && o.ty === "libre") {
+      s.ct = { sal: o.sal, fin: s.y + o.an, cl: o.cl || 0, role: o.ro };
+      s.role = o.ro;
+      s.lib = 0;
+      Argent.signe(o);
+      s.mk.lw = null;
+      s.di = cl(s.di + 8, 0, 100);
+      s.su = cl(s.su + 8, 0, 100);
+      s.mo = cl(s.mo + 5, 0, 100);
+      s.ar += Math.round(o.sal * 8);
+      s.mk.of = [];
+      return;
+    }
+    if (hiver2) clore();
+    if (o.ty === "pret") {
+      s.pret = { k: av, y: s.y + 1, op: o.op || 0, ro: o.ro };
+      s.k = o.k;
+    } else {
+      s.k = o.k;
+      s.ka = s.pro ? s.ka : o.k;
+      s.pret = null;
+      s.lib = 0;
+      if (o.ty !== "centre") {
+        if (o.m) {
+          n.b -= o.m;
+          a.b += o.m * 0.8;
+        }
+        C.devenirPro({ sal: o.sal, fin: s.y + o.an, cl: o.cl || 0, role: o.ro });
+        s.ar += Math.round(o.sal * (o.ty === "libre" ? 10 : 5));
+      }
+      s.re = cl(s.re + (n.r > a.r ? 1.5 : 0), 0, 100);
+      if (o.ty !== "centre") Argent.signe(o);
+    }
+    s.mk.lw = null;
+    W().tr.push({ n: s.me.fn + " " + s.me.ln, u: 0, moi: 1, o: C.general(), p: 0, c: s.me.nat, f: "", de: av, a: o.k, m: o.m || 0, t: o.ty === "pret" ? "prêt" : o.ty === "libre" ? "libre" : o.ty === "centre" ? "jeunes" : "achat", s: hiver2 ? "h" : "e", y: W().y });
+    s.eqi = null;
+    s.fl.int = null;
+    s.fl.rap = null;
+    s.mk.jr.push({ y: s.y, h: hiver2 ? 1 : 0, de: av, a: o.k, m: o.m || 0, t: o.ty, sal: o.sal });
+    s.role = o.ro || "esp";
+    s.co = ri(46, 58);
+    s.ve = ri(40, 52);
+    s.su = o.ty === "pret" ? 35 : cl(25 + s.re * 0.35, 15, 70);
+    s.di = 52;
+    s.mo = cl(s.mo + 8, 0, 100);
+    s.dem = null;
+    s.mk.li = 0;
+    s.mk.pr = 0;
+    s.mk.of = [];
+    s.mk.iv = s.mk.iv.filter((v) => v.k !== s.k);
+    s.cap = 0;
+    s.fl.neuf = 1;
+    if (!s.pro) C.copains(1);
+    M.forces();
+    if (hiver2) entrer();
+  }
+  function clore() {
+    const s = S(), se = s.sea, to = C.cumul(se.st);
+    Appels.fermer();
+    Base.fermer(1);
+    s.his.push({ y: s.y, k: s.k, e: se.e, L: se.L.id, d: se.L.d, pr: s.pret ? 1 : 0, rg: 0, mi: 1, m: to.m, mn: to.mn, b: to.b, p: to.p, n: to.m ? Math.round(to.n / to.m * 100) / 100 : 0, hm: to.hm, cj: to.cj, cr: to.cr, st: { tir: to.tir, cad: to.cad, pas: to.pas, pok: to.pok, dri: to.dri, tac: to.tac, int: to.int, cle: to.cle }, nat: C.cumul(se.st, ["N", "T"]), ac: Palma.abrege(se.st), nu: s.me.num, g: C.general(), g0: se.deb.g, val: C.valeur() });
+    s.tmpD = s.d;
+    s.tmpG = se.deb.g;
+  }
+  function entrer() {
+    const s = S(), d = s.tmpD;
+    C.saison();
+    const se = s.sea;
+    se.cal = se.cal.filter((f) => f.d >= d || f.c === "L" || f.c === "Y");
+    se.i = se.cal.findIndex((f) => f.d >= d);
+    if (se.i < 0) se.i = se.cal.length;
+    se.cal = se.cal.filter((f, i) => i < se.i || !(C.CONT[f.c] && f.r === void 0 && f.j > 1 && i >= se.i && !se.cal.some((x) => x.c === f.c && x.j === 1)));
+    se.arr = d;
+    s.d = d;
+    for (const c of ["C", "CL", "C3", "JC"]) if (se.cal.some((f, i) => i >= se.i && f.c === c)) {
+      const v = Tableau.encore(c);
+      if (v && !v.includes(s.k)) {
+        se.vie[c] = 0;
+        for (let i = se.cal.length - 1; i >= se.i; i--) if (se.cal[i].c === c) se.cal.splice(i, 1);
+      }
+    }
+    for (let i = se.cal.length - 1; i >= se.i; i--) if (C.CONT[se.cal[i].c]) se.cal.splice(i, 1);
+    for (const c of ["YE", "CI"]) if (se.cal.some((f, i) => i >= se.i && f.c === c) && R() < 0.6) {
+      for (let i = se.cal.length - 1; i >= se.i; i--) if (se.cal[i].c === c) se.cal.splice(i, 1);
+      se.vie[c] = 0;
+    }
+    se.hiv = 1;
+    se.deb.g = s.tmpG;
+    C.date();
+  }
+  function demanderTransfert() {
+    const s = S(), st = C.statut();
+    s.mk.dt = (s.mk.dt || 0) + 1;
+    const cle = st.startsWith("Titulaire"), p = cl(0.45 + (s.di - 50) * 6e-3 - (cle ? 0.22 : -0.2) + (s.ct && s.ct.fin <= s.y + 1 ? 0.25 : 0) + (s.mk.dt > 1 ? 0.12 : 0), 0.08, 0.95);
+    s.su = cl(s.su - 7, 0, 100);
+    s.co = cl(s.co - 5, 0, 100);
+    if (s.mk.li) return { ok: 1, t: "Tu es déjà sur la liste des transferts. Les clubs intéressés se manifestent pendant les mercatos." };
+    if (R() < p) {
+      s.mk.li = 1;
+      for (const v of s.mk.iv) v.s = cl(v.s + 16, 0, 100);
+      surveiller();
+      return { ok: 1, t: "Le président accepte de t’écouter partir. Tu es sur la liste des transferts : les clubs intéressés vont se manifester à la prochaine fenêtre." };
+    }
+    s.di = cl(s.di - 6, 0, 100);
+    return { ok: 0, t: cle ? "Refusé : tu es titulaire, et le club n’a personne d’aussi bon à ton poste cette saison." : `Refusé pour l’instant : il n’y a que ${Math.max(1, nbP(C.club(), s.pos))} joueurs à ton poste. Le directeur sportif veut d’abord trouver un remplaçant.` };
+  }
+  function rentrer() {
+    const s = S(), p = s.pret, av = s.k;
+    if (!p) return { ok: 0, t: "Tu n’es pas en prêt." };
+    if (s.ph !== "hiver") return { ok: 0, t: "Un prêt ne peut s’arrêter qu’en janvier, pendant le mercato d’hiver. Sinon, tu rentres à la fin de la saison." };
+    if (R() >= 0.7) return { ok: 0, t: "Refusé : ton club préfère que tu continues à jouer là-bas jusqu’en juin." };
+    clore();
+    s.k = p.k;
+    s.pret = null;
+    s.mk.jr.push({ y: s.y, h: 1, de: av, a: p.k, m: 0, t: "retour" });
+    s.role = s.ct ? s.ct.role || "rot" : "esp";
+    s.co = 48;
+    s.mk.of = [];
+    if (!s.pro) C.copains(1);
+    M.forces();
+    entrer();
+    s.ph = "saison";
+    return { ok: 1, t: `Ton prêt s’arrête : tu rentres à ${cb(p.k).n} dès maintenant.` };
+  }
+  function finPret() {
+    const s = S(), p = s.pret;
+    if (!p) return null;
+    const av = s.k, L = s.res.filter((r) => r.mn && r.k === av), n = L.length ? L.reduce((a, r) => a + r.n, 0) / L.length : 0;
+    s.k = p.k;
+    s.pret = null;
+    s.co = 50;
+    s.mk.jr.push({ y: s.y + 1, h: 0, de: av, a: p.k, m: 0, t: "retour" });
+    if (!s.pro) C.copains(1);
+    const aime = n >= 6.85 && L.length >= 6;
+    if (aime) {
+      let v = s.mk.iv.find((v2) => v2.k === av);
+      if (!v) s.mk.iv.unshift(v = { k: av, s: 0 });
+      v.s = 92;
+    }
+    return { de: av, a: p.k, op: aime && p.op && s.pro ? p.op : 0, aime };
+  }
+  function demanderPret(ou) {
+    const s = S(), st = C.statut(), cle = st.startsWith("Titulaire");
+    if (s.pret) return { ok: 0, t: "Tu es déjà en prêt." };
+    if (C.age() > 27) return { ok: 0, t: "À ton âge, le club préfère un vrai transfert." };
+    if (R() < (cle ? 0.12 : 0.86)) {
+      s.mk.pr = ou;
+      s.co = cl(s.co - 1, 0, 100);
+      return { ok: 1, t: "Le club est d’accord : un prêt te fera jouer. Les propositions arriveront à la prochaine fenêtre." };
+    }
+    return { ok: 0, t: cle ? "Refusé : tu es titulaire, un prêt sert à ceux qui ne jouent pas." : s.pro ? `Refusé : il n’y a que ${Math.max(1, nbP(C.club(), s.pos))} joueurs à ton poste, le coach a besoin de toi.` : "Refusé : ton éducateur veut te garder sous ses yeux encore quelques mois." };
+  }
+  function seProposer(k) {
+    const s = S(), c = cb(k), g = C.general(), d = g - M.niv(c.r), n = notes();
+    s.mk.pp = (s.mk.pp || 0) + 1;
+    const be = c.j.length ? C.geff(s.pos) - Math.max(0, ...c.j.map((j) => j.o - M.APT[s.pos][j.p])) : d;
+    const p = s.pro ? cl(0.42 + d * 0.075 + be * 0.03 + (n - 6.8) * 0.28 + s.re * 2e-3, 0.02, 0.93) : cl(0.4 + (C.club().r - c.r) * 0.03 + (n - 6.8) * 0.4, 0.03, 0.9), lib = permis(c);
+    if (R() < p * (lib ? 1 : 0.7)) {
+      let v = s.mk.iv.find((v2) => v2.k === k);
+      if (!v) s.mk.iv.push(v = { k, s: 0 });
+      v.s = Math.max(v.s, ri(58, 84));
+      s.mk.iv.sort((x, y) => y.s - x.s);
+      s.mk.iv = s.mk.iv.slice(0, 9);
+      return { ok: 1, t: `${c.n} (${M.lieu(c)}) répond : ton profil les intéresse. Ils pourraient faire une offre à la prochaine fenêtre${lib ? "" : ", si la FIFA accorde une exception"}.` };
+    }
+    return { ok: 0, t: d < -7 ? `${c.n} (${M.lieu(c)}) te suit, mais juge que tu n’as pas encore le niveau.` : be < -4 ? `${c.n} (${M.lieu(c)}) a déjà mieux à ton poste.` : n < 6.7 ? `${c.n} (${M.lieu(c)}) attend que tu enchaînes de meilleurs matchs.` : s.pro && nbP(c, s.pos) >= 3 ? `${c.n} (${M.lieu(c)}) a déjà ${nbP(c, s.pos)} joueurs à ton poste.` : `${c.n} (${M.lieu(c)}) a déjà bouclé son budget${s.pro ? " : il lui reste " + C.mio(c.b) : " de formation cette année"}.` };
+  }
+  function prolonger() {
+    const s = S(), c = C.club(), g = C.general(), ro = roleVu(c), d = g - M.niv(c.r);
+    if (s.pret) return { ok: 0, t: "Pendant un prêt, c’est ton club d’origine qui décide. Attends ton retour." };
+    if (s.mk.pl === s.y) return { ok: 0, t: "Vous avez déjà discuté cette saison." };
+    s.mk.pl = s.y;
+    if (R() < cl(0.62 + d * 0.06 + (s.di - 50) * 6e-3 + (notes() - 6.8) * 0.25 - (C.age() > 32 ? 0.2 : 0), 0.05, 0.97)) {
+      const o = { k: s.k, ty: "prol", sal: Math.max(Math.round((s.ct ? s.ct.sal : 0) * 1.05 / 5) * 5, salaire(g, c, ro)), an: C.age() > 32 ? 1 : C.age() > 29 ? 2 : ri(3, 4), ro, es: 0, m: 0, st: "toi", nu: s.me.num };
+      return { ok: 1, o, t: "Le club veut continuer avec toi." };
+    }
+    return { ok: 0, t: d < -6 ? "Le club ne prolonge pas : il pense que tu ne joueras pas assez." : s.ct && s.ct.fin > s.y + 2 ? `Rien ne presse pour eux : ton contrat court encore jusqu’en ${s.ct.fin}.` : notes() < 6.8 ? "Le club attend de meilleurs matchs avant de prolonger." : "Le club attend de connaître son budget de la saison prochaine." };
+  }
+  function signerProl(o) {
+    const s = S();
+    s.ct = { sal: o.sal, fin: s.y + 1 + o.an, cl: o.cl || 0, role: o.ro, pb: s.ct && s.ct.pb || 0 };
+    Argent.signe(o);
+    s.role = o.ro;
+    s.di = cl(s.di + 6, 0, 100);
+    s.su = cl(s.su + 6, 0, 100);
+    s.mo = cl(s.mo + 5, 0, 100);
+  }
+  const poids = () => {
+    const s = S(), st = C.statut();
+    return !s.pro ? 0 : (s.cap ? 3 : st === "Titulaire indiscutable" ? 2 : st === "Titulaire" ? 1 : 0) + (s.di > 70 ? 1 : 0);
+  };
+  function chercher(q) {
+    const s = S(), y = s.y, o = [], t = (q.t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    for (const c of W().c) {
+      if (c.i === s.k || q.L && c.L !== q.L) continue;
+      for (const p of c.j) {
+        if (q.p !== void 0 && q.p !== "" && p.p !== +q.p) continue;
+        if (t && !p.n.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(t) && !c.n.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(t)) continue;
+        const v = M.valeur(p, y, c);
+        if (q.b && v > C.club().b * 1.6) continue;
+        o.push([p, c, v]);
+      }
+    }
+    return o.sort((a, b) => b[0].o - a[0].o).slice(0, q.n || 40);
+  }
+  function proposer(p, c, o = {}) {
+    const s = S(), k = C.club(), T = M.niv(k.r), y = s.y, a = y - p.a, E = [], inf = poids(), v = M.valeur(p, y, c), me = k.j.filter((q3) => q3.p === p.p).sort((x, z) => z.o - x.o), be = me[0] ? p.o - me[0].o : 9, px = v * rd(1, 1.3) * (c.j.filter((q3) => q3.p === p.p && q3.o > p.o).length ? 1 : 1.25);
+    s.mk.rc = (s.mk.rc || 0) + 1;
+    let q = cl(0.45 + be * 0.07 + (s.co - 50) * 6e-3 + inf * 0.09 + (p.o - T) * 0.04, 0.04, 0.96);
+    if (R() > q) {
+      E.push(["Le coach", 0, be < -2 ? `Il a déjà mieux à ce poste avec ${me[0].n}.` : p.o < T - 4 ? "Il ne le trouve pas assez fort pour l’équipe." : "Il préfère renforcer un autre poste."]);
+      return { ok: 0, E };
+    }
+    E.push(["Le coach", 1, be > 1 ? "Il est d’accord : ce serait un vrai plus." : "Il dit oui, pour faire jouer la concurrence."]);
+    if (px > k.b * 1.25) {
+      E.push(["La direction", 0, `Trop cher : environ ${C.mio(px)}, et le budget est de ${C.mio(k.b)}.`]);
+      return { ok: 0, E };
+    }
+    q = cl(0.7 + (k.b / px - 1) * 0.12 + (s.di - 50) * 5e-3 + inf * 0.06 - (a > 30 ? 0.3 : 0) - (a > 32 ? 0.3 : 0), 0.05, 0.97);
+    if (R() > q) {
+      E.push(["La direction", 0, a > 30 ? `À ${a} ans, elle refuse de payer pour lui.` : "Elle garde l’argent pour une autre priorité."]);
+      return { ok: 0, E };
+    }
+    E.push(["La direction", 1, `Elle débloque ${C.mio(px)}.`]);
+    const cle = c.j.filter((z) => z.o > p.o).length < 3;
+    q = cl(0.72 - (cle ? 0.34 : 0) + (p.e <= y + 1 ? 0.22 : 0) - (c.r > k.r + 4 ? 0.3 : 0) + (o.plus ? 0.2 : 0), 0.04, 0.97);
+    if (p.l >= 0) {
+      E.push([c.n, 0, "Il est prêté : il faudrait négocier avec son club d’origine."]);
+      return { ok: 0, E };
+    }
+    if (R() > q) {
+      E.push([c.n, 0, cle ? "C’est un de leurs meilleurs joueurs, il n’est pas à vendre." : "Ils demandent beaucoup plus."]);
+      return { ok: 0, E };
+    }
+    E.push([c.n, 1, p.e <= y + 1 ? "Il arrive en fin de contrat : ils acceptent de vendre." : "Ils acceptent l’offre."]);
+    const en = M.envie(p, c, k, y), am = p.c === s.me.nat ? 2.5 : 0, q2 = cl(0.5 + (en + am) * 0.055 + (be < -3 ? -0.2 : 0) + s.re * 15e-4, 0.03, 0.97);
+    if (R() > q2) {
+      E.push([p.n, 0, k.r < c.r - 3 ? "Il ne veut pas descendre d’un cran." : be < -3 ? "Il a peur de ne pas jouer." : (M.LF[k.L] || 0.1) < (M.LF[c.L] || 0.1) * 0.7 ? "Le salaire proposé est trop bas pour lui." : "Il préfère rester dans son club."]);
+      return { ok: 0, E };
+    }
+    E.push([p.n, 1, am ? "Il est de ton pays, et tu l’as convaincu. Il signe." : "Il veut jouer avec toi. Il signe."]);
+    k.b = Math.max(0, k.b - px);
+    c.b += px * 0.8;
+    M.bouge(p, c, k);
+    p.e = y + ri(2, 4);
+    M.note(s.mk.ph === "hiver" ? "h" : "e", p, c.i, k.i, px, "achat");
+    M.forces();
+    s.am.push({ n: p.n, u: p.u, y });
+    s.ve = cl(s.ve + 3, 0, 100);
+    if (!c.j.some((z) => z.p === p.p)) M.peupler(c, y);
+    return { ok: 1, E };
+  }
+  function avisFormation(f) {
+    const s = S(), c = C.club(), pr = C.prem0(), k = pr ? c.k : Conseils.chef(), fit = pr ? M.onze(c, f).reduce((a, q) => a + q.o, 0) / 11 - M.onze(c, s.tac.f).reduce((a, q) => a + q.o, 0) / 11 : Conseils.ecart(f) * 0.5, L = s.res.filter((r) => !r.nat).slice(-5), pt = L.reduce((a, r) => a + (r.v > 0 ? 3 : r.v === 0 ? 1 : 0), 0), mauv = L.length >= 4 && pt <= 5, ga = k.f2 === f;
+    let p = 0.12 + (s.co - 50) / 115 + k.ou / 260 + (s.cap ? 0.16 : 0) + ((pr ? C.statut().startsWith("Titulaire") : C.chance(s.slot) > 0.66) ? 0.12 : 0) + fit * 0.07 + (mauv ? 0.14 : 0) + (ga ? 0.18 : 0) - (k.ph === 4 && /^(3-4-3|4-3-3)$/.test(f) ? 0.12 : 0) - (k.ph === 1 && /^5/.test(f) ? 0.15 : 0);
+    return { p: cl(p, 0.03, 0.92), fit, ga, mauv };
+  }
+  function proposerFormation(f) {
+    const s = S(), k = C.prem0() ? C.club().k : Conseils.chef();
+    if (!Conseils.peut()) return { ok: 0, t: "Chez les plus jeunes, c’est l’éducateur qui choisit. À partir des U21, il écoutera tes idées." };
+    if (s.tac.es) return { ok: 0, t: `Un essai est déjà en cours en ${s.tac.es.f}.` };
+    if (s.mk.fo === s.sea.i) return { ok: 0, t: "Tu lui en as déjà parlé cette semaine." };
+    s.mk.fo = s.sea.i;
+    const a = avisFormation(f);
+    if (R() < a.p) {
+      const n = 4;
+      s.tac.es = { f, av: s.tac.f, n, t: n, p: 0 };
+      s.tac.f = f;
+      s.co = cl(s.co + 1, 0, 100);
+      C.slotAuto();
+      return { ok: 1, t: `${k.n} accepte d’essayer le ${f} pendant ${n} matchs. S’il gagne assez de points, il le garde.` };
+    }
+    s.co = cl(s.co - 2, 0, 100);
+    return { ok: 0, t: a.fit < -1.2 ? `${k.n} refuse : l’effectif n’est pas fait pour le ${f}.` : s.co < 45 ? `${k.n} refuse : il ne te fait pas encore assez confiance.` : `${k.n} garde son ${s.tac.f} : ${s.res.filter((r) => !r.nat).slice(-5).reduce((a2, r) => a2 + (r.v > 0 ? 3 : r.v === 0 ? 1 : 0), 0)} points pris sur les 5 derniers matchs, il ne veut rien changer.` };
+  }
+  function demanderPoste(p) {
+    const s = S(), k = C.club().k, f = C.slots(s.tac.f);
+    if (!f.includes(p)) return { ok: 0, t: `Ce poste n’existe pas en ${s.tac.f}. Propose d’abord un autre système.` };
+    if (C.mait(p) < 35) return { ok: 0, t: "Tu ne connais pas encore assez ce poste. Apprends-le à l’entraînement." };
+    const c = C.chance(p), q = cl(0.3 + (C.mait(p) - 50) * 8e-3 + (s.co - 50) * 9e-3 + (s.pro ? k.ou / 320 : 0.3) + (c - 0.5) * 0.5, 0.05, 0.95);
+    if (R() < q) {
+      s.dem = p;
+      C.slotAuto();
+      s.co = cl(s.co + 1, 0, 100);
+      return { ok: 1, t: `D’accord : ${s.pro ? k.n : "ton éducateur"} te verra en ${C.POS[p][0].toLowerCase()} dès le prochain match.` };
+    }
+    s.co = cl(s.co - 1, 0, 100);
+    return { ok: 0, t: c < 0.35 ? "Refusé : la concurrence est trop forte à ce poste." : `Refusé pour l’instant : tu vaux ${Math.round(C.geff(s.slot))} à ton poste actuel, et ${Math.round(C.geff(p))} à celui-là.` };
+  }
+  function listeClub() {
+    const s = S(), st = C.statut();
+    if (!s.pro || s.pret || s.mk.li || s.lib || s.mk.jr.some((j) => j.y === s.y && j.a === s.k)) return null;
+    let p = st === "Espoir" ? 0.3 : st === "Remplaçant" ? 0.26 : st === "Rotation" ? 0.07 : 0.01, w = st === "Espoir" || st === "Remplaçant" ? "joue" : "";
+    if (s.co < 32) {
+      p += 0.16;
+      w = w || "coach";
+    }
+    if (s.di < 30) {
+      p += 0.12;
+      w = w || "dir";
+    }
+    if (s.bl && s.bl.n >= 8) {
+      p += 0.14;
+      w = "bless";
+    }
+    if (s.ct && s.ct.fin <= s.y + 1 && C.general() < M.niv(C.club().r) - 3) {
+      p += 0.1;
+      w = w || "contrat";
+    }
+    if (s.ct && s.ct.sal > salaire(C.general(), C.club(), roleVu(C.club())) * 1.5) {
+      p += 0.08;
+      w = w || "salaire";
+    }
+    if (R() > p) return null;
+    s.mk.li = 2;
+    s.mk.lw = w || "joue";
+    for (const v of s.mk.iv) v.s = cl(v.s + 14, 0, 100);
+    surveiller();
+    return { t: POURQUOI[s.mk.lw] };
+  }
+  const POURQUOI = { joue: "Le club trouve que tu ne joues pas assez et veut récupérer ta place.", coach: "Le coach ne compte plus sur toi.", dir: "La direction n’a pas aimé tes dernières sorties.", bless: "Ta blessure est longue, et le club veut un joueur prêt tout de suite.", contrat: "Ton contrat se termine bientôt, et le club préfère vendre.", salaire: "Ton salaire pèse trop lourd dans le budget." };
+  function rester() {
+    const s = S(), n = notes(6);
+    if (s.mk.rs === s.y) return { ok: 0, t: "Tu lui as déjà parlé cette saison. Maintenant, il attend des matchs." };
+    s.mk.rs = s.y;
+    if (R() < cl(0.34 + (n - 6.6) * 0.35 + (s.co - 50) * 6e-3 + (s.fl.retour ? 0.05 : 0), 0.06, 0.85)) {
+      s.mk.li = 0;
+      s.mk.lw = null;
+      s.co = cl(s.co + 5, 0, 100);
+      s.di = cl(s.di + 4, 0, 100);
+      return { ok: 1, t: "Le directeur sportif t’enlève de la liste. À toi de jouer, maintenant." };
+    }
+    s.co = cl(s.co + 2, 0, 100);
+    return { ok: 0, t: "Il respecte ton envie de te battre, mais tu restes sur la liste. Les prochains matchs peuvent le faire changer d’avis." };
+  }
+  function leverOption(f) {
+    const s = S(), o = offre(f.de, "transfert");
+    o.m = f.op;
+    o.st = "toi";
+    o.lev = 1;
+    delete o.op;
+    s.mk.of.unshift(o);
+    return o;
+  }
+  function hiver() {
+    const m = M.mercato(0);
+    M.forces();
+    const s = S();
+    s.sea.hiv = 1;
+    surveiller();
+    return m;
+  }
+  return { permis, notes, premier, contrat, seuilPro, surveiller, etape, offres, offre, reponseClub, insister, negocier, signer, demanderTransfert, demanderPret, rentrer, finPret, leverOption, prets, listeClub, rester, POURQUOI, seProposer, prolonger, signerProl, poids, chercher, proposer, avisFormation, proposerFormation, demanderPoste, hiver, RO, roleVu, pays, zone, salaire };
+})();
+if (typeof module !== "undefined") module.exports = Marche;

@@ -1,0 +1,338 @@
+"use strict";
+const Retraite = (() => {
+  const C = Car, M = Monde, S = () => C.S, W = () => M.W, R = () => Math.random(), cl = (v, a, b) => v < a ? a : v > b ? b : v, ri = (a, b) => Math.floor(a + R() * (b - a + 1)), pk = (a) => a[Math.floor(R() * a.length)], E = (t) => Vis.esc(String(t != null ? t : "")), pl = (n, m, p) => n + " " + (n > 1 ? p || m + "s" : m);
+  const V = () => Vie.V(), F = () => Famille.F(), rt = () => S().rt, age = () => C.age(), SA = ["Printemps", "Été", "Automne", "Hiver"], P1 = (x) => String(x && x.n || x || "").split(" ")[0], cb = (i) => W().c[i];
+  const vieux = (e) => S().y - e.y, il = (e) => e.x === "f" ? "elle" : "il", Il = (e) => e.x === "f" ? "Elle" : "Il", mort = (w) => !!(S().dcd && S().dcd[w]);
+  function commencer() {
+    const s = S();
+    if (s.rt) return;
+    s.fl.pa = null;
+    s.sc.q = [];
+    s.bl = null;
+    s.rt = { y0: s.y, a0: age(), n: 1, sa: cl(92 - Math.max(0, age() - 30) * 0.5, 60, 92), bo: 72, tl: 3, q: [], vu: {}, jo: [], me: null, pe: [], vet: { m: 0, b: 0, p: 0 }, mem: 0 };
+    F().q = F().q.filter((x) => /^(naiss|nom)$/.test(x.k));
+    noter("Tu ranges tes crampons. Pas trop loin.");
+    rt().q.push({ k: "jub" }, { k: "met" });
+  }
+  const noter = (t) => {
+    const r = rt();
+    r.jo.unshift({ y: S().y, n: r.n, t });
+    r.jo = r.jo.slice(0, 40);
+  };
+  const bouge = (d, q) => {
+    const r = rt();
+    r[q] = cl(r[q] + d, 0, 100);
+  };
+  function eff(x) {
+    const o = [];
+    for (const m of (x || "").matchAll(/(sa|bo|fa)([+-]\d+)/g)) {
+      const v = +m[2];
+      if (m[1] === "fa") S().fa = cl(S().fa + v, 0, 100);
+      else bouge(v, m[1]);
+      o.push([v, { sa: "Santé", bo: "Bonheur", fa: "Famille" }[m[1]]]);
+    }
+    return o;
+  }
+  const cou = (e) => e.x === "f" ? "tresses" : "court", hab = ["#1f5f8a", "#c2571a", "#1f7a4d", "#7a1f3d", "#40407a", "#e0a01f"];
+  const enfants = () => V().enf || [], petits = () => rt().pe, tribu = () => {
+    const o = [], s = S(), c = V().cp;
+    if (c) o.push({ id: "cp", n: P1(c), t: c.m ? "Ta femme" : "Ta compagne", a: c.a + s.y - c.y, f: 1, peau: c.peau, chev: Plateau.gris(c.chev, c.a + s.y - c.y), sty: c.sty === "chignon" ? "chignon" : "long", c: c.haut });
+    for (const e of enfants()) o.push({ id: "e" + e.u, n: e.n, t: e.x === "f" ? "Ta fille" : "Ton fils", a: vieux(e), f: e.x === "f", peau: s.me.peau, chev: Plateau.gris("#17110f", vieux(e)), sty: cou(e), c: hab[e.u % 6] });
+    for (const e of petits()) o.push({ id: "p" + e.u, n: e.n, t: e.x === "f" ? "Ta petite-fille" : "Ton petit-fils", a: vieux(e), f: e.x === "f", peau: s.me.peau, chev: "#17110f", sty: cou(e), c: hab[e.u % 6] });
+    for (const w of Foyer.ids()) {
+      if (mort(w)) continue;
+      const p = Scn.perso(w), q = Foyer.de(w) || {};
+      o.push({ id: w, n: P1(p), t: p.t, a: p.a, f: q.x === "f", peau: s.me.peau, chev: Plateau.gris("#17110f", p.a), sty: q.x === "f" ? "long" : "ras", c: hab[p.n.length % 6] });
+    }
+    const m = Amie.de();
+    if (m) o.push({ id: "mia", n: P1(m), t: "Ta meilleure amie", a: m.a + s.y - m.y, f: 1, peau: m.peau, chev: Plateau.gris(m.chev, m.a + s.y - m.y), sty: m.sty, c: m.haut });
+    return o;
+  }, corps = (q) => Plateau.perso({ peau: q.peau, chev: q.chev, sty: q.sty, c: q.c, f: q.f && q.a > 12, ech: Plateau.taille(q.a) }), proches = () => {
+    const L = tribu(), sel = rt().avec;
+    return sel ? L.filter((q) => sel.includes(q.id)) : L.filter((q) => /^(cp|e|p)/.test(q.id)).slice(0, 7);
+  };
+  const troupe = (n = 7) => {
+    const L = proches().slice(0, n);
+    return [Plateau.moi(), ...L.map(corps)];
+  };
+  const SOR = {
+    plage: ["La plage", "plage", "sa+3 bo+8 fa+6", ["Le château de sable avait une tribune et un vestiaire.", "Quelqu’un t’a enterré jusqu’au cou. On t’a oublié vingt minutes.", "La mer était à 17 degrés. Tu as dit qu’elle était bonne. Personne ne t’a cru."]],
+    parc: ["Pique-nique au parc", "parc", "bo+7 fa+6", ["Trois fourmis, un ballon crevé, sept sandwichs. Une journée parfaite.", "Tu as fait la sieste. On t’a mis une couronne de pâquerettes. Tu l’as gardée au supermarché.", "Tout le monde a joué à chat. Tu as été le chat pendant une heure et demie."]],
+    montagne: ["Une marche en montagne", "montagne", "sa+6 bo+5 fa+4", ["Le panneau disait deux heures. Le panneau mentait.", "En haut, il y avait une vue immense, et un monsieur qui voulait un autographe.", "Tu as montré le chemin. C’était l’autre."]],
+    marche: ["Le marché, le dimanche", "marche", "bo+5 fa+4", ["Le vendeur de mangues t’a raconté ton plus beau but. Avec les gestes. Et deux mangues.", "Tu as négocié dix minutes pour un melon. Il n’était pas mûr.", "Tout le monde te salue. Tu réponds à tout le monde. Il est 14 h, vous n’avez rien acheté."]],
+    stade: ["Au stade, en tribune", "tribune", "bo+8 fa+5", ["On t’a montré sur l’écran géant. Tu mangeais.", "Tu as commenté tout le match. Le rang de derrière prenait des notes.", "À la 70e, tu as failli te lever pour t’échauffer."]],
+    jardin: ["Un ballon dans le jardin", "jardin", "sa+2 bo+9 fa+7", ["Tu étais gardien. Ils ont marqué onze buts. Tu en as laissé passer dix exprès. Peut-être neuf.", "Le ballon est parti chez le voisin. Il l’a renvoyé, avec un mot : « Bien frappé. »", "Ils voulaient voir ta célébration. Ton dos a demandé un délai."]],
+    tele: ["Un match à la télé", "salon", "bo+5 fa+4", ["Tout le monde s’est endormi à la mi-temps. Sauf le chien.", "Tu as dit « à mon époque » quatre fois. Quelqu’un tenait le compte sur le frigo.", "La télécommande a disparu. Tu étais assis dessus."]]
+  };
+  function sortir(k) {
+    var _a;
+    const r = rt(), q = SOR[k];
+    if (!q || r.tl < 1) return null;
+    r.tl--;
+    const o = eff(q[2]), t = pk(q[3]), J = troupe(), sc = () => k === "jardin" ? Plateau.ballon(J.length > 1 ? J : [J[0], Plateau.perso({ ech: 0.7 })], "jardin") : k === "stade" ? Plateau.assis(J.slice(0, 6), "tribune", { c1: C.club().c1, c2: C.club().c2 }) : k === "tele" ? Plateau.assis(J.slice(0, 6), "salon", { c1: C.club().c1 }) : Plateau.balade(J, q[1]);
+    const av = proches();
+    for (const e of enfants()) if (av.some((z) => z.id === "e" + e.u)) e.l = cl(((_a = e.l) != null ? _a : 70) + 6, 0, 100);
+    if (V().cp && av.some((z) => z.id === "cp")) V().cp.l = cl(V().cp.l + 5, 0, 100);
+    noter(`${q[0]}${av.length ? " avec " + liste(av.map((z) => z.n)) : ", seul"}.`);
+    return { t, o, sc, ti: q[0], av };
+  }
+  const liste = (L) => L.length > 4 ? `${L.slice(0, 3).join(", ")} et ${L.length - 3} autres` : L.length > 1 ? L.slice(0, -1).join(", ") + " et " + L[L.length - 1] : L[0] || "";
+  const SEU = { mar: ["Marcher une heure", "sa+7 bo+2", "Le chien du voisin t’a suivi jusqu’à la boulangerie. Il connaissait le chemin."], jar: ["Le potager", "sa+3 bo+5", "Une tomate. Une seule. Tu lui as donné un prénom."], pec: ["La pêche", "bo+7", "Tu n’as rien pris. C’était le but."], car: ["Les cartes, avec les anciens", "bo+6", "Tu as perdu contre un ancien défenseur. Il t’avait déjà pris le ballon en 2041."], cui: ["Apprendre un plat", "bo+5 fa+4", "Le riz a brûlé d’un côté. L’autre côté était excellent."], med: ["Voir le médecin", "sa+10 bo-1", "Il a dit : « Vous avez les genoux d’un homme qui a beaucoup couru. » Tu as pris ça comme un trophée."] };
+  function seul(k) {
+    const r = rt(), q = SEU[k];
+    if (!q || r.tl < 1) return null;
+    r.tl--;
+    const o = eff(q[1]);
+    noter(q[0] + ".");
+    return { t: q[2], o, ti: q[0] };
+  }
+  function chapitres() {
+    var _a;
+    const s = S(), H = s.his || [], o = [], t = H.reduce((a, h) => [a[0] + h.m, a[1] + h.b, a[2] + h.p], [0, 0, 0]), be = H.slice().sort((a, b) => b.g - a.g)[0], mb = H.slice().sort((a, b) => b.b - a.b)[0], cs = [...new Set(H.map((h) => h.k))], T = s.tro || [], A = (s.aw || []).filter((a) => !/^Nommé/.test(a.n)), v = V();
+    o.push(["Le début", `J’avais 12 ans. On m’a donné un maillot trop grand, à ${E(cb(H[0] ? H[0].k : s.k).n)}. Je l’ai rentré dans mon short. Les autres ont ri. Pas longtemps.`]);
+    o.push(["Les clubs", cs.length > 1 ? `J’ai porté ${cs.length} maillots : ${cs.map((k) => E(cb(k).n)).slice(0, 7).join(", ")}. J’ai appris à dire « bonjour » et « passe » dans chaque vestiaire.` : `Un seul club, toute une vie : ${E(cb((_a = cs[0]) != null ? _a : s.k).n)}. Le gardien du parking connaissait ma voiture.`]);
+    o.push(["Les chiffres", `${pl(t[0], "match")}, ${pl(t[1], "but")}, ${pl(t[2], "passe décisive", "passes décisives")}. J’ai tout noté. Ma mère a tout découpé.`]);
+    if (mb && mb.b) o.push(["La grande saison", `${mb.y}/${mb.y + 1}. ${pl(mb.b, "but")} avec ${E(cb(mb.k).n)}. Cette année-là, le ballon m’écoutait.`]);
+    o.push(["Les coupes", T.length ? `${pl(T.length, "trophée")}. ${T.slice(-3).map((x) => E(x.n) + " " + x.y).join(", ")}. Il y en a un dans la cuisine. On y range les clés.` : "Je n’ai pas soulevé de coupe. J’ai soulevé beaucoup de sacs de ballons. Ça compte aussi."]);
+    o.push(["Les soirées en costume", A.length ? `On m’a donné ${pl(A.length, "prix", "prix")}. ${E(A[A.length - 1].n)}, en ${A[A.length - 1].y}. J’ai toujours eu peur de tomber dans l’escalier.` : "On ne m’a pas donné de prix. On m’a donné des surnoms. Je ne peux pas les écrire ici."]);
+    o.push(["Le rival", s.riv ? `${E(s.riv.n)}. On s’est fait des croche-pieds pendant vingt ans. Le mois dernier, il m’a envoyé des chocolats.` : "Je n’ai pas eu de rival. J’ai eu un miroir. C’était pire."]);
+    o.push(["La maison", v.cp ? `${E(P1(v.cp))} n’a jamais aimé les 0-0. Moi non plus. C’est comme ça que ça a commencé.` : "La maison était souvent vide. J’y mettais la radio, pour le bruit."]);
+    o.push(["Les blessures", `Des genoux, des chevilles, des matchs regardés debout. On apprend beaucoup, assis. On apprend surtout qu’on n’aime pas ça.`]);
+    o.push(["La fin", `À ${rt().a0} ans, j’ai plié mon maillot une dernière fois. Il était à ma taille.`]);
+    return o;
+  }
+  function ecrire() {
+    const r = rt(), L = chapitres();
+    if (r.tl < 1 || r.mem >= L.length) return null;
+    r.tl--;
+    const x = L[r.mem++];
+    const o = eff("bo+5");
+    noter(`Tu écris un chapitre de tes mémoires : « ${x[0]} ».`);
+    if (r.mem === L.length) {
+      noter("Tes mémoires sont en librairie. Le libraire est ému. Le stock aussi.");
+      S().ar = Math.round(S().ar * 1.02 + 2e4);
+    }
+    return { x, n: r.mem, tot: L.length, o };
+  }
+  const MET = { ecole: ["Ton école de foot", "Le mercredi, avec les petits du quartier"], tele: ["Consultant à la télé", "Le dimanche soir, avec du maquillage"], pres: ["Président de ton premier club", "Il manque des filets, et un toit"], rien: ["Ne rien faire", "Enfin"] };
+  const METT = { ecole: ["Un petit a demandé si tu avais connu les dinosaures. Tu as dit oui, en défense centrale.", "Vingt-deux enfants, un seul ballon, aucune position. Tu étais heureux.", "Une petite de 8 ans a fait un grand pont. À toi."], tele: ["Tu as dit « il faut marquer des buts ». L’émission a été reconduite.", "Tu as dessiné une flèche sur l’écran. Elle est restée jusqu’à la météo.", "On t’a coupé le micro. Le match, lui, a continué. Toi aussi."], pres: ["Le toit est réparé. Il pleut maintenant sur les visiteurs.", "Tu as signé un gardien. Il est aussi plombier. Deux problèmes réglés.", "L’équipe est montée. Le maire a pleuré. La fanfare a joué la mauvaise chanson."], rien: ["Tu as regardé un arbre. Il va bien.", "Rien. Tout l’après-midi. C’était très bien."] };
+  const SIT = [["Face au gardien", "Il a 61 ans. Il a gardé ses lunettes."], ["Coup franc", "Vingt mètres. Le mur s’est assis."], ["Contre-attaque", "Enfin, contre-marche. Vous êtes trois contre un."], ["Un centre parfait", "Il arrive sur ton pied gauche. Ton pied gauche est prévenu depuis dix minutes."], ["Un défenseur devant toi", "Il a mal au dos. Toi aussi. Il le sait. Tu le sais."], ["La dernière minute", "Penalty. Toute ta famille filme."], ["Un corner", "Tout le monde monte. Lentement."], ["Le ballon revient", "Il roule jusqu’à toi. Il a l’air de te reconnaître."]];
+  const CHO = [["Frapper fort", 0.46, "force"], ["Placer, petit côté", 0.56, "place"], ["Tenter le lob", 0.36, "lob"], ["Donner à un ancien", 0.6, "pd"]];
+  function anciens(jub, fin) {
+    var _a, _b;
+    const r = rt(), s = S(), c = cb((_a = (s.his[0] || {}).k) != null ? _a : s.k) || C.club(), k = (_b = [...new Set(s.his.map((h) => h.k))].slice(-1)[0]) != null ? _b : s.k, a = cb(k) || c;
+    const ad = pk(W().c.filter((x) => x.L === a.L && x.i !== a.i)) || cb(0);
+    if (!jub) {
+      if (r.tl < 1) return null;
+      r.tl--;
+    }
+    let g = 0, ga = 0, b = 0, p = 0;
+    const L = SIT.slice().sort(() => R() - 0.5).slice(0, jub ? 5 : 4);
+    if (L.some((x) => x[0] === "La dernière minute")) L.push(L.splice(L.findIndex((x) => x[0] === "La dernière minute"), 1)[0]);
+    const niv = cl((C.general() - 55) * 6e-3 + (r.sa - 60) * 4e-3, -0.12, 0.3), nx = (n, u) => P1({ n: M.nomAlea(s.me.nat) }), bu = (q) => () => Video.scene({ s: "b", a: { ...q, vet: 1 }, g: 0 });
+    const pas = [{ sc: () => Plateau.assis(tribu().length ? troupe(4) : [Plateau.moi()], "tribune", { c1: a.c1, c2: a.c2, fete: 1 }), t: jub ? "Ton jubilé" : "Le match des anciens", s: `${a.n} contre ${ad.n}. Deux mi-temps de douze minutes, si tout va bien.`, d: 4.2 }];
+    const tour = (i) => {
+      const x = L[i];
+      return { sc: () => Video.scene({ s: "b", a: { x: R() * 0.8 - 0.4, d: ri(9, 19), ty: "", r: "att", vet: 1 }, g: 0 }), t: x[0], s: x[1], c: CHO.map((q) => [q[0], () => {
+        const ok = R() < q[1] + niv, pd = q[2] === "pd", a0 = { x: R() * 0.9 - 0.45, d: ri(8, 20), ty: q[2], pd: pd ? 1 : 0 };
+        if (ok) {
+          g++;
+          pd ? p++ : b++;
+        } else if (R() < 0.42) ga++;
+        const n = nx();
+        return [{ sc: bu({ ...a0, r: ok ? "but" : R() < 0.55 ? "arret" : "dehors" }), t: ok ? pd ? `${n} marque !` : "BUT !" : "Raté", s: ok ? pd ? pk(["Il a fait le tour du terrain. À son rythme. On a attendu.", "Il a levé les bras. Puis il a demandé de l’aide pour les baisser."]) : pk(["Le gardien dit qu’il n’avait pas ses bonnes lunettes.", "Tu as couru vers ta famille. Tu as marché les vingt derniers mètres.", "Le stade s’est levé. Pour ceux qui le pouvaient."]) : pk(["Le gardien l’a arrêté. Il a l’air aussi surpris que toi.", "Le ballon est parti dans le parking. Une alarme a répondu.", "Tu as touché le poteau. Il a dit « aïe ». Ou c’était toi."]), d: 4.4, fete: ok ? ["#ffd54a", "#fff", a.c1] : null, son: ok ? "but" : "oh" }, ...i + 1 < L.length ? [tour(i + 1)] : [bilan()]];
+      }]) };
+    };
+    const bilan = () => ({ sc: () => Plateau.assis([Plateau.moi({ kit: App._kit(a) }), ...tribu().slice(0, 4).map(corps)], "tribune", { c1: a.c1, c2: a.c2, fete: g >= ga }), t: `${a.n} ${g}-${ga} ${ad.n}`, s: `${b ? pl(b, "but") + " pour toi" : "Pas de but pour toi"}${p ? ", " + pl(p, "passe") : ""}. ${g > ga ? "Vous avez gagné. Vos genoux ont perdu." : g === ga ? "Match nul. Tout le monde a pris de la glace." : "Vous avez perdu. Personne n’a entendu le coup de sifflet final."}`, d: 9 });
+    pas.push(tour(0));
+    return Plateau.ouvrir({ pas, amb: 0.09, fin: "Rentrer à la maison", opt: { stade: jub ? 4 : 1, c1: a.c1, c2: a.c2 } }, () => {
+      r.vet.m++;
+      r.vet.b += b;
+      r.vet.p += p;
+      eff(`bo+${jub ? 16 : 10} sa-${ri(3, 7)} fa+4`);
+      noter(`${jub ? "Ton jubilé" : "Match des anciens"} : ${a.n} ${g}-${ga} ${ad.n}${b ? ", " + pl(b, "but") : ""}${p ? ", " + pl(p, "passe") : ""}.`);
+      if (typeof Video !== "undefined" && b) Video.creer && 0;
+      fin && fin();
+    });
+  }
+  const grand = () => enfants().filter((e) => vieux(e) >= 24), PN = { f: ["Alma", "Nina", "Awa", "Zoé", "Leïla", "Grâce", "Inès", "Maya"], h: ["Noé", "Malik", "Elio", "Isaac", "Léo", "Samuel", "Ismaël", "Adam"] };
+  const EV = {
+    met: () => ({ t: "Et maintenant ?", x: "Le réveil n’a pas sonné. Tu t’es levé quand même, à 7 h. Il va falloir trouver une idée.", o: Object.entries(MET).map(([k, m]) => [m[0], "bo+4", k === "rien" ? "Tu as posé tes pieds sur la table basse. Ils y sont encore." : `C’est décidé. ${m[1]}.`, () => {
+      rt().me = k === "rien" ? null : { k, y: S().y, n: 0 };
+      noter(k === "rien" ? "Tu décides de ne rien faire. Avec sérieux." : `Nouveau départ : ${m[0].toLowerCase()}.`);
+    }]) }),
+    jub: () => ({ t: "Ton jubilé", x: "Le club t’organise un dernier match. Tous les anciens ont dit oui. Il y en a un qui vient en trottinette.", o: [["Jouer ce dernier match", "", "", () => "JUB"], ["Donner seulement le coup d’envoi", "bo+6", "Tu as posé le pied sur le ballon. Le stade a chanté ton nom pendant onze minutes.", () => noter("Tu donnes le coup d’envoi de ton jubilé.")]] }),
+    petit: (q) => {
+      const e = enfants().find((z) => z.u === q.e);
+      if (!e) return null;
+      const f = R() < 0.5 ? "f" : "h", n = pk(PN[f].filter((n2) => !petits().some((z) => z.n === n2))) || "Sam";
+      return { t: "Un appel, à 5 h du matin", x: `C’est ${e.n}. ${Il(e)} pleure et ${il(e)} rit en même temps. Tu es grand-père. ${f === "f" ? "Une fille" : "Un garçon"}. ${n}.`, o: [["Partir tout de suite, en pyjama", "bo+14 fa+10", `Tu as tenu ${n} dans tes bras. ${f === "f" ? "Elle" : "Il"} a serré ton doigt. Comme un gardien.`, () => naitre(n, f, e)], ["Réveiller toute la rue", "bo+12 fa+7", "La rue a applaudi. Puis la rue s’est recouchée.", () => naitre(n, f, e)]] };
+    },
+    bon: (q) => {
+      const e = petits().find((z) => z.u === q.p);
+      if (!e) return null;
+      return { t: "La question", x: `${e.n}, ${vieux(e)} ans, te regarde longtemps. « Papi, tu étais fort, au foot ? »`, o: [["« Demande à ta grand-mère »", "bo+5 fa+4", "Elle a dit : « Il courait beaucoup. » C’est tout. Vingt-cinq ans de carrière."], ["Montrer une vidéo de ton plus beau but", "bo+8", `${e.n} a regardé trois fois. « C’est toi, le maigre ? »`], ["« Viens dans le jardin »", "bo+9 sa-2", `${e.n} a gagné 10-9. ${Il(e)} l’a dit à toute l’école.`]] };
+    },
+    jeu: (q) => {
+      const e = petits().find((z) => z.u === q.p);
+      if (!e) return null;
+      return { t: "71 sur 100", x: `${e.n} joue à un jeu vidéo de foot. Tu es dedans, dans l’équipe des légendes. On t’a mis 71.`, o: [["Appeler la société", "bo+3", "« Monsieur, c’est la vitesse d’aujourd’hui. » Tu as raccroché dignement."], ["Jouer avec toi-même", "bo+7", `Tu as marqué avec toi. Tu as célébré. ${e.n} a posé la manette, et a regardé le spectacle.`]] };
+    },
+    centre: (q) => {
+      const e = petits().find((z) => z.u === q.p);
+      if (!e) return null;
+      return { t: "Un maillot trop grand", x: `${e.n} entre au centre de formation, à ${vieux(e)} ans. ${Il(e)} a mis son short par-dessus le maillot. Tu connais cette photo.`, o: [["Ne rien dire, et regarder", "bo+10 fa+6", `À la fin, ${il(e)} a couru vers toi. Pas pour un conseil. Pour un goûter.`, () => {
+        e.j = 1;
+      }], ["Donner un seul conseil", "bo+8 fa+4", "« Lève la tête. » Ton grand-père disait la même chose.", () => {
+        e.j = 1;
+      }]] };
+    },
+    procen: (q) => {
+      const e = petits().find((z) => z.u === q.p);
+      if (!e) return null;
+      return { t: "Son premier match pro", x: `${e.n} entre à la 78e minute. Le commentateur dit ton nom. Puis il se corrige : c’est le sien, maintenant.`, o: [["Te lever, en tribune", "bo+15 fa+8", "Tout le rang s’est levé avec toi. Puis la tribune.", () => {
+        e.pr = 1;
+      }], ["Regarder à la maison, seul", "bo+11", "Tu as pleuré devant la télé. Le chien a posé sa tête sur ton pied.", () => {
+        e.pr = 1;
+      }]] };
+    },
+    statue: () => ({ t: "La statue", x: `Devant le stade ${Scn.de(C.club().n)}, on inaugure ta statue. Elle est très belle. Elle ressemble beaucoup à ton cousin.`, o: [["Faire la même pose, à côté", "bo+11", "Personne n’a vu la différence. Enfin si, tout le monde."], ["Demander qu’on refasse le nez", "bo+6", "Le sculpteur a soupiré. Il est revenu le lendemain, avec une échelle."]] }),
+    rue: () => ({ t: "Une rue à ton nom", x: "Une petite rue de ton enfance porte maintenant ton nom. Elle est en sens interdit.", o: [["Y emmener toute la famille", "bo+9 fa+6", "Vous avez fait quarante photos. Un livreur attendait. Il a pris la dernière."], ["La remonter en vélo", "bo+8", "Un policier t’a arrêté. Tu lui as montré la plaque. Il t’a quand même arrêté."]] }),
+    numero: () => ({ t: `Le numéro ${S().me.num}`, x: `Le club retire ton numéro. Plus personne ne portera le ${S().me.num}. Sauf ton facteur : il l’a déjà sur sa sacoche.`, o: [["Accrocher le maillot toi-même", "bo+11", "L’échelle bougeait. Le stade retenait son souffle. Encore une fois."], ["Demander qu’on le donne à un jeune", "bo+13", "Il a 17 ans. Il n’a pas dormi. Il a marqué le samedi suivant."]] }),
+    tel: () => ({ t: "Le vieux coéquipier", x: "Un ancien du vestiaire t’appelle. Il a retrouvé une vidéo de 2039. Vous étiez déguisés en ananas.", o: [["L’inviter à dîner", "bo+9", "Il est resté trois jours. Vous avez ri trois jours. Il ronfle toujours."], ["Lui demander de la détruire", "bo+4", "Il a dit oui. Elle est maintenant sur le mur de la mairie, pour la fête de la ville."]] }),
+    nain: () => ({ t: "Le ballon du voisin", x: "Un ballon atterrit dans ton jardin. Il a cassé un nain. Trois enfants attendent derrière la haie. Ils ne respirent plus.", o: [["Le renvoyer, du pied gauche", "bo+10 sa-1", "Trente mètres, en cloche, dans les bras du plus petit. Ils n’ont rien dit pendant une minute."], ["Leur demander leurs noms, très sérieusement", "bo+7", "Ils ont donné de faux noms. Tu les as invités à goûter. Tous les trois."], ["Garder le ballon une heure", "bo+5", "Tu as jonglé derrière la haie. Ils comptaient à voix haute. Cent douze."]] }),
+    crampons: () => ({ t: "Au fond du placard", x: "Tu as retrouvé tes crampons du premier contrat. Il y a encore de la terre. Et une chaussette.", o: [["Les remettre, juste une minute", "bo+8", "Tu as traversé le salon. Le parquet s’en souvient."], ["Les donner à un gamin du quartier", "bo+11", "Ils sont deux tailles trop grands. Il dort avec."]] }),
+    noces: () => ({ t: "Cinquante ans", x: `Cinquante ans avec ${P1(V().cp)}. Elle dit que c’est long. Elle dit aussi que c’est passé vite.`, si: () => V().cp && V().cp.m && S().y - V().cp.m >= 50, o: [["Danser, comme au mariage", "bo+16 fa+10", "Vous avez dansé lentement. Le DJ a mis la chanson trois fois, parce qu’elle était trop courte."], ["Retourner là où vous vous êtes rencontrés", "bo+15 fa+6", "Il y a une pharmacie, maintenant. Vous vous êtes embrassés devant le rayon des pansements."]] }),
+    seulr: () => ({ t: "À la bibliothèque", x: "Une femme rit en lisant un livre. C’est le tien. Elle ne sait pas que tu es derrière elle.", si: () => !V().cp && age() >= 30, o: [["Dire bonjour", "bo+9", "Vous avez parlé jusqu’à la fermeture. Le gardien a éteint une lampe sur deux, pour être gentil.", () => {
+      const L = Vie.rencontres();
+      if (L.length) {
+        const p = L[0];
+        p.a = cl(age() + ri(-5, 3), 18, 90);
+        Vie.choisir(p);
+        V().cp.l = 58;
+        noter(`Tu as rencontré ${P1(p)}, à la bibliothèque.`);
+      }
+    }], ["Lui demander ce qu’elle en pense, sans te présenter", "bo+7", "« Il exagère. Mais il écrit bien. » Tu as hoché la tête."]] }),
+    genou: () => ({ t: "Le genou parle", x: "Ton genou gauche annonce la pluie. Il ne s’est trompé qu’une fois en six ans.", o: [["Appeler la météo pour les prévenir", "bo+5", "Ils ont ri. Il a plu. Ils ont rappelé."], ["Faire tes exercices", "sa+7", "Le kiné a 26 ans. Il t’appelle « champion ». Il compte trop vite."]] }),
+    arbitre: () => ({ t: "L’arbitre", x: "Au supermarché, tu croises un arbitre. Il t’avait mis un rouge, il y a longtemps. Il est derrière toi à la caisse.", o: [["Le laisser passer devant", "bo+8", "Il t’a dit : « Il n’y avait pas faute. » Vingt-huit ans que tu attendais cette phrase."], ["Lui montrer ta liste, comme un carton", "bo+7", "Toute la file a applaudi. Il a accepté la sanction : du beurre."]] }),
+    radio: () => ({ t: "La radio du matin", x: "Une journaliste te demande : « Si c’était à refaire ? »", o: [["« Je referais tout, sauf la coupe de cheveux de 2034 »", "bo+7", "Trois anciens coéquipiers ont appelé la radio pour confirmer."], ["« Je passerais plus de temps à la maison »", "bo+5 fa+10", "À la maison, quelqu’un écoutait. Le repas de midi était ton préféré."], ["« Je tirerais ce penalty à droite »", "bo+6", "Tout le pays a compris de quel penalty tu parlais."]] }),
+    fete: () => ({ t: "Le tournoi des familles", x: "Le quartier organise un tournoi. Trois générations par équipe. Vous avez un maillot, un nom, et aucune défense.", si: () => petits().length > 0 || enfants().length > 0, o: [["Jouer avant-centre", "bo+12 sa-4 fa+9", "Tu as marqué de la hanche. Volontairement, dit la légende. Vous avez fini troisièmes sur quatre."], ["Être le coach", "bo+9 fa+8", "Ta causerie a duré plus longtemps que le match."]] }),
+    album: () => ({ t: "La boîte à photos", x: "Il pleut. Tu ouvres la boîte à photos. Tu ne la refermes plus.", o: [["Tout raconter à voix haute", "bo+8 fa+6", "Même le chat est resté jusqu’à la finale."], ["En mettre une au mur", "bo+7", "Toi, à 12 ans, avec un maillot trop grand. À côté, une place vide. Pour la suite."]] }),
+    chien: () => ({ t: "La médaille", x: "Le chien a enterré une médaille dans le jardin. Il est très fier. Il ne dira pas laquelle.", si: () => !!V().ani, o: [["Creuser", "bo+6 sa-1", "Tu as trouvé un os, une cuillère et la médaille. Le chien a trouvé que tu creusais bien."], ["La lui laisser", "bo+8", "Il l’a gagnée, d’une certaine façon."]] }),
+    fin: () => ({ t: "Le banc devant la maison", x: "Le soleil se couche. Un ballon roule jusqu’à tes pieds. Au bout du chemin, quelqu’un de très jeune attend que tu le renvoies.", o: [["Le renvoyer", "bo+20", "Du pied gauche. Exactement où il fallait.", () => {
+      rt().vu.fin = 9e3;
+      return "FIN";
+    }], ["Le garder encore un peu", "bo+10", "Tu l’as fait rouler sous ta semelle. Encore une saison. Peut-être deux.", () => {
+      rt().vu.fin = S().y + 2;
+    }]] })
+  };
+  function naitre(n, x, e) {
+    rt().pe.push({ n, x, y: S().y, e: e.u, u: ri(1, 1e6), ta: R() < 0.38 ? R() < 0.4 ? 2 : 1 : 0 });
+    noter(`${n} est ${x === "f" ? "née" : "né"}. Tu es grand-père${petits().length > 1 ? ", pour la " + (petits().length === 1 ? "première" : petits().length + "e") + " fois" : ""}.`);
+  }
+  const premier = () => {
+    const r = rt();
+    while (r && r.q.length) {
+      const v = ev(r.q[0]);
+      if (v) return v;
+      r.q.shift();
+    }
+    return null;
+  };
+  let cour = null;
+  const ev = (q) => {
+    if (cour && cour.q === q) return cour.v;
+    const f = EV[q.k], v = f && f(q);
+    if (!v || v.si && !v.si()) return null;
+    cour = { q, v };
+    return v;
+  };
+  function choisir(i) {
+    const r = rt(), v = premier(), q = v && v.o[i];
+    if (!q) return null;
+    r.q.shift();
+    cour = null;
+    const o = eff(q[1]), z = q[3] ? q[3]() : null;
+    return { t: q[2], o, z: typeof z === "string" ? z : "", ti: v.t };
+  }
+  function suivante(co) {
+    const r = rt(), s = S();
+    if (!co) r.n++;
+    r.tl = 3;
+    r.avec = null;
+    const an = !co && r.n > 3;
+    if (an) {
+      r.n = 0;
+      s.y++;
+    }
+    bouge(-ri(1, 3) - Math.max(0, age() - 58) * 0.09, "sa");
+    r.sa = Math.min(r.sa, 100 - Math.max(0, age() - 55) * 0.85);
+    bouge(-ri(3, 6), "bo");
+    if (r.sa < 38) bouge(-2, "bo");
+    s.fa = cl(s.fa - ri(0, 2), 0, 100);
+    if (r.me) {
+      r.me.n++;
+      if (r.me.n % 2 === 1) noter(pk(METT[r.me.k]));
+      bouge(2, "bo");
+    }
+    if (an) {
+      for (const e of enfants()) if (!e.j || e.pr) {
+      }
+      if (V().cp) V().cp.l = cl(V().cp.l + 1, 0, 100);
+    }
+    const L = [], a = age(), vu = (k) => r.vu[k] !== void 0, add = (k, w, d) => L.push([{ k, ...d }, w]);
+    for (const e of grand()) if (petits().filter((p) => p.e === e.u).length < 3 && vieux(e) <= 44 && a >= 44 && R() < 0.12) {
+      r.q.push({ k: "petit", e: e.u });
+      return;
+    }
+    for (const p of petits()) {
+      const v = vieux(p);
+      if (v >= 4 && v <= 8 && !p.b1) add("bon", 3, { p: p.u });
+      if (v >= 7 && v <= 14 && !p.b2) add("jeu", 2, { p: p.u });
+      if (p.ta && v >= 12 && v <= 13 && !p.j && !p.b3) add("centre", 3, { p: p.u });
+      if (p.ta > 1 && v >= 18 && v <= 21 && p.j && !p.pr && !p.b4) add("procen", 4, { p: p.u });
+    }
+    const re = s.re || 0, ch = s.tro.length >= 6 || (s.aw || []).some((x) => x.n === "Ballon d’or");
+    if (ch && !vu("statue") && a - r.a0 >= 2) add("statue", 2);
+    if (re > 40 && !vu("rue") && a - r.a0 >= 3) add("rue", 2);
+    if (ch && !vu("numero")) add("numero", 2);
+    for (const k of ["tel", "nain", "crampons", "genou", "arbitre", "radio", "album"]) if (!vu(k) || r.vu[k] < s.y - 9) add(k, 1);
+    for (const k of ["noces", "fete", "chien", "seulr"]) if ((!vu(k) || r.vu[k] < s.y - 7) && EV[k]().si()) add(k, k === "noces" ? 6 : 1.4);
+    if (a >= 82 && !(r.vu.fin > s.y)) add("fin", a >= 90 ? 9 : 2);
+    if (L.length && R() < 0.62) {
+      let t = L.reduce((x, q) => x + q[1], 0), z = R() * t;
+      for (const [q, w] of L) if ((z -= w) <= 0) {
+        r.vu[q.k] = s.y;
+        const p = q.p && petits().find((p2) => p2.u === q.p);
+        if (p) p[{ bon: "b1", jeu: "b2", centre: "b3", procen: "b4" }[q.k]] = 1;
+        r.q.push(q);
+        break;
+      }
+    }
+  }
+  const mot = (r) => r.sa < 35 ? "Doucement. Le médecin passe te voir." : r.bo > 84 ? "La belle vie, tout simplement." : r.bo > 62 ? "Tu vas bien. Vraiment bien." : r.bo > 40 ? "Il te manque un peu de bruit autour de toi." : "Les journées sont longues. Appelle quelqu’un.";
+  const tete = (q) => Vis.face({ peau: q.peau, sty: q.a < 13 && q.f ? "tresses" : q.sty, chev: q.chev, age: Math.max(6, q.a), fem: q.f, haut: q.c, fond: "#fbe8a6" });
+  function page({ gb, ca, jau, chips }) {
+    const r = rt(), s = S(), T = tribu(), ev0 = premier();
+    let h = "";
+    if (ev0) h += `<section class="c fam"><h2>${E(ev0.t)}</h2><p class="fx1">${E(ev0.x)}</p>${ev0.o.map((o, i) => gb(E(o[0]), "rte", i, "al")).join("")}</section>`;
+    h += ca(`${SA[r.n]} ${s.y}`, `${age()} ans. ${mot(r)}`, `<div class="grand">${Vis.face({ peau: s.me.peau, sty: s.me.sty, chev: Plateau.gris(C.CHEV[s.me.chev] || s.me.chev, age()), barbe: s.me.barbe, age: age(), ...Boutique.face(s.sty.ten), fond: "#fbe8a6" })}</div>${jau("Santé", r.sa)}${jau("Bonheur", r.bo)}${jau("Famille", s.fa)}<p class="s" style="margin-top:.12rem">Il te reste ${pl(r.tl, "moment")} cette saison.${r.me ? " " + MET[r.me.k][0] + " : " + (s.y - r.me.y > 0 ? pl(s.y - r.me.y, "an") + "." : "tu commences.") : ""}</p>${gb("Saison suivante", "rtn", "", ev0 ? "al pt" : "")}`);
+    h += ca("Sortir en famille", T.length ? "Touche les personnes qui viennent avec toi." : "Seul, ou presque : on parle vite aux gens, sur un banc.", `${T.length ? `<div class="rtf">${T.map((q) => {
+      const av = proches().some((z) => z.id === q.id);
+      return `<button data-a="rtq" data-v="${q.id}" aria-pressed="${av}"><span class="av">${tete(q)}</span><b>${E(q.n)}</b><small>${E(q.t)}, ${q.a < 1 ? "bébé" : pl(q.a, "an")}</small></button>`;
+    }).join("")}</div>` : ""}${Object.entries(SOR).map(([k, q]) => `<div class="st"><div><b>${q[0]}</b></div><button class="et v" style="border:0;min-height:.8rem" data-a="rts" data-v="${k}" ${r.tl > 0 ? "" : "disabled"}>Y aller</button></div>`).join("")}`);
+    h += ca("Le match des anciens", r.vet.m ? `${pl(r.vet.m, "match")}, ${pl(r.vet.b, "but")}, ${pl(r.vet.p, "passe")} depuis ta retraite.` : "Deux mi-temps de douze minutes. De la glace pour tout le monde.", gb("Jouer", "rtm", "", r.tl > 0 ? "" : "al") + (r.tl > 0 ? "" : '<p class="s">Plus de moment cette saison.</p>'));
+    h += ca("Au calme", "", Object.entries(SEU).map(([k, q]) => `<div class="st"><div><b>${q[0]}</b></div><button class="et v" style="border:0;min-height:.8rem" data-a="rta" data-v="${k}" ${r.tl > 0 ? "" : "disabled"}>Y aller</button></div>`).join("") + `<div class="st"><div><b>Écrire tes mémoires</b><small>${r.mem >= chapitres().length ? "Le livre est fini" : `Chapitre ${r.mem + 1} sur ${chapitres().length}`}</small></div><button class="et v" style="border:0;min-height:.8rem" data-a="rtw" ${r.tl > 0 && r.mem < chapitres().length ? "" : "disabled"}>Écrire</button></div>${r.mem ? gb("Relire mes mémoires", "rtl", "", "al pt") : ""}`);
+    h += ca("Ce que tu fais de tes journées", "", Object.entries(MET).map(([k, m]) => `<div class="st"><div><b>${m[0]}</b><small>${m[1]}</small></div><button class="et${(r.me ? r.me.k : "rien") === k ? " v" : ""}" style="border:0;min-height:.8rem" data-a="rtj" data-v="${k}">${(r.me ? r.me.k : "rien") === k ? "En ce moment" : "Choisir"}</button></div>`).join("") + (typeof Entr !== "undefined" && Entr.possible() ? `<div class="st"><div><b>Entraîneur</b><small>${s.en ? "Retrouver un vrai banc" : "Un vrai club, un vrai banc, un vrai président"}</small></div><button class="et v" style="border:0;min-height:.8rem" data-a="en" data-v="go">${s.en ? "Y retourner" : "Essayer"}</button></div>` : ""));
+    if (V().cp || age() >= 18) h += V().cp ? "" : ca("Le cœur", "", `<p>Personne dans ta vie pour l’instant. Rien ne presse.</p>${gb("Faire des rencontres", "renc", "", "al pt")}`) + "";
+    h += Ex.carte({ gb, ca });
+    h += ca("Ton carnet", "", r.jo.slice(0, 10).map((x) => `<div class="nv"><small>${SA[x.n].toLowerCase()} ${x.y}</small>${E(x.t)}</div>`).join(""));
+    return h;
+  }
+  function finScene() {
+    const J = [Plateau.moi(), ...tribu().slice(0, 6).map(corps)];
+    return Plateau.ouvrir({ pas: [{ sc: () => Plateau.ballon([Plateau.moi(), Plateau.perso({ ech: 0.62, c: C.club().c1 })], "jardin"), t: "Du pied gauche", s: "Exactement où il fallait.", d: 6 }, { sc: () => Plateau.balade(J, "jardin"), t: S().me.fn + " " + S().me.ln, s: `${age()} ans. ${pl(S().tro.length, "trophée")}, ${pl(enfants().length + petits().length, "enfant et petit-enfant", "enfants et petits-enfants")}, et un ballon qui roule encore.`, d: 99 }], amb: 0.03, fin: "Fermer le livre" }, () => App.page && App.page());
+  }
+  return { commencer, rt, page, premier, choisir, sortir, seul, ecrire, chapitres, anciens, suivante, tribu, proches, finScene, EV, SOR, SEU, MET, eff, noter, liste, liste0: SA };
+})();
+if (typeof module !== "undefined") module.exports = Retraite;

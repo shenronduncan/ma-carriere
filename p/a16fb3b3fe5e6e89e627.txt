@@ -1,0 +1,327 @@
+"use strict";
+const Points = (() => {
+  const C = Car, MAX = 20, MAXA = 8, E = (t) => Vis.esc(String(t != null ? t : "")), V = () => window.VERSION || { n: 0, d: "", t: "" };
+  let L = [], U = {}, bd = null, nu = null, sup = [], lu = 0, tient = 1, file = Promise.resolve();
+  const memo = /* @__PURE__ */ new Map();
+  const ouvrir = () => bd || (bd = new Promise((ok) => {
+    let r;
+    const non = () => {
+      tient = 0;
+      ok(null);
+    };
+    try {
+      r = indexedDB.open("ma-carriere-points", 1);
+    } catch (e) {
+      return non();
+    }
+    r.onupgradeneeded = () => {
+      for (const n of ["idx", "pt"]) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n);
+    };
+    r.onsuccess = () => ok(r.result);
+    r.onerror = non;
+    setTimeout(() => {
+      if (r.readyState !== "done") non();
+    }, 5e3);
+  }));
+  const tx = (st, mode, f) => ouvrir().then((d) => d ? new Promise((ok) => {
+    let q;
+    try {
+      const t = d.transaction(st, mode);
+      q = f(t.objectStore(st));
+      t.oncomplete = () => ok(q ? q.result : void 0);
+      t.onerror = t.onabort = () => ok(null);
+    } catch (e) {
+      ok(null);
+    }
+  }) : null);
+  const nette = (p) => {
+    const { lo, ...q } = p;
+    return q;
+  };
+  async function poser(p, x) {
+    const a = await tx("pt", "readwrite", (s) => s.put(x, p.i));
+    if (a === null) {
+      memo.set(p.i, x);
+      return 0;
+    }
+    await tx("idx", "readwrite", (s) => s.put(nette(p), p.i));
+    p.lo = 1;
+    return 1;
+  }
+  const oter = (i) => {
+    memo.delete(i);
+    return tx("pt", "readwrite", (s) => s.delete(i)).then(() => tx("idx", "readwrite", (s) => s.delete(i)));
+  };
+  const ordre = () => L.sort((a, b) => b.t - a.t);
+  const liste = () => nu.db.doc(nu.rac + "points").set({ l: L.filter((p) => p.sl !== void 0).map(nette), x: sup.slice(-80) });
+  async function monter(p, x) {
+    if (!nu) return;
+    const pris = new Set(L.filter((q) => q !== p && q.sl !== void 0).map((q) => q.sl));
+    let k = 0;
+    while (pris.has(k)) k++;
+    if (k >= MAX + 2) return;
+    try {
+      const n = Math.ceil(x.length / 2e5);
+      for (let j = 0; j < n; j++) await nu.db.doc(nu.rac + "pt-" + k + "-" + j).set({ d: x.slice(j * 2e5, (j + 1) * 2e5), i: p.i });
+      if (!L.includes(p)) return;
+      p.sl = k;
+      p.np = n;
+      await tx("idx", "readwrite", (s) => s.put(nette(p), p.i));
+      await liste();
+    } catch (e) {
+    }
+  }
+  async function descendre(p) {
+    if (!nu || p.sl === void 0) return null;
+    try {
+      let x = "";
+      for (let j = 0; j < p.np; j++) {
+        const d = await nu.db.doc(nu.rac + "pt-" + p.sl + "-" + j).get();
+        if (!d.exists || d.data().i !== p.i) return null;
+        x += d.data().d;
+      }
+      return x;
+    } catch (e) {
+      return null;
+    }
+  }
+  async function nuage(db, rac) {
+    nu = { db, rac };
+    await demarrer();
+    try {
+      const d = await db.doc(rac + "points").get(), o = d.exists ? d.data() : { l: [], x: [] };
+      sup = [.../* @__PURE__ */ new Set([...o.x || [], ...sup])];
+      for (const p of L.slice()) if (sup.includes(p.i)) {
+        L.splice(L.indexOf(p), 1);
+        oter(p.i);
+      }
+      for (const q of o.l || []) {
+        if (sup.includes(q.i)) continue;
+        const p = L.find((z) => z.i === q.i);
+        if (p) {
+          p.sl = q.sl;
+          p.np = q.np;
+          if (q.n) p.n = q.n;
+        } else L.push({ ...q });
+      }
+      ordre();
+      vue();
+      for (const p of L.filter((p2) => p2.sl === void 0 && p2.lo)) file = file.then(async () => {
+        const x = await charger(p);
+        if (x) await monter(p, x);
+      });
+    } catch (e) {
+    }
+  }
+  let dem = null;
+  const demarrer = () => dem || (dem = (async () => {
+    const l = await tx("idx", "readonly", (s) => s.getAll());
+    for (const p of l || []) if (!L.some((q) => q.i === p.i)) L.push({ ...p, lo: 1 });
+    ordre();
+    lu = 1;
+    vue();
+  })());
+  const charger = async (p) => memo.get(p.i) || (p.lo ? await tx("pt", "readonly", (s) => s.get(p.i)) : null) || await descendre(p);
+  let onv = null;
+  const vue = () => {
+    if (onv) onv();
+  };
+  const POURQUOI = { saison: "Début de saison", maj: "Avant la mise à jour", neuf: "Avant une nouvelle carrière", avant: "Avant de reprendre un autre point", pro: "Premier contrat pro", fin: "Fin de carrière" };
+  function carte(s) {
+    let g = 0, ag = 0, ca = "", ki = s.k;
+    try {
+      const en = Entr.on();
+      ag = C.age();
+      g = en ? Entr.reputation ? Entr.reputation() : Math.round(s.en.re || 0) : C.general();
+      ca = en ? "entraîneur" : s.ph === "fini" ? "retraité" : C.prem0() ? "" : Appels.court(C.etage());
+      if (en && s.en.k >= 0) ki = s.en.k;
+    } catch (e) {
+    }
+    return { c: s.id, jo: s.me.fn + " " + s.me.ln, ag, g, ki, ca, y: s.y, d: s.d || "", nb: (s.res || []).length, v: s.vj || 0 };
+  }
+  function place(au) {
+    const A = L.filter((p) => p.au).sort((a, b) => a.t - b.t);
+    if (au && A.length >= MAXA) return A[0];
+    if (L.length < MAX) return null;
+    return A[0] || "plein";
+  }
+  function creer(n, au, w) {
+    const s = C.S;
+    if (!s || !s.me) return Promise.resolve(0);
+    const f = carte(s), hx = emp(s), js = JSON.stringify(s), m = Monde.exporter();
+    return file = file.then(async () => {
+      await demarrer();
+      if (au && L.some((p2) => p2.hx === hx)) return 2;
+      const o = place(au);
+      if (o === "plein") return -1;
+      const x = await Sauve.zip(js) + "\n" + await Sauve.zip(m), p = { i: Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36), t: Date.now(), n: String(n || "").trim().slice(0, 40), au: au ? 1 : 0, w: w || "", z: x.length, hx, ...f };
+      if (o) await supprimer(o.i, 1);
+      const g = await poser(p, x);
+      L.push(p);
+      ordre();
+      try {
+        if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+      } catch (e) {
+      }
+      if (nu) monter(p, x);
+      vue();
+      return g || nu ? 1 : 3;
+    }).catch(() => 0);
+  }
+  const auto = (w) => creer("", 1, w), plein = () => L.length >= MAX && !L.some((p) => p.au);
+  const perdu = (r, a, v) => U.feuille(`${U.fx(r === -1 ? "Tes 20 places sont prises" : "Partie pas gardée")}<p>${r === -1 ? "Ta partie en cours ne peut pas être gardée." : "Ce téléphone n’a pas voulu garder ta partie en cours."} Supprime d’abord un point, ou continue quand même : ta partie en cours sera perdue.</p>${U.gb("Voir mes points", "svg")}${U.gb("Continuer quand même", a, v, "al")}`);
+  const emp = (s) => Maj.empreinte(JSON.stringify({ ...s, t: 0, t0: 0, vj: 0 }));
+  async function supprimer(i, sec) {
+    const k = L.findIndex((p) => p.i === i);
+    if (k < 0) return;
+    L.splice(k, 1);
+    sup.push(i);
+    await oter(i);
+    if (nu && !sec) try {
+      await liste();
+    } catch (e) {
+    }
+    vue();
+  }
+  async function nommer(i, n) {
+    const p = L.find((q) => q.i === i);
+    if (!p) return;
+    p.n = String(n || "").trim().slice(0, 40);
+    if (p.n) p.au = 0;
+    await tx("idx", "readwrite", (s) => s.put(nette(p), p.i));
+    if (nu && p.sl !== void 0) try {
+      await liste();
+    } catch (e) {
+    }
+    vue();
+  }
+  async function lire(i) {
+    const p = L.find((q) => q.i === i);
+    if (!p) return null;
+    const x = await charger(p);
+    if (!x) return null;
+    try {
+      const k = x.indexOf("\n"), s = JSON.parse(await Sauve.dezip(x.slice(0, k))), m = await Sauve.dezip(x.slice(k + 1));
+      s.t0 = Date.now();
+      if (!p.lo) poser(p, x);
+      return { s, m };
+    } catch (e) {
+      return null;
+    }
+  }
+  const JEU = "ma-carriere-de-foot-points";
+  async function enFichier(ids) {
+    const l = [];
+    for (const p of L.filter((p2) => !ids || ids.includes(p2.i))) {
+      const x = await charger(p);
+      if (x) l.push({ p: nette(p), x });
+    }
+    return l.length ? new Blob([JSON.stringify({ jeu: JEU, v: 1, l })], { type: "application/json" }) : null;
+  }
+  async function depuis(o) {
+    await demarrer();
+    let n = 0, plein2 = 0;
+    for (const q of (o.l || []).slice().sort((a, b) => b.p.t - a.p.t)) {
+      if (!q.p || !q.x || L.some((p2) => p2.i === q.p.i)) continue;
+      if (L.length >= MAX) {
+        plein2++;
+        continue;
+      }
+      const { sl, np, ...p } = q.p;
+      sup = sup.filter((i) => i !== p.i);
+      await poser(p, q.x);
+      L.push(p);
+      n++;
+      if (nu) file = file.then(() => monter(p, q.x));
+    }
+    ordre();
+    vue();
+    return { n, plein: plein2 };
+  }
+  const MO = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."], quand = (t) => {
+    const d = new Date(t), a = /* @__PURE__ */ new Date();
+    return (d.toDateString() === a.toDateString() ? "aujourd’hui" : d.getDate() + " " + MO[d.getMonth()] + (d.getFullYear() === a.getFullYear() ? "" : " " + d.getFullYear())) + " à " + d.getHours() + " h " + String(d.getMinutes()).padStart(2, "0");
+  }, jour = (d) => d ? +d.slice(8, 10) + " " + MO[+d.slice(5, 7) - 1] + " " + d.slice(0, 4) : "";
+  const club = (k) => {
+    const c = (Monde.D.clubs || [])[k];
+    return c ? { i: k, n: c[0], s: c[1], im: c[2], c1: c[3], c2: c[4] } : { i: 0, n: "?", s: "?", c1: "#8a8f98", c2: "#fff" };
+  };
+  const titre = (p) => p.n || (POURQUOI[p.w] || "Point de sauvegarde") + (p.w === "saison" ? " " + p.y + "/" + String(p.y + 1).slice(2) : "");
+  const rang = (p) => `<button class="ptr" data-a="pt" data-v="o:${p.i}">${Vis.ecu(club(p.ki))}<span><b>${E(titre(p))}</b><small>${E(p.jo + (p.ag ? ", " + p.ag + " ans" : ""))}</small><small>${E(club(p.ki).n + (p.ca ? " " + p.ca : ""))}, ${quand(p.t)}</small></span><em class="et${p.au ? " g" : " v"}">${p.au ? "auto" : "à toi"}</em></button>`;
+  const etat = () => !tient ? "Ce lecteur ne garde rien une fois fermé. Enregistre tes points dans un fichier avant de quitter." : nu ? "Gardés sur ce téléphone et en ligne, dans ton espace privé. Une mise à jour du jeu ne les efface pas." : window.claude ? "Gardés sur ce téléphone. La copie en ligne se fait dès que la connexion répond." : "Gardés sur ce téléphone. Une mise à jour du jeu ne les efface pas.";
+  function page() {
+    const s = C.S, f = carte(s), n = L.length;
+    return U.ca("Ta carrière en ce moment", "Elle se garde toute seule après chaque match.", `<div class="ptr no1">${Vis.ecu(club(f.ki))}<span><b>${E(f.jo)}</b><small>${E([f.ag + " ans", club(f.ki).n + (f.ca ? " " + f.ca : "")].join(" · "))}</small><small>${jour(f.d)}${f.nb ? " · " + f.nb + " match" + (f.nb > 1 ? "s" : "") : ""}</small></span><em class="et">${Math.round(f.g)}</em></div>${U.gb("Créer un point de sauvegarde", "pt", "n")}`) + U.ca(`Points de sauvegarde <span class="s">${n} sur ${MAX}</span>`, etat(), `<div class="jau" style="margin:.1rem 0 .2rem"><i style="width:${n / MAX * 100}%"></i></div>` + (n ? L.map(rang).join("") : `<p class="s">${lu ? "Aucun point pour l’instant. Crée le premier, ou attends : le jeu en crée aussi tout seul au début de chaque saison, avant une mise à jour et avant une nouvelle carrière." : "Je cherche tes points…"}</p>`)) + (Sauve.fichiers() ? U.ca("Dans un fichier", "Pour changer de téléphone, ou passer du jeu en ligne à l’application.", (n ? U.gb("Enregistrer tous mes points", "pt", "t", "al") : "") + `<div class="duo">${U.gb("Enregistrer ma partie", "expo", "", "al pt")}${U.gb("Reprendre un fichier", "impo", "", "al pt")}</div>`) : "") + (typeof Maj !== "undefined" ? Maj.carte(U) : "");
+  }
+  const depart = () => L.length ? U.ca("Tes points de sauvegarde", "Reprends une de tes carrières.", L.slice(0, 3).map(rang).join("") + (L.length > 3 ? U.gb("Voir mes " + L.length + " points", "pt", "l", "al pt") : "")) : "";
+  function ac(v) {
+    const k = v.indexOf(":"), a = k < 0 ? v : v.slice(0, k), i = k < 0 ? "" : v.slice(k + 1), p = L.find((q) => q.i === i);
+    if (a === "n") {
+      const f = carte(C.S), o = place(0);
+      U.feuille(`${U.fx("Nouveau point de sauvegarde")}${o === "plein" ? "<p>Tes 20 points sont pris. Supprime-en un avant d’en créer un autre.</p>" + U.gb("D’accord", "fermer", "", "al") : `<label for="ptn">Son nom, si tu veux</label><input type="text" id="ptn" maxlength="40" autocomplete="off" placeholder="${E(f.ag + " ans, " + club(f.ki).n + (f.ca ? " " + f.ca : ""))}">${o ? `<p class="s">Les 20 places sont prises : ce point remplacera le plus ancien point automatique (« ${E(titre(o))} », gardé ${quand(o.t)}).</p>` : ""}${U.gb("Garder ce point", "pt", "c")}`}`);
+      return;
+    }
+    if (a === "c") {
+      const e = document.querySelector("#ptn"), f = carte(C.S), n = e && e.value.trim() || f.ag + " ans, " + club(f.ki).n + (f.ca ? " " + f.ca : "");
+      U.ranger();
+      creer(n, 0, "main").then((r) => r === 3 ? U.info("Gardé pour l’instant", "Ce téléphone n’a plus de place : ce point disparaîtra quand tu fermeras le jeu. Touche « Enregistrer tous mes points » pour le garder dans un fichier.") : r === 1 ? U.info("Point gardé", "Tu peux continuer. Pour y revenir, ouvre cet onglet et touche le point.") : U.info("Pas gardé", r === -1 ? "Tes 20 points sont pris. Supprime-en un, puis recommence." : "Ce téléphone n’a pas voulu enregistrer. Libère un peu de place, ou enregistre ta partie dans un fichier."));
+      return;
+    }
+    if (a === "t") {
+      U.info("Je prépare le fichier", "Encore quelques secondes.");
+      enFichier().then(async (b) => U.suiteF(b ? await Sauve.donner("Mes sauvegardes - " + L.length + " points.json", b) : "non", "Tous tes points sont dans le fichier. Pour les retrouver ailleurs, ouvre l’onglet Sauvegardes et choisis « Reprendre un fichier »."));
+      return;
+    }
+    if (a === "l") {
+      U.feuille(U.fx("Tes points de sauvegarde") + L.map(rang).join(""));
+      return;
+    }
+    if (!p) return;
+    if (a === "o") {
+      U.feuille(`${U.fx(E(titre(p)))}<div class="ptr no1">${Vis.ecu(club(p.ki))}<span><b>${E(p.jo)}</b><small>${E([p.ag + " ans", club(p.ki).n + (p.ca ? " " + p.ca : "")].join(" · "))}</small></span><em class="et">${Math.round(p.g)}</em></div>${U.lgn("Dans ta carrière", jour(p.d))}${U.lgn("Matchs joués", p.nb)}${U.lgn("Gardé", quand(p.t))}${U.lgn("Taille", (p.z / 1e6).toFixed(1).replace(".", ",") + " Mo")}${U.gb("Reprendre cette carrière", "pt", "r:" + p.i)}${C.S ? '<p class="s">Ta partie en cours est gardée d’abord dans un point automatique.</p>' : ""}<div class="duo">${U.gb("Changer le nom", "pt", "m:" + p.i, "al pt")}${Sauve.fichiers() ? U.gb("Dans un fichier", "pt", "f:" + p.i, "al pt") : ""}</div>${U.gb("Supprimer ce point", "pt", "s:" + p.i, "al pt")}`);
+      return;
+    }
+    if (a === "r" || a === "R") {
+      U.info("Je reprends ta carrière", "Encore quelques secondes.");
+      (async () => {
+        const o = await lire(p.i);
+        if (!o) return U.info("Point illisible", window.claude && !p.lo ? "Il est en ligne et la connexion ne répond pas. Réessaie avec du réseau." : "Ce point est abîmé. Les autres ne sont pas touchés.");
+        if (C.S && a === "r") {
+          const r = await auto("avant");
+          if (r <= 0) return perdu(r, "pt", "R:" + p.i);
+        }
+        U.reprendre(o);
+      })();
+      return;
+    }
+    if (a === "m") {
+      U.feuille(`${U.fx("Changer le nom")}<label for="ptn">Nouveau nom</label><input type="text" id="ptn" maxlength="40" autocomplete="off" value="${E(titre(p))}">${U.gb("Garder ce nom", "pt", "mm:" + p.i)}`);
+      return;
+    }
+    if (a === "mm") {
+      const e = document.querySelector("#ptn");
+      nommer(p.i, e ? e.value : "").then(() => U.fermer());
+      return;
+    }
+    if (a === "f") {
+      enFichier([p.i]).then(async (b) => U.suiteF(b ? await Sauve.donner(("Point - " + titre(p)).replace(/[^\p{L}\d ._-]/gu, "") + ".json", b) : "non", "Ce point est dans le fichier. Pour le retrouver ailleurs : onglet Sauvegardes, « Reprendre un fichier »."));
+      return;
+    }
+    if (a === "s") {
+      U.feuille(`${U.fx("Supprimer ce point ?")}<p>« ${E(titre(p))} » sera effacé pour toujours. Ta partie en cours ne bouge pas.</p>${U.gb("Supprimer", "pt", "ss:" + p.i)}${U.gb("Le garder", "fermer", "", "al")}`);
+      return;
+    }
+    if (a === "ss") supprimer(p.i).then(() => U.fermer());
+  }
+  return { brancher(u, f) {
+    U = u;
+    onv = f;
+    demarrer();
+  }, nuage, creer, auto, supprimer, nommer, lire, page, depart, ac, depuis, enFichier, plein, perdu, JEU, MAX, get L() {
+    return L;
+  }, get tient() {
+    return tient;
+  }, get attente() {
+    return file;
+  }, V };
+})();

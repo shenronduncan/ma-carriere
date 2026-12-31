@@ -1,0 +1,163 @@
+"use strict";
+const Vie = (() => {
+  const cl = (v, a, b) => v < a ? a : v > b ? b : v, R = () => Math.random(), rd = (a, b) => a + R() * (b - a), ri = (a, b) => Math.floor(rd(a, b + 1)), pk = (a) => a[Math.floor(R() * a.length)], C = Car, M = Monde, S = () => C.S, V = () => {
+    const s = S();
+    return s.vie = s.vie || { ab: 120, mai: 0, voi: 0, ani: "", cp: null, enf: [], cau: [], pos: 0 };
+  };
+  const MAI = [["Au centre", "Une chambre pour deux, un bureau, un poster"], ["Studio", "Petit, mais à toi", 4e3, 2], ["Appartement", "Avec un balcon et une vraie cuisine", 7e4, 4], ["Maison avec jardin", "De la place pour la famille et un petit but", 45e4, 6], ["Grande villa", "Piscine, salle de sport, terrain à cinq", 42e5, 9]];
+  const VOI = [["À pied, en bus", "Tu connais tous les chauffeurs"], ["Petite citadine", "Elle démarre presque toujours", 9e3, 2], ["Berline", "Confortable et discrète", 48e3, 3], ["Électrique", "Silencieuse, comme tes appels de balle", 95e3, 4], ["Sportive", "Le vestiaire se retourne", 24e4, 6]];
+  const ANI = { chien: ["Un chien", "Il dort sur tes crampons", 600], chat: ["Un chat", "Il ne vient jamais quand tu l’appelles", 250], perroquet: ["Un perroquet", "Il répète les consignes du coach", 400], tortue: ["Une tortue", "Elle te bat au repos", 80] };
+  const fz = () => Marche.zone(C.club()) === "A" ? 0.3 : 1;
+  const ACT = [["famille", "Voir ta famille", "Un repas qui dure trois heures", 12, 99, "fa+12 mo+6 fo-2"], ["amis", "Sortir avec tes amis", "Rires, et rien d’important", 12, 99, "mo+9 fo-4"], ["repos", "Dormir et ne rien faire", "Le luxe", 12, 99, "fo+16 mo+2"], ["devoirs", "Avancer tes devoirs", "Demain sera plus léger", 12, 17, "fa+9 a:cnc+1 fo-2"], ["musique", "Jouer de la musique", "Trois accords, beaucoup de fierté", 12, 99, "mo+8 a:une+1"], ["lecture", "Lire", "Un livre que ta mère t’a envoyé", 12, 99, "mo+4 a:vis+1"], ["jeux", "Jouer à la console", "Une partie. Bon, six.", 12, 99, "mo+7 fo-3 ve+2"], ["cuisine", "Apprendre à cuisiner", "Rien n’a brûlé. Enfin, presque.", 14, 99, "fo+6 fa+3 mo+3"], ["groupe", "Inviter le vestiaire", "Quinze joueurs, deux pizzas", 16, 99, "ve+9 mo+4 fo-4"], ["quartier", "Jouer avec les enfants du quartier", "Tu as perdu 9-2", 14, 99, "su+6 mo+8 fo-4"]];
+  const MET = ["architecte", "infirmière", "professeure de musique", "photographe", "ingénieure", "avocate", "pâtissière", "vétérinaire", "danseuse", "journaliste sportive", "kinésithérapeute", "libraire", "pilote", "créatrice de mode", "médecin"], CAR = [["drôle", "Elle rit avant la fin de tes blagues"], ["calme", "Avec elle, le bruit du stade s’arrête"], ["franche", "Elle te dit quand tu exagères"], ["curieuse", "Elle veut tout savoir, sauf le score"], ["ambitieuse", "Elle travaille plus que toi"]];
+  function rencontres() {
+    const s = S();
+    if (C.age() < 18 || V().cp) return [];
+    return [0, 1, 2].map(() => {
+      const na = R() < 0.6 ? s.me.nat : Marche.pays(C.club()), c = pk(CAR), l = C.look({ u: ri(1, 1e6) }, na);
+      return { n: M.nomAlea(na, 1), na, met: pk(MET), c: c[0], t: c[1], a: cl(C.age() + ri(-3, 3), 18, 55), peau: l.peau, chev: l.chev, sty: pk(["long", "tresses", "chignon", "afro", "boucle"]), haut: pk(["#7a1f3d", "#1f5f4a", "#40407a", "#8a3b12"]), fond: pk(["#fbe8a6", "#cfe6f3", "#f3d3dc", "#dcead0"]) };
+    });
+  }
+  function choisir(p) {
+    V().cp = { ...p, l: ri(24, 38), y: S().y, st: "Vous vous connaissez à peine" };
+    if (typeof Couple !== "undefined") Couple.carac();
+  }
+  const COU = [["diner", "Dîner à deux", "Vous avez fermé le restaurant", [6, 12], 0, "mo+7"], ["voyage", "Partir trois jours", "Sans téléphone, enfin presque", [9, 17], 35, "mo+12 fo+6", 6], ["mere", "La présenter à ta mère", "Elles ont parlé de toi pendant deux heures", [7, 14], 30, "fa+10 mo+4"], ["ecouter", "Prendre le temps d’écouter", "Tu n’as rien dit. C’était parfait.", [8, 13], 0, "mo+5 a:cnc+1"]];
+  function sortie(k) {
+    const v = V(), c = v.cp, q = COU.find((x) => x[0] === k);
+    if (!c || !q) return null;
+    const d = ri(q[3][0], q[3][1]);
+    c.l = cl(c.l + d, 0, 100);
+    etatCp();
+    return { t: q[2], d, fx: q[5], ar: q[6] || 0 };
+  }
+  function etatCp() {
+    const c = V().cp;
+    if (!c) return;
+    if (typeof Couple !== "undefined") Couple.carac(c);
+    c.st = c.m ? "Vous êtes mariés" : c.e ? "Vous vivez ensemble" : c.l > 65 ? "C’est sérieux" : c.l > 42 ? "Vous êtes en couple" : "Vous apprenez à vous connaître";
+  }
+  function etape(k) {
+    const v = V(), c = v.cp;
+    if (!c) return null;
+    if (k === "ens" && c.l >= 55 && !c.e) {
+      c.e = 1;
+      etatCp();
+      return "Deux brosses à dents, une seule étagère. Vous vivez ensemble.";
+    }
+    if (k === "mar" && c.l >= 78 && c.e && !c.m) {
+      c.m = S().y;
+      etatCp();
+      return "Oui, a-t-elle dit avant la fin de ta phrase. Tout le vestiaire a dansé.";
+    }
+    if (k === "sep") {
+      v.cp = null;
+      v.ex = (v.ex || 0) + 1;
+      return "Vous vous êtes séparés, sans crier. La maison est un peu grande, ce soir.";
+    }
+    return null;
+  }
+  const PRE = { f: ["Awa", "Inès", "Zoé", "Leïla", "Maya", "Nour", "Alma", "Grâce"], h: ["Noé", "Ismaël", "Elio", "Kylian-Paul", "Malik", "Isaac", "Léo", "Samuel"] };
+  const peutEnfant = () => {
+    const v = V(), c = v.cp;
+    return c && c.e && c.l >= 66 && C.age() >= 22 && v.enf.length < 4 && !v.gro && !v.enf.some((e) => e.y === S().y);
+  };
+  function enfant(n, x0) {
+    const v = V(), x = x0 || (R() < 0.5 ? "f" : "h");
+    v.enf.push({ n: (n || pk(PRE[x].filter((p) => !v.enf.some((e) => e.n === p))) || PRE[x][0]).slice(0, 14), x, y: S().y, u: ri(1, 1e6), l: 78 });
+    return v.enf[v.enf.length - 1];
+  }
+  const INF = [{ k: "kar", n: "Karim Décrypte", d: "L’analyste au tableau", p: "#a9714b", s: "court", c: "#17110f", b: "courte", l: 1, h: "#1f3a5f", f: "#cfe6f3" }, { k: "zo", n: "Zo la Voix", d: "Il crie, même au supermarché", p: "#5a3825", s: "locks", c: "#17110f", b: "bouc", h: "#c8541e", f: "#fbe8a6" }, { k: "lil", n: "La Minute de Lila", d: "Soixante secondes, pas une de plus", p: "#c68e63", s: "long", c: "#3b2416", x: 1, h: "#7a1f3d", f: "#f3d3dc" }, { k: "bti", n: "Le Banc TV", d: "Deux amis, un canapé", p: "#e8b894", s: "boucle", c: "#7a4a22", h: "#1f5f4a", f: "#dcead0" }, { k: "mam", n: "Maman Foot", d: "Elle dit ce que tout le monde pense", p: "#7a4c34", s: "tresses", c: "#17110f", x: 1, h: "#5a2a6b", f: "#e4dcf5" }, { k: "sta", n: "Monsieur Chiffres", d: "Une statistique toutes les huit secondes", p: "#f1c9a5", s: "ras", c: "#7a4a22", l: 1, h: "#333", f: "#e8dfd3" }, { k: "gra", n: "Mamie Tribune", d: "Soixante ans de stade, et des avis", p: "#8a5a3a", s: "chignon", c: "#9a9aa0", l: 1, x: 1, a: 71, h: "#6a4f63", f: "#f3d3dc" }, { k: "col", n: "Le Collégien", d: "Il filme depuis sa chambre", p: "#dba987", s: "court", c: "#3b2416", a: 13, h: "#1c2b57", f: "#cfe6f3" }, { k: "voy", n: "Stade en Stade", d: "Un sac à dos, un stade par semaine", p: "#7a4c34", s: "tresses", c: "#17110f", b: "courte", h: "#1f7a4d", f: "#dcead0" }];
+  const TV = { hat: ["{b} buts : on arrête la vidéo, c’est fini", "J’ai compté ses pas sur le troisième but", "Il a gardé le ballon. Et mon cœur."], but: ["Ce but de {ln}, image par image", "Regardez son regard AVANT de tirer", "Il fait ça comme on ouvre un frigo"], pd: ["La passe que personne n’a vue, sauf lui", "On parle du buteur, mais regardez {ln}"], top: ["{n}/10 : la note la plus haute de ma chaîne", "J’ai revu ses 90 minutes. Deux fois.", "Le match parfait n’existe pas. Presque."], moy: ["{ln} : bon match ou match moyen ?", "Ce que {ln} doit corriger, en trois points", "Mon oncle pense qu’il doit jouer ailleurs"], bad: ["Il faut qu’on parle de {ln}", "Le pire match de sa saison ?", "Laissez-le tranquille (ma réponse aux haters)"], banc: ["Pourquoi {ln} est sur le banc ?", "Libérez {ln}", "Le coach a-t-il raison ?"], tro: ["CHAMPION : j’ai pleuré en direct", "Ce trophée, il l’attendait depuis ses 12 ans"], ble: ["La blessure de {ln} expliquée simplement"], club: ["{ln} à {club} : bonne idée ?", "Son premier entraînement vu par un drone"], jeu: ["Il a {age} ans et il fait ÇA", "Retenez ce prénom : {fn}"] };
+  const COM = { p: ["Je le dis depuis le début", "Mon fils a refait le geste dans le salon. On n’a plus de lampe.", "Qui regarde ça avant le match de samedi ?", "Il court même quand il dort", "Respect.", "La passe à la 34e, personne n’en parle ?"], n: ["Surcoté", "Il lui faut du repos, c’est tout", "Rendez-moi mes 90 minutes", "Ma grand-mère défend mieux", "Patience, les gens", "Il va répondre samedi, vous verrez"] }, PSE = ["toto_237", "lea.foot", "mister_corner", "ballonrond", "aminata_92", "le_vrai_9", "papa_de_noah", "tribune_nord", "joel.k", "ginga10"];
+  const cible = () => 120 * Math.exp(S().re * 0.138);
+  function video(k, r) {
+    const s = S(), i = pk(INF), t = pk(TV[k]).replace(/\{(\w+)\}/g, (m, q) => {
+      var _a;
+      return (_a = { b: r && r.b || 3, n: r && r.n ? String(r.n).replace(".", ",") : "9", ln: s.me.ln, fn: s.me.fn, club: C.club().n, age: C.age() }[q]) != null ? _a : m;
+    }), pos = !/bad|banc|ble/.test(k), v = Math.round(V().ab * rd(0.25, 2.2) + rd(40, 900)), co = [0, 1].map(() => [pk(PSE), pk(R() < (pos ? 0.82 : 0.4) ? COM.p : COM.n)]);
+    const o = { i: i.k, t, k, v, co, y: s.y, d: s.d, pos, u: Date.now() + ri(1, 999) };
+    s.vid = s.vid || [];
+    s.vid.unshift(o);
+    s.vid = s.vid.slice(0, 14);
+    return o;
+  }
+  function apresMatch(r) {
+    var _a;
+    const s = S(), v = V(), g = cible();
+    const vn = typeof Video !== "undefined";
+    v.ab = Math.max(60, Math.round(v.ab + (g - v.ab) * (g > v.ab ? 0.07 : 0.01) + (r.mn && r.n >= 8 ? v.ab * 0.012 : 0) + rd(0, 6)));
+    v.pu = 0;
+    v.tn = (v.tn || 0) + 1;
+    if (v.tn % 3 === 0) v.tl = Math.min(3, ((_a = v.tl) != null ? _a : 1) + 1);
+    if (v.cp) {
+      v.cp.l = cl(v.cp.l - rd(0.2, 0.9), 0, 100);
+      if (v.cp.l > 60) s.mo = cl(s.mo + 0.8, 0, 100);
+    }
+    if (v.mai > 1) s.fo = cl(s.fo + v.mai * 0.3, 0, 100);
+    if (v.ani) s.mo = cl(s.mo + 0.3, 0, 100);
+    if (vn) {
+      try {
+        return Video.apresMatch(r)[0] || null;
+      } catch (e) {
+        if (window.console) console.error("video", e);
+      }
+    }
+    let k = null;
+    if (r.tr) k = "tro";
+    else if (r.mn) {
+      k = r.b >= 3 ? "hat" : r.n >= 9 ? "top" : r.b ? "but" : r.p ? "pd" : r.n < 5.9 ? "bad" : R() < 0.4 ? C.age() < 18 ? "jeu" : "moy" : null;
+    } else if (r.e === "banc" || r.e === "hors") k = R() < 0.25 ? "banc" : null;
+    const p = k === "hat" || k === "top" || k === "tro" ? 1 : s.pro ? 0.5 : 0.3;
+    return k && R() < p ? video(k, r) : null;
+  }
+  const REP = { partager: ["Tu partages", "La vidéo double ses vues.", { ab: 0.03, su: 2 }], repondre: ["Tu réponds avec humour", "Ta réponse a plus de « j’aime » que la vidéo.", { ab: 0.05, su: 4, mo: 2 }], merci: ["Tu remercies", "Simple et poli. Il est touché.", { ab: 0.015, su: 2, mo: 1 }], ignorer: ["Tu ignores", "Tu poses le téléphone. Bonne idée.", { mo: 2 }], clash: ["Tu contestes", "Ça fait du bruit. Le club aurait préféré le silence.", { ab: 0.08, su: 1, di: -3, co: -2 }] };
+  function reagir(u, k) {
+    const s = S(), v = s.vid.find((x) => x.u === u), q = REP[k];
+    if (!v || v.r || !q) return null;
+    v.r = k;
+    const f = q[2];
+    if (f.ab) V().ab = Math.round(V().ab * (1 + f.ab) + 20);
+    for (const x of ["su", "mo", "di", "co"]) if (f[x]) s[x] = cl(s[x] + f[x], 0, 100);
+    return { t: q[1], f };
+  }
+  const PUB = [["entr", "Photo d’entraînement", "De la sueur et un pouce levé", { ab: 0.02, su: 2 }], ["merci", "Merci aux supporters", "Ils l’ont imprimée en grand", { ab: 0.02, su: 5 }], ["blague", "Une blague", "Elle divise. Beaucoup.", { ab: 0.05, su: 2, co: -1 }], ["fam", "Une photo de famille", "Ta mère a commenté onze fois", { ab: 0.03, fa: 6 }], ["cop", "Bravo à un coéquipier", "Le vestiaire a vu", { ab: 0.015, ve: 5 }], ["style", "Ta tenue du jour", "Trois marques ont demandé la référence", { ab: 0.05, re: 0.6 }]];
+  function publier(k) {
+    const s = S(), v = V(), q = PUB.find((p) => p[0] === k);
+    if (!q || v.pu) return null;
+    v.pu = 1;
+    for (const x in q[3]) {
+      if (x === "ab") v.ab = Math.round(v.ab * (1 + q[3].ab) + ri(5, 40));
+      else s[x] = cl(s[x] + q[3][x], 0, 100);
+    }
+    return q[2];
+  }
+  const CAU = { rac: ["Contre le racisme dans les stades", "Un match s’est arrêté. Tout le stade s’est levé avec toi."], ecole: ["L’école pour tous", "Trois classes ont ouvert. L’une porte le numéro de ton maillot."], harc: ["Contre le harcèlement", "Un élève t’a écrit. Il va mieux."], tete: ["La santé mentale des sportifs", "Deux joueurs ont osé demander de l’aide après t’avoir écouté."], fem: ["Le foot féminin", "L’équipe féminine a joué devant un stade plein."], hand: ["Le sport et le handicap", "Tu as essayé le cécifoot. Tu n’as pas touché un ballon."], eau: ["L’eau potable", "Un puits, un village, et des enfants qui ne marchent plus trois heures."], env: ["La planète", "Le club voyage en train pour les matchs proches."] };
+  const FOR = [["discours", "Un discours au stade", "Deux minutes au micro, avant le match", { su: 6, re: 1.2, mo: 4, di: -1 }], ["visite", "Une visite sur place", "Pas de caméra. Ou une toute petite.", { su: 4, re: 0.8, mo: 8, fo: -3 }], ["don", "Un don", "L’argent arrive, sans communiqué", { su: 3, re: 0.8, mo: 7 }, 8], ["video", "Une vidéo", "Partagée partout en une nuit", { su: 5, re: 1.4, ab: 0.08 }]];
+  function defendre(c, f) {
+    const s = S(), v = V(), q = FOR.find((x) => x[0] === f);
+    if (!q || !CAU[c] || (v.pn || 0) > s.sea.i + s.y * 100) return null;
+    if (q[4] && s.ct) {
+      const p = q[4] * s.ct.sal;
+      if (s.ar < p) return { non: "Il te faut " + C.euro(p) + " pour ce don." };
+      s.ar -= p;
+    }
+    v.pn = s.sea.i + 5 + s.y * 100;
+    v.pos++;
+    if (!v.cau.includes(c)) v.cau = [...v.cau, c].slice(-4);
+    for (const x in q[3]) {
+      if (x === "ab") v.ab = Math.round(v.ab * 1.08);
+      else s[x] = cl(s[x] + q[3][x], 0, 100);
+    }
+    const fr = q[0] === "discours" && s.di < 35 && R() < 0.4;
+    if (fr) {
+      s.di = cl(s.di - 4, 0, 100);
+    }
+    return { t: CAU[c][1], fr };
+  }
+  const HAB = { surv: (c) => ({ m: c, s: "#22252c", b: "#22252c", pan: 1, ml: c }), jean: () => ({ m: "#f1f1ee", s: "#3a5aa0", b: "#3a5aa0", pan: 1 }), street: () => ({ m: "#e07b1f", s: "#2b2d33", b: "#2b2d33", pan: 1, ml: "#e07b1f" }), cost: () => ({ m: "#23262f", s: "#23262f", b: "#23262f", pan: 1, ml: "#23262f", r: "#f4f4f4" }), pagne: () => ({ m: "#7a1f3d", s: "#7a1f3d", b: "#7a1f3d", pan: 1, r: "#f2b61c" }), cuir: () => ({ m: "#1d1d20", s: "#3b4252", b: "#3b4252", pan: 1, ml: "#1d1d20" }), boubou: () => ({ m: "#e9e2cf", s: "#e9e2cf", b: "#e9e2cf", pan: 1, ml: "#e9e2cf", r: "#c9a227" }), luxe: () => ({ m: "#5a2a6b", s: "#17181c", b: "#17181c", pan: 1, ml: "#5a2a6b", r: "#e9d9a6" }), sport: (c) => ({ m: c, s: "#16181d", b: "#16181d", mo: ["ray", "#ffffff"] }), sweat: () => ({ m: "#8f9bb3", s: "#8f9bb3", b: "#8f9bb3", pan: 1, ml: "#8f9bb3", cap: "#7a869e" }), teddy: (c) => ({ m: c, s: "#3a5aa0", b: "#3a5aa0", pan: 1, ml: "#f1f1ee", mo: ["lettre", "#f1f1ee"] }), doud: () => ({ m: "#16181d", s: "#4a4f5c", b: "#4a4f5c", pan: 1, ml: "#16181d", mo: ["boud", "#3a3f4d"] }), hawai: () => ({ m: "#1f7f8c", s: "#efe3c8", b: "#efe3c8", mo: ["pois", "#ffd9a0", "#ff7f6a"] }), basket: () => ({ m: "#f1b81c", s: "#5a2a83", b: "#f1f1ee", mo: ["num", "#5a2a83"] }), wax: () => ({ m: "#e07b1f", s: "#e07b1f", b: "#e07b1f", pan: 1, ml: "#e07b1f", mo: ["pois", "#1f3a8a", "#fcd116"] }), ndop: () => ({ m: "#1d2f6f", s: "#1d2f6f", b: "#1d2f6f", pan: 1, ml: "#1d2f6f", mo: ["croix", "#f4f4f4"] }), toghu: () => ({ m: "#141414", s: "#141414", b: "#141414", pan: 1, ml: "#141414", mo: ["brod", "#f07a1a", "#e5202b"] }), gand: () => ({ m: "#f4f6f8", s: "#f4f6f8", b: "#f4f6f8", pan: 1, ml: "#f4f6f8", r: "#c9ced8" }), sape: () => ({ m: "#d64f7a", s: "#1f5f4a", b: "#1f5f4a", pan: 1, ml: "#d64f7a", r: "#fbe8a6" }), smok: () => ({ m: "#f6f6f4", s: "#16181d", b: "#16181d", pan: 1, ml: "#f6f6f4", r: "#16181d" }) };
+  const HC = { surv: null, jean: "#f1f1ee", street: "#e07b1f", cost: "#c8102e", pagne: "#7a1f3d", cuir: "#8a8f98", boubou: "#cfc5a5", luxe: "#5a2a6b", sport: null, sweat: "#8f9bb3", teddy: null, doud: "#16181d", hawai: "#1f7f8c", basket: "#f1b81c", wax: "#e07b1f", ndop: "#1d2f6f", toghu: "#1b1b1b", gand: "#e6eaef", sape: "#d64f7a", smok: "#f6f6f4" };
+  const hommage = () => typeof Famille !== "undefined" ? Famille.hommage() : "";
+  return { hommage, MAI, VOI, ANI, ACT, COU, INF, REP, PUB, CAU, FOR, HAB, HC, V, fz, rencontres, choisir, sortie, etape, etatCp, peutEnfant, enfant, video, apresMatch, reagir, publier, defendre };
+})();
+if (typeof module !== "undefined") module.exports = Vie;

@@ -1,0 +1,848 @@
+"use strict";
+const Tableau = (() => {
+  const C = Car, M = Monde, S = () => C.S, W = () => M.W, cl = (v, a, b) => v < a ? a : v > b ? b : v, E = (t) => Vis.esc(String(t != null ? t : ""));
+  const Q = "Quart de finale", D = "Demi-finale", FI = "Finale", H8 = "8e de finale", H16 = "16e de finale", H32 = "32e de finale", F3 = [Q, D, FI], T = 99;
+  const N = {
+    en: [["1er tour", "2e tour", "3e tour", "4e tour", "5e tour", ...F3], [[0, 0, T, 2], [1, 0, T, 2], [2, 0, T, 0], [3, 0, T, 0]], ["11-1", "12-6", "1-9", "2-13", "3-6", "4-3", "4-24", "5-15"]],
+    es: [["1er tour", "2e tour", H16, H8, ...F3], [[0, 0, 4, 2], [0, 4, T, 0], [1, 0, T, 0], [2, 0, T, 0]], ["10-29", "12-3", "1-5", "1-14", "2-4", "3-3", "4-25"]],
+    de: [["1er tour", "2e tour", H8, ...F3], [[0, 0, T, 0], [1, 0, T, 0], [2, 0, 10, 0]], ["8-22", "10-28", "12-2", "2-3", "4-21", "5-23"]],
+    it: [["Tour préliminaire", "1er tour", "2e tour", H8, ...F3], [[0, 0, 8, 3], [0, 8, T, 1], [1, 0, 16, 1], [1, 16, T, 0], [2, 0, T, 0]], ["8-9", "8-16", "9-23", "12-2", "2-3", "4-1", "5-13"]],
+    fr: [["8e tour", H32, H16, H8, ...F3], [[0, 0, T, 1], [1, 0, T, 0], [2, 0, T, 0]], ["11-28", "12-19", "1-10", "2-3", "3-3", "4-21", "5-22"]],
+    nl: [["1er tour", "2e tour", H8, ...F3], [[0, 0, 4, 1], [0, 4, T, 0], [1, 0, T, 0]]],
+    pt: [["3e tour", "4e tour", H8, ...F3], [[0, 0, T, 0], [1, 0, T, 0]]],
+    tr: [[H16, H8, ...F3]],
+    be: [[H16, H8, ...F3]],
+    sc: [["4e tour", "5e tour", ...F3]],
+    ch: [["1er tour", "2e tour", H8, ...F3]],
+    ie: [["2e tour", "3e tour", ...F3]],
+    gr: [[H16, H8, ...F3]],
+    at: [["1er tour", "2e tour", H8, ...F3]],
+    cz: [["3e tour", H8, ...F3]],
+    no: [["3e tour", H8, ...F3]],
+    ua: [[H16, H8, ...F3]],
+    sk: [["3e tour", H8, ...F3]],
+    az: [["2e tour", H8, ...F3]],
+    se: [["2e tour", "3e tour", H8, ...F3]],
+    dk: [["1er tour", "2e tour", H8, ...F3], [[0, 0, 4, 1], [0, 4, T, 0], [1, 0, T, 0], [2, 0, T, 0]]],
+    pl: [["1er tour", H16, H8, ...F3], [[0, 0, 4, 1], [0, 4, T, 0], [1, 0, T, 0], [2, 0, T, 0]]],
+    ro: [["3e tour", H16, H8, ...F3]],
+    sa: [[H16, H8, ...F3]],
+    br: [["1re phase", "2e phase", "3e phase", H8, ...F3], [[0, 0, 12, 2], [0, 12, T, 0], [1, 0, T, 0]]],
+    us: [[H16, H8, ...F3]],
+    in: [[H8, ...F3], [[0, 0, T, 0], [1, 0, 4, 0]]],
+    cm: [[H32, H16, H8, ...F3]],
+    ci: [[H32, H16, H8, ...F3]],
+    sn: [[H32, H16, H8, ...F3]],
+    ng: [[H32, H16, H8, ...F3]],
+    ma: [[H32, H16, H8, ...F3]],
+    dz: [[H32, H16, H8, ...F3]],
+    tn: [[H32, H16, H8, ...F3]],
+    eg: [[H32, H16, H8, ...F3]],
+    za: [[H16, H8, ...F3], [[0, 0, T, 0], [1, 0, 8, 0], [2, 0, 8, 0]]],
+    ar: [[H32, H16, H8, ...F3], [[0, 0, T, 0], [1, 0, 24, 0], [2, 0, 10, 0]]],
+    mx: [[H16, H8, ...F3], [[0, 0, T, 0], [1, 0, T, 0]]],
+    kr: [["3e tour", H8, ...F3], [[0, 0, T, 0], [1, 0, T, 0], [2, 0, 3, 0]]],
+    cn: [["4e tour", H8, ...F3], [[0, 0, T, 0], [1, 0, T, 0]]],
+    au: [[H16, H8, ...F3], [[0, 0, T, 0], [1, 0, 10, 0], [2, 0, 10, 0]]]
+  };
+  const LC = { en: ["Carabao Cup", ["1er tour", "2e tour", "3e tour", "4e tour", ...F3], [[0, 0, 7, 2], [0, 7, T, 1], [1, 0, 2, 1], [1, 2, T, 0], [2, 0, T, 0], [3, 0, T, 0]], ["8-12", "8-26", "9-23", "10-28", "12-16", "1-13", "3-1"]], pt: ["Taça da Liga", F3, [[0, 0, 6, 0], [1, 0, 2, 0]], ["10-28", "1-6", "1-10"]], sc: ["Scottish League Cup", [H8, ...F3], [[0, 0, T, 0], [1, 0, 4, 0]], ["8-16", "9-20", "11-1", "12-14"]], eg: ["Coupe de la Ligue égyptienne", [H8, ...F3], [[0, 0, 16, 0]]], za: ["Carling Knockout", [H8, ...F3], [[0, 0, T, 0]], ["10-18", "11-1", "11-8", "12-6"]], ma: ["Coupe de l’Excellence", [H16, H8, ...F3], [[0, 0, T, 0], [1, 0, T, 0]]], us: ["Leagues Cup", [H16, H8, ...F3], [[0, 0, 16, 0]], ["8-4", "8-10", "8-20", "8-27", "8-31"], ["us", "mx"]], mx: ["Leagues Cup", [H16, H8, ...F3], [[0, 0, 16, 0]], ["8-4", "8-10", "8-20", "8-27", "8-31"], ["us", "mx"]], ar: ["Torneo Apertura", [H8, ...F3], [[0, 0, 16, 0]], ["11-22", "11-30", "12-7", "12-14"]], sn: ["Coupe de la Ligue sénégalaise", [H16, H8, ...F3], [[0, 0, 2, 1], [0, 2, T, 0], [1, 0, T, 0]]], in: ["Durand Cup", [H8, ...F3], [[0, 0, T, 0], [1, 0, 4, 0]], ["8-2", "8-9", "8-17", "8-23"]] };
+  const C3 = { en: ["EFL Trophy", ["1er tour", H16, H8, ...F3], [[2, 0, T, 0], [3, 0, T, 0]], ["9-2", "11-11", "12-9", "1-13", "2-3", "4-12"], 0, "U21"], sc: ["Scottish Challenge Cup", [H8, ...F3], [[1, 0, T, 0]], ["9-6", "11-8", "2-6", "3-28"], 0, "B"], za: ["MTN8", F3, [[0, 0, 8, 0]], ["8-3", "8-23", "9-13"]], br: ["Copa do Nordeste", F3, 0, ["1-25", "2-15", "3-20"]] };
+  const ETAT = { Paulista: "Palmeiras Corinthians|Corinthians|São Paulo|Santos|Bragantino|Mirassol|Novorizontino|Ponte Preta|Guarani|Botafogo-SP|Ituano|Portuguesa", Carioca: "Flamengo|Fluminense|Botafogo|Vasco|Volta Redonda|Bangu", Mineiro: "Atlético Mineiro|Atlético-MG|Cruzeiro|América|América Mineiro|América-MG|Athletic", Gaúcho: "Grêmio|Internacional|Juventude|Caxias", Paranaense: "Athletico|Athletico-PR|Athletico Paranaense|Coritiba|Operário|Londrina", Catarinense: "Chapecoense|Avaí|Criciúma|Figueirense|Brusque", Baiano: "Bahia|Vitória", Cearense: "Fortaleza|Ceará|Ferroviário", Pernambucano: "Sport|Sport Recife|Náutico|Santa Cruz", Goiano: "Goiás|Atlético Goianiense|Atlético-GO|Vila Nova" }, NORD = "Bahia|Vitória|Fortaleza|Ceará|Sport|Sport Recife|Náutico|Santa Cruz|CRB|CSA|ABC|América-RN|Botafogo-PB|Sampaio Corrêa|Confiança|Ferroviário";
+  const etat = (k) => {
+    const n = W().c[k] && W().c[k].n;
+    for (const e in ETAT) if (ETAT[e].split("|").includes(n) || e === "Paulista" && n === "Palmeiras") return e;
+    return null;
+  }, deEtat = (e) => W().c.filter((c) => pays(c) === "br" && etat(c.i) === e).map((c) => c.i);
+  const AM = {
+    en: "Altrincham|York City|Southend United|Hartlepool United|Gateshead|Forest Green Rovers|Woking|Eastleigh|Solihull Moors|Boreham Wood|Dagenham & Redbridge|Maidenhead United|Aldershot Town|Rochdale|Sutton United|Braintree Town|Yeovil Town|FC Halifax Town|Tamworth|Carlisle United|Morecambe|Scunthorpe United|Chelmsford City|Hereford|Kidderminster Harriers|Maidstone United|Wealdstone|Brackley Town|Truro City|Ebbsfleet United|Slough Town|Spennymoor Town|Buxton|Chester|Macclesfield|South Shields",
+    es: "Ponferradina|Real Unión|Barakaldo|Arenas Getxo|Gimnàstic|Sabadell|Lugo|Racing Ferrol|Pontevedra|Ourense CF|Mérida|Cacereño|Extremadura|Antequera|Marbella|Algeciras|Real Murcia|Cartagena|Eldense|Hércules|Alcorcón|Fuenlabrada|Unionistas|Zamora|Guadalajara|Talavera|Numancia|UD Ibiza|Atlético Baleares|Andratx|Europa|Sant Andreu|Olot|Lleida|Teruel|Tarazona|Barbastro|Utebo|Ejea|UD Logroñés|Náxara|Calahorra|Tudelano|Izarra|Mutilvera|Gernika|Portugalete|Real Avilés|Marino Luanco|Langreo|Llanera|Laredo|Gimnástica Torrelavega|Rayo Cantabria|Compostela|Coruxo|Bergantiños|Arenteiro|Salamanca UDS|Atlético Astorga|Real Ávila|Segoviana|Navalcarnero|Sanse|Rayo Majadahonda|CD Toledo|Conquense|Linares|Real Jaén|Recreativo|San Fernando|Xerez CD|Sanluqueño|Puente Genil|Estepona|Águilas|Yeclano|Orihuela|Alzira|Intercity",
+    de: "Jeddeloh|Eintracht Norderstedt|Großaspach|Illertissen|FC Gießen|BFC Dynamo|Hallescher FC|Bahlinger SC|FK Pirmasens|SV Sandhausen|Lok Leipzig|Blau-Weiß Lohne|FC 08 Homburg|Atlas Delmenhorst|RSV Eintracht|ZFC Meuselwitz|FV Engers|VfB Lübeck|Hallescher|Greifswalder FC|Kickers Offenbach|TSV Schott Mainz|FC Teningen|Würzburger Kickers|Phönix Lübeck|Wuppertaler SV",
+    it: "Audace Cerignola|Renate|Rimini|Catania|Arezzo|Ascoli|Pescara",
+    fr: "Les Herbiers|Saint-Malo|Granville|Le Puy|Bergerac|Andrézieux|Jura Sud|Grasse|Toulon|Hyères|Fréjus Saint-Raphaël|Cannes|Épinal|Haguenau|Schiltigheim|Colmar|Mulhouse|Belfort|Lyon La Duchère|Chambéry|Thonon Évian|Saint-Priest|Moulins Yzeure|Vierzon|Blois|Chartres|Romorantin|Saumur|Vitré|Fougères|Dinan Léhon|Lannion|Poitiers|Angoulême|Bayonne|Trélissac|Canet Roussillon|Sète|Alès|Beaucaire|Beauvais|Chantilly|Feignies Aulnoye|Saint-Quentin|Sainte-Geneviève|Créteil|Lusitanos Saint-Maur|Bobigny|Drancy|Sannois Saint-Gratien|Raon-l’Étape|Thaon|Bourgoin-Jallieu|Limonest|Furiani|Balagne|Biesheim|Wasquehal|Maubeuge|Croix|Vimy|Avranches|Alençon|Oissel|Évreux|Dieppe|Plouzané|Concarneau|Pontivy|Locminé|Challans|La Roche|Stade bordelais|Anglet|Genêts Anglet|Muret|Colomiers|Blagnac|Rousset|Aubagne|Istres|Marignane|Martigues",
+    nl: "Kozakken Boys|Spakenburg|IJsselmeervogels|Quick Boys|Katwijk|Rijnsburgse Boys|De Treffers|HHC Hardenberg|AFC Amsterdam|Koninklijke HFC|Noordwijk|Excelsior Maassluis|GVVV|Barendrecht|ACV Assen|Sparta Nijkerk|RKAV Volendam|TEC Tiel|Scheveningen|Harkemase Boys|Genemuiden|Staphorst|Urk|DVS ’33|HSV Hoek|OSS ’20|Gemert|Blauw Geel ’38|UNA|ADO ’20|VVSB|Excelsior ’31|Rohda Raalte|Groene Ster",
+    br: "CSA|ABC|América-RN|Botafogo-PB|Sampaio Corrêa|Moto Club|Náutico|Santa Cruz|Retrô|Confiança|Sergipe|Itabaiana|Brusque|Figueirense|Joinville|Caxias|Ypiranga|São José|Londrina|Maringá|Cascavel|Portuguesa-RJ|Nova Iguaçu|Boavista|Olaria|Tombense|Villa Nova|Pouso Alegre|URT|Manaus|Amazonas|Nacional-AM|São Raimundo|Rio Branco-AC|Independência|Trem|Porto Velho|GAS|Tocantinópolis|Capital-TO|Aparecidense|Goiânia|Anápolis|Gama|Brasiliense|Ceilândia|Luverdense|União|Operário-MS|Águia de Marabá|Tuna Luso|Fluminense-PI|River-PI|Altos|Parnahyba|Treze|Campinense|Sousa|Ferroviário|Floresta|Barcelona de Ilhéus|Jacuipense|Juazeirense|Guarany de Bagé|Inter de Limeira|Portuguesa|Santo André"
+  };
+  const PH = { E1: [36, 8, "l", 8, 24], E2: [36, 8, "l", 8, 24], E3: [36, 6, "l", 8, 24], I1: [12, 8, "l", 8, 8], YE: [36, 6, "l", 16, 16], A1: [16, 6, "g"], A2: [16, 6, "g"], S1: [32, 6, "g"], S2: [32, 6, "g"], I2: [32, 6, "g"], CM: [32, 3, "g"] }, KO = { E1: ["Barrages", H8, ...F3], E2: ["Barrages", H8, ...F3], E3: ["Barrages", H8, ...F3], I1: [H8, ...F3], YE: [H8, ...F3], A1: F3, A2: F3, S1: [H8, ...F3], S2: [H8, ...F3], I2: [H8, ...F3], CM: [H8, ...F3], N1: ["1er tour", H8, ...F3] };
+  const CI = ["Derby des continents", "Challenger Cup", FI], S4 = { es: 1, it: 1, sa: 1, eg: 1, tr: 1 };
+  const pays = (c) => {
+    const l = M.ligue(c.L);
+    return l ? l.p : c.p || "";
+  }, zone = (c) => {
+    const l = M.ligue(c.L);
+    return l ? l.z : { xeu: "E", xaf: "A", xsu: "S" }[c.L] || "";
+  }, rep = (i) => W().c[i].r, code = (t) => {
+    let h = 7;
+    for (const c of t) h = (h * 33 + c.charCodeAt(0)) % 99991;
+    return h;
+  };
+  const neuf = () => !!(S().sea && S().sea.tb), k0 = () => S().sea ? S().sea.k0 : S().k, etage = () => S().sea ? S().sea.e : "pro", pere = () => {
+    const c = W().c[k0()];
+    return c ? pays(c) : "fr";
+  };
+  const mel = (L, ...k) => L.map((x, i) => [M.hz(S().y, ...k, i + 1), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  const clubsDe = (p) => W().c.filter((c) => c.L[0] !== "x" && pays(c) === p), rangs = (p) => {
+    const T2 = [];
+    for (const c of clubsDe(p)) {
+      const t = Math.max(0, M.division(c) - 1);
+      (T2[t] = T2[t] || []).push(c.i);
+    }
+    for (let i = 0; i < T2.length; i++) T2[i] = (T2[i] || []).sort((a, b) => rep(b) - rep(a) || a - b);
+    return T2;
+  };
+  const dates = (R, d) => {
+    const y = S().y, n = R.length, f = (t) => {
+      const [m, j] = t.split("-").map(Number);
+      return C.jour(m < 7 ? y + 1 : y, m, j);
+    };
+    if (d && d.length === n) return d.map(f);
+    return R.map((_, i) => C.plus(C.jour(y, 10, 14), Math.round(i * 214 / Math.max(1, n - 1))));
+  };
+  const U = /^(?:U\d+|B|C)$/, jeune = () => etage() !== "pro";
+  function spec(c, o) {
+    const p = o.p, me = o.me, y = S().y, pick = (E0, ps) => {
+      const L = [];
+      for (const q of ps || [p]) {
+        const T0 = rangs(q);
+        if (!E0) {
+          T0.forEach((a) => a.forEach((i) => L.push([i, 0])));
+          continue;
+        }
+        for (const [t, a, b, e] of E0) (T0[t] || []).slice(a, b).forEach((i) => L.push([i, e]));
+      }
+      return L;
+    };
+    if (c === "C") {
+      const q = N[p];
+      if (!q) return { R: [H16, H8, ...F3], L: pick(0), dt: dates([1, 1, 1, 1, 1]) };
+      return { R: q[0], L: pick(q[1]), dt: dates(q[0], q[2]), am: AM[p] };
+    }
+    if (c === "CL") {
+      if (p === "br") {
+        const e = me >= 0 ? etat(me) : "Paulista", L = e ? deEtat(e).sort((a, b) => rep(b) - rep(a)).slice(0, 8) : [];
+        if (L.length < 2) return null;
+        const n = L.length > 4 ? 3 : L.length > 2 ? 2 : 1, R = F3.slice(3 - n);
+        return { R, L: L.map((i) => [i, 0]), dt: dates(R, ["2-7", "3-1", "3-15"].slice(3 - n)), bye: 1 };
+      }
+      const q = LC[p];
+      if (!q) return null;
+      return { R: q[1], L: pick(q[2], q[4]), dt: dates(q[1], q[3]), bye: 1 };
+    }
+    if (c === "C3") {
+      const q = C3[p];
+      if (!q) return null;
+      if (p === "br") {
+        const L2 = clubsDe("br").filter((x) => NORD.split("|").includes(x.n)).map((x) => x.i).sort((a, b) => rep(b) - rep(a)).slice(0, 8);
+        if (L2.length < 3) return null;
+        const n = L2.length > 4 ? 3 : 2, R = F3.slice(3 - n);
+        return { R, L: L2.map((i) => [i, 0]), dt: dates(R, q[3].slice(3 - n)), bye: 1 };
+      }
+      const L = pick(q[2]);
+      return { R: q[1], L, dt: dates(q[1], q[3]), fil: q[5], bye: q[5] ? 0 : 1 };
+    }
+    if (c === "JC") {
+      const L = rangs(p).flat().sort((a, b) => rep(b) - rep(a)).slice(0, 32);
+      return { R: [H16, H8, ...F3], L: L.map((i) => [i, 0]), dt: dates([1, 1, 1, 1, 1], ["10-24", "12-8", "1-22", "3-8", "4-22"]), am: AM[p], jn: 1 };
+    }
+    if (c === "YC" || c === "TP") {
+      const n = c === "YC" ? 8 : 4, m0 = W().c[me >= 0 ? me : 0], z = zone(m0), P = mel(W().c.filter((q) => q.d === 0 && q.L[0] !== "x" && q.i !== me && (c === "TP" || zone(q) === z) && pays(q) !== p && Math.abs(q.r - m0.r) < 14).map((q) => q.i), code(c), 3).slice(0, n - 1);
+      return { R: F3.slice(c === "YC" ? 0 : 1), L: [[me, 0], ...P.map((i) => [i, 0])], dt: c === "YC" ? [C.jour(y + 1, 5, 20), C.jour(y + 1, 5, 22), C.jour(y + 1, 5, 24)] : [jeune() ? C.jour(y, 8, 29) : C.jour(y, 7, 30), jeune() ? C.jour(y, 8, 31) : C.jour(y, 8, 1)], bye: 1, jn: jeune() };
+    }
+    if (c === "SC") {
+      if (!Coupes.SUPER[p]) return null;
+      const P = supers(p);
+      if (P.length < 2) return null;
+      const R = S4[p] && P.length >= 4 ? [D, FI] : [FI];
+      return { R, L: P.slice(0, R.length * 2).map((i) => [i, 0]), dt: R.length > 1 ? dates(R, p === "es" || p === "sa" ? ["1-7", "1-11"] : ["12-18", "12-22"]) : dates(R, ["8-9"]), fixe: 1 };
+    }
+    if (c === "SE") {
+      if (!/^[EAS]$/.test(o.z || "")) return null;
+      const a = roiAvant({ E: "E1", A: "A1", S: "S1" }[o.z]), b = roiAvant({ E: "E2", A: "A2", S: "S2" }[o.z], a);
+      return a < 0 || b < 0 ? null : { R: [FI], L: [[a, 0], [b, 0]], dt: dates([FI], ["8-12"]), fixe: 1 };
+    }
+    if (c === "CI") {
+      const K = ["E1", "S1", "N1", "A1", "I1"].map((x) => roiAvant(x));
+      if (K.some((i) => i < 0)) return null;
+      return { R: CI, L: [[K[0], 2], [K[1], 0], [K[2], 0], [K[3], 0], [K[4], 0]], dt: dates(CI, ["12-10", "12-13", "12-17"]), fixe: 1 };
+    }
+    if (c === "N1") {
+      const L = inscrits("N1", 27, me);
+      return { R: KO.N1, L: L.map((i, k) => [i, k < 5 && i !== me || k < 5 ? 1 : 0]), dt: dates(KO.N1, ["2-10", "3-10", "4-7", "4-28", "5-30"]) };
+    }
+    if (PH[c]) {
+      const f = phase(c, o), R = KO[c];
+      if (!f || !f.fini) return { R, L: null, ph: f, dt: datesKO(c) };
+      return { R, L: f.q, dt: datesKO(c), ph: f };
+    }
+    return null;
+  }
+  const datesKO = (c) => {
+    const y = S().y;
+    if (c === "CM") return [0, 1, 2, 3].map((i) => C.plus(C.jour(y + 1, 7, 1), i * 4));
+    if (c === "YE") return dates(KO.YE, ["2-24", "3-17", "4-24", "4-27"]);
+    const d = ["2-17", "3-10", "4-7", "4-28", c === "E1" ? "5-30" : c === "E2" ? "5-20" : c === "E3" ? "5-27" : "5-25"];
+    return dates(KO[c], d.slice(5 - KO[c].length));
+  };
+  const ancien = () => (S().roi || {})[S().y - 1] || {};
+  function roiAvant(c, sauf) {
+    const v = ancien()[c];
+    if (v >= 0 && v !== sauf) return v;
+    const z = c[0], n = c[1], P = W().c.filter((q) => (q.d === 0 || q.L[0] === "x") && zone(q) === z && q.i !== sauf).sort((a, b) => b.r + 6 * M.hz(S().y - 1, b.i, code(c)) - a.r - 6 * M.hz(S().y - 1, a.i, code(c)));
+    const x = P[n === "2" ? Math.min(P.length - 1, 9) : 0];
+    return x ? x.i : -1;
+  }
+  function supers(p) {
+    var _a;
+    const s = S(), l = M.D.ligues.find((q) => q.p === p && !M.sup(q.id));
+    if (!l) return [];
+    const a = (W().pal[l.id] || []).slice(-1)[0], L = [], add = (i) => {
+      if (i >= 0 && W().c[i] && !L.includes(i)) L.push(i);
+    };
+    if (a) add(a[1]);
+    const r = ancien();
+    add((_a = r["C:" + p]) != null ? _a : -1);
+    for (const i of rangs(p)[0] || []) add(i);
+    return L.slice(0, 4);
+  }
+  function inscrits(c, n, me) {
+    const q = S().ql || {}, z = c === "YE" ? "E" : c === "CM" ? "M" : c[0], L = [];
+    if (c === "CM") {
+      const v = (k, f) => W().c.filter((x) => zone(x) === k && (x.d === 0 || x.L[0] === "x")).sort((a, b) => b.r - a.r).slice(0, f).map((x) => x.i);
+      L.push(...v("E", 12), ...v("S", 6), ...v("N", 5), ...v("A", 4), ...v("I", 5));
+    } else {
+      const cc = c === "YE" ? "E1" : c;
+      L.push(...Object.keys(q).map(Number).filter((i) => q[i] === cc && W().c[i]));
+      const x = { E: "xeu", A: "xaf", S: "xsu" }[z], b = { 1: [70, 99], 2: [62, 86], 3: [50, 80] }[cc[1]];
+      if (x) L.push(...W().c.filter((k) => k.L === x && k.r >= b[0] && k.r <= b[1]).map((k) => k.i));
+    }
+    if (L.length < n) L.push(...W().c.filter((k) => (z === "M" || zone(k) === z) && (k.d === 0 || k.L[0] === "x") && !L.includes(k.i) && !(q[k.i] && q[k.i] !== c && c !== "YE" && c !== "CM")).sort((a, b) => b.r - a.r).map((k) => k.i));
+    const U2 = [...new Set(L)].sort((a, b) => rep(b) - rep(a)).slice(0, n);
+    if (me >= 0 && !U2.includes(me)) {
+      U2.pop();
+      U2.push(me);
+      U2.sort((a, b) => rep(b) - rep(a));
+    }
+    return U2;
+  }
+  const fo = (x, jn) => {
+    if (x.a) return x.fo;
+    const v = M.niv(rep(x.i));
+    return jn ? 70 + (v - 70) * 0.6 : v;
+  };
+  function score(a, b, jn, ...k) {
+    const l = M.lam(fo(a, jn), fo(b, jn), M.hz(S().y, ...k, 9) < 0.5);
+    return [M.poi(l[0], M.hz(S().y, ...k, 1)), M.poi(l[1], M.hz(S().y, ...k, 2))];
+  }
+  const miens = (c, k) => (S().res || []).filter((r) => r.y === S().y && r.c === c && r.k === k && !r.nat && !r.ap);
+  let cph = {};
+  function phase(c, o) {
+    const s = S(), me = o.me, K = PH[c], R0 = me >= 0 ? miens(c, me).filter((r) => r.r === void 0) : [], key = [s.y, W().gr, me, c, R0.length, s.d, s.sea && s.sea.i, etage()].join();
+    if (cph[c] && cph[c].key === key) return cph[c].v;
+    const [n, J, mode, dir, bar] = K, ids = inscrits(c, n, me), h = code(c), row = (i) => ({ i, j: 0, pt: 0, bp: 0, bc: 0 }), ligne = {}, ma = {}, cal = me >= 0 && s.sea ? s.sea.cal.filter((f) => f.c === c && f.r === void 0 && f.j && !f.ap) : [];
+    for (const f of cal) ma[f.j] = f.o;
+    for (const r of R0) if (r.j) ma[r.j] = r.o;
+    for (const j in ma) if (ma[j] >= 0 && !ids.includes(ma[j])) {
+      const x = ids.slice().reverse().find((i) => i !== me && !Object.values(ma).includes(i));
+      ids[ids.indexOf(x)] = ma[j];
+    }
+    for (const i of ids) ligne[i] = row(i);
+    const jouer2 = (a, b, g) => {
+      const A = ligne[a], B = ligne[b];
+      if (!A || !B) return;
+      A.j++;
+      B.j++;
+      A.bp += g[0];
+      A.bc += g[1];
+      B.bp += g[1];
+      B.bc += g[0];
+      if (g[0] > g[1]) A.pt += 3;
+      else if (g[0] < g[1]) B.pt += 3;
+      else {
+        A.pt++;
+        B.pt++;
+      }
+    }, tri = (L) => L.sort((a, b) => b.pt - a.pt || b.bp - b.bc - (a.bp - a.bc) || b.bp - a.bp || rep(b.i) - rep(a.i));
+    const dj = (j) => C.plus(c === "CM" ? C.jour(s.y + 1, 6, 14) : C.jour(s.y, 9, 16), c === "CM" ? j * 4 : Math.round((j - 1) * 134 / Math.max(1, J - 1))), fait = (j) => me >= 0 && Object.keys(ma).length >= J - 1 ? R0.some((r) => r.j === j) || !ma[j] && dj(j) < s.d : dj(j) < s.d;
+    let nj = 0;
+    for (let j = 1; j <= J; j++) if (fait(j)) nj = j;
+    else break;
+    const jn = c === "YE";
+    let G = null;
+    const mien = (j) => R0.find((r) => r.j === j);
+    if (mode === "g") {
+      const ng = n / 4, mg = me >= 0 ? [.../* @__PURE__ */ new Set([me, ...Object.values(ma).filter((i) => i >= 0)])].slice(0, 4) : [], au = ids.filter((i) => !mg.includes(i));
+      G = [];
+      if (mg.length === 4) G.push(mg);
+      const m = ng - G.length;
+      const pots = [0, 1, 2, 3].map((p) => mel(au.slice(p * m, (p + 1) * m), h, p));
+      for (let g = 0; g < m; g++) G.push(pots.map((p) => p[g]).filter((x) => x !== void 0));
+      const RR = [[0, 1, 2, 3], [0, 2, 1, 3], [0, 3, 1, 2]];
+      G.forEach((g, gi) => {
+        for (let j = 1; j <= nj; j++) {
+          const r = RR[(j - 1) % 3], z = j > 3;
+          const my = g.includes(me) && mien(j);
+          if (my) {
+            jouer2(me, my.o, [my.gf, my.ga]);
+            const x = g.filter((i) => i !== me && i !== my.o);
+            if (x.length === 2) jouer2(x[0], x[1], score({ i: x[0] }, { i: x[1] }, jn, h, j, x[0]));
+            continue;
+          }
+          for (const [a, b] of [[r[0], r[1]], [r[2], r[3]]]) {
+            const A = g[z ? b : a], B = g[z ? a : b];
+            if (A !== void 0 && B !== void 0) jouer2(A, B, score({ i: A }, { i: B }, jn, h, j, A));
+          }
+        }
+      });
+      G = G.map((g) => tri(g.map((i) => ligne[i])));
+      if (me >= 0) {
+        const k = G.findIndex((g) => g.some((x) => x.i === me));
+        if (k > 0) G.unshift(...G.splice(k, 1));
+      }
+    } else for (let j = 1; j <= nj; j++) {
+      const my = mien(j);
+      let L = ids;
+      if (my) {
+        jouer2(me, my.o, [my.gf, my.ga]);
+        L = ids.filter((i) => i !== me && i !== my.o);
+      } else if (me >= 0 && ma[j] >= 0) {
+        L = ids.filter((i) => i !== me && i !== ma[j]);
+        jouer2(me, ma[j], score({ i: me }, { i: ma[j] }, jn, h, j, me));
+      }
+      L = mel(L, h, j + 20);
+      for (let i = 0; i + 1 < L.length; i += 2) jouer2(L[i], L[i + 1], score({ i: L[i] }, { i: L[i + 1] }, jn, h, j, L[i]));
+    }
+    const T0 = mode === "l" ? tri(ids.map((i) => ligne[i])) : null, fini = nj >= J;
+    let q = null, rang = 0, etat2 = "";
+    if (mode === "l") {
+      rang = T0.findIndex((x) => x.i === me) + 1;
+      etat2 = rang < 1 ? "" : rang <= dir ? "ok" : rang <= bar ? "bar" : "non";
+      if (fini) {
+        q = T0.slice(0, bar).map((x, k) => [x.i, k < dir && bar > dir ? 1 : 0]);
+        if (c === "I1") {
+          const z = inscrits("I1", 28, me).filter((i) => !ids.includes(i)).slice(0, 12);
+          q.push(...z.slice(0, 8).map((i) => [i, 0]));
+        }
+      }
+    } else {
+      const g = G.find((g2) => g2.some((x) => x.i === me));
+      rang = g ? g.findIndex((x) => x.i === me) + 1 : 0;
+      etat2 = rang < 1 ? "" : rang <= 2 ? "ok" : "non";
+      if (fini) q = G.flatMap((g2) => [[g2[0].i, 0], [g2[1].i, 0]]);
+    }
+    const v = { T: T0, G, nj, J, fini, q, rang, etat: etat2, dir, bar, n: ids.length };
+    cph[c] = { key, v };
+    return v;
+  }
+  const verdict = (c) => {
+    const f = phase(c, { me: k0(), p: pere() });
+    return f && f.fini ? f.etat : "ok";
+  };
+  function poule(c, me) {
+    const K = PH[c];
+    if (!K) return [];
+    const ids = inscrits(c, K[0], me).filter((i) => i !== me), h = code(c);
+    if (K[2] === "g") {
+      const m = K[0] / 4, L = [me, ...ids].sort((a, b) => rep(b) - rep(a)), mp = Math.min(3, Math.floor(L.indexOf(me) / m)), P = [0, 1, 2, 3].filter((p) => p !== mp).map((p) => mel(L.slice(p * m, (p + 1) * m).filter((i) => i !== me), h, p, me)[0]);
+      return K[1] === 3 ? P : [P[0], P[1], P[2], P[2], P[1], P[0]];
+    }
+    const n = K[1], r = 4, z = Math.ceil(ids.length / r), O = [];
+    for (let p = 0; p < r; p++) O.push(...mel(ids.slice(p * z, (p + 1) * z), h, p, me).slice(0, Math.ceil(n / r)));
+    return mel(O, h, 77, me).slice(0, n);
+  }
+  let cab = {};
+  const ici = (c) => {
+    const s = S(), z = s.sea;
+    return !!z && (z.cal.some((f) => f.c === c && !f.ap) || (s.res || []).some((r) => r.y === s.y && r.c === c && !r.ap && !r.nat && r.k === z.k0));
+  };
+  function arbre(c, o = {}) {
+    var _a;
+    const s = S(), me = (_a = o.me) != null ? _a : o.p && o.p !== pere() || !ici(c) ? -1 : k0(), p = o.p || pere(), R1 = me >= 0 ? miens(c, me).filter((r) => r.r !== void 0) : [], key = [s.y, W().gr, me, c, p, R1.length, PH[c] ? s.d + ":" + (s.sea && s.sea.i) : "", etage(), s.sea && s.sea.tb ? 1 : 0].join();
+    if (cab[c + p] && cab[c + p].key === key) return cab[c + p].v;
+    const X = spec(c, { p, me, z: o.z || zone(W().c[me >= 0 ? me : k0()]) });
+    let v = null;
+    if (X) {
+      if (!X.L) v = { R: X.R, dt: X.dt, ph: X.ph, racine: null, me };
+      else v = monter(c, p, me, X, R1);
+      v.cl = p !== pere() ? -1 : k0();
+    }
+    cab[c + p] = { key, v };
+    return v;
+  }
+  function monter(c, p, me, X, R1) {
+    const s = S(), h = code(c + p), jn = X.jn;
+    let R = X.R.slice(), dt = X.dt.slice(), L = X.L.map((q) => ({ i: q[0], e: q[1] }));
+    const moi = L.find((x) => x.i === me), cal = me >= 0 && s.sea && me === s.sea.k0 ? s.sea.cal.filter((f, i) => f.c === c && f.r !== void 0 && !f.ap) : [];
+    const rm = Math.max(-1, ...R1.map((r) => r.r), ...s.sea && !s.sea.tb ? cal.map((f) => f.r) : []);
+    if (me >= 0 && rm >= 0) {
+      while (rm > R.length - 1) {
+        R.unshift("Tour préliminaire");
+        dt.unshift(C.plus(dt[0], -18));
+        L.forEach((x) => x.e++);
+      }
+      if (!moi) L.push({ i: me, e: R.length - 1 - rm });
+      else if (!s.sea.tb || R1.length && R.length - 1 - rm !== moi.e) moi.e = R.length - 1 - rm;
+    }
+    if (me >= 0 && !L.some((x) => x.i === me)) me = -1;
+    const n = R.length, by = R.map(() => []);
+    for (const x of L) by[cl(x.e, 0, n - 1)].push(x);
+    let cap = 1;
+    for (let e = 1; e < n; e++) cap -= by[e].length * Math.pow(2, -(n - e));
+    cap = Math.round(cap * Math.pow(2, n));
+    if (cap < 0) {
+      cap = 0;
+    }
+    if (!X.fixe) by[0].sort((a, b) => rep(b.i) - rep(a.i));
+    while (by[0].length > cap) {
+      const k2 = by[0].length - 1;
+      if (by[0][k2].i === me && by[0].length > 1) by[0].splice(k2 - 1, 1);
+      else by[0].pop();
+    }
+    const pris = new Set(W().c.filter((q) => pays(q) === p).map((q) => q.n)), mn = Math.min(...L.map((x) => M.niv(rep(x.i)))), nm = (X.am || "").split("|").filter((t) => t && !pris.has(t));
+    let na = mel(nm, h, 5), k = 0;
+    const top = X.fil ? rangs(p)[0] || [] : [];
+    while (by[0].length < cap) {
+      const fl = X.fil && top[k];
+      by[0].push(X.bye ? { a: "Exempté", ex: 1, fo: -40 } : fl !== void 0 && X.fil ? { a: W().c[fl].n + " " + X.fil, ec: fl, fo: mn - 9 } : { a: na[k] || "Club amateur", fo: mn - 7 - 5 * M.hz(s.y, h, k, 31) });
+      k++;
+    }
+    let id = 0;
+    const racine = { t: n - 1, id: id++ }, feu = [];
+    let need = [racine];
+    for (let r = n - 1; r >= 0; r--) {
+      const sl = [];
+      for (const q of need) sl.push([q, "g"], [q, "d"]);
+      const ent = X.fixe ? by[r] : mel(by[r], h, r, 41);
+      if (r === 0) {
+        if (X.fixe) sl.forEach((z, i) => pose(z, ent[i]));
+        else {
+          const A = ent.filter((x) => !x.a), B = ent.filter((x) => x.a), m = need.length, P = need.map(() => []);
+          for (let i = 0; i < m; i++) if (A.length) P[i].push(A.shift());
+          for (let i = 0; i < m; i++) while (P[i].length < 2 && (B.length || A.length)) P[i].push(B.length ? B.shift() : A.shift());
+          mel(P, h, 57).forEach((q, i) => {
+            const z = M.hz(s.y, h, i, 3) < 0.5;
+            pose([need[i], "g"], q[z ? 0 : 1] || q[0]);
+            pose([need[i], "d"], q[z ? 1 : 0] || q[0]);
+          });
+        }
+        break;
+      }
+      const pos = X.fixe ? sl.map((_, i) => i) : mel(sl.map((_, i) => i), h, r, 43), qui = /* @__PURE__ */ new Map();
+      ent.forEach((x, i) => qui.set(pos[i], x));
+      const nx = [];
+      sl.forEach((z, i) => {
+        if (qui.has(i)) pose(z, qui.get(i));
+        else {
+          const q = { t: r - 1, id: id++, p: z[0] };
+          z[0][z[1]] = q;
+          nx.push(q);
+        }
+      });
+      need = nx;
+    }
+    function pose(z, x) {
+      const f = { f: x, p: z[0] };
+      z[0][z[1]] = f;
+      feu.push(f);
+    }
+    const mf = me >= 0 ? feu.find((f) => f.f.i === me) : null, sib = [];
+    if (mf) {
+      let q = mf;
+      while (q.p) {
+        sib.push([q.p.t, q.p.g === q ? q.p.d : q.p.g]);
+        q = q.p;
+      }
+    }
+    const sous = (q) => q.f ? [q] : [...sous(q.g), ...sous(q.d)], fix = /* @__PURE__ */ new Map();
+    const ech = (a, b) => {
+      const t = a.f;
+      a.f = b.f;
+      b.f = t;
+    };
+    for (const r of R1) {
+      const z = sib.find((q) => q[0] === n - 1 - r.r);
+      if (!z) continue;
+      const F = sous(z[1]);
+      let o = F.find((f) => f.f.i === r.o);
+      if (!o) {
+        const ail = feu.find((f) => f.f.i === r.o && f !== mf), w = F.find((f) => f.f.a) || F.slice().sort((a, b) => rep(a.f.i) - rep(b.f.i))[0];
+        if (ail) ech(ail, w);
+        else w.f = { i: r.o, e: 0 };
+        o = w;
+      }
+      fix.set(z[1], r.o);
+      for (const f of F) f.fx = r.o;
+    }
+    for (const [, z] of sib) {
+      const F = sous(z);
+      if (F.some((f) => f.f.i >= 0)) continue;
+      const mes = /* @__PURE__ */ new Map();
+      for (const [, q] of sib) for (const f of sous(q)) mes.set(f, q);
+      const d = feu.find((f) => f !== mf && f.f.i >= 0 && f.fx === void 0 && f.p.t === 0 && (!mes.has(f) || sous(mes.get(f)).filter((g) => g.f.i >= 0).length > 1));
+      if (d) ech(d, F[0]);
+    }
+    const prot = /* @__PURE__ */ new Set();
+    for (const [, z] of sib) (function f(q) {
+      if (q.f) return;
+      prot.add(q);
+      f(q.g);
+      f(q.d);
+    })(z);
+    return { R, dt, ph: X.ph, racine, me, feu, mf, h, jn, prot, fixe: X.fixe, c, p, res: R1, n, bye: X.bye };
+  }
+  function jouer(A, lim) {
+    if (!A || !A.racine) return A;
+    const vu = /* @__PURE__ */ new Map();
+    function g(q) {
+      if (q.f) return q.f;
+      if (vu.has(q)) return vu.get(q).w;
+      const a = g(q.g), b = g(q.d), z = { a, b, w: null, s: null };
+      vu.set(q, z);
+      if (!a || !b) return null;
+      if (a.ex || b.ex) {
+        z.w = a.ex ? b : a;
+        z.ex = 1;
+        return z.w;
+      }
+      if (A.me >= 0 && (a.i === A.me || b.i === A.me)) {
+        const r = A.res.find((r2) => r2.r === A.n - 1 - q.t), ar = S().sea && S().sea.arr;
+        if (!r && !(ar && A.dt[q.t] < ar)) {
+          z.at = 1;
+          return null;
+        }
+        if (r) {
+          const m = a.i === A.me;
+          z.s = m ? [r.gf, r.ga] : [r.ga, r.gf];
+          if (r.tab) {
+            const t = r.tab.split("-").map(Number);
+            z.t = m ? t : [t[1], t[0]];
+          }
+          z.w = r.v > 0 === m ? a : b;
+          z.moi = 1;
+          return z.w;
+        }
+      }
+      if (A.dt[q.t] >= lim) return null;
+      let s = score(a, b, A.jn, A.h, q.id, 11), w = s[0] > s[1] ? a : s[0] < s[1] ? b : null;
+      const x = q.fxo = [...feuilles(q)].map((f) => f.fx).find((v) => v !== void 0);
+      const veut = x !== void 0 ? a.i === x ? a : b.i === x ? b : null : null;
+      let doit = veut || (A.prot.has(q) && !!a.a !== !!b.a ? a.a ? b : a : null);
+      if (doit && w !== doit) {
+        const m = doit === a;
+        s = [...s];
+        if (m) s[0] = Math.max(s[0], s[1] + 1);
+        else s[1] = Math.max(s[1], s[0] + 1);
+        w = doit;
+      }
+      z.s = s;
+      if (!w) {
+        const u = M.hz(S().y, A.h, q.id, 17);
+        w = u < 0.5 + (fo(a, A.jn) - fo(b, A.jn)) * 0.01 ? a : b;
+        const t = [[4, 3], [5, 4], [4, 2], [3, 2], [5, 3]][Math.floor(M.hz(S().y, A.h, q.id, 18) * 5)];
+        z.t = w === a ? t : [t[1], t[0]];
+      }
+      z.w = w;
+      return w;
+    }
+    g(A.racine);
+    return { ...A, vu, w: vu.get(A.racine).w };
+  }
+  function* feuilles(q) {
+    if (q.f) {
+      yield q;
+      return;
+    }
+    yield* feuilles(q.g);
+    yield* feuilles(q.d);
+  }
+  const auj = () => S().d || C.jour(S().y, 8, 1);
+  function entree(c, me = S().k) {
+    const X = spec(c, { p: pays(W().c[me]), me, z: zone(W().c[me]) });
+    if (!X || !X.L) return null;
+    const x = X.L.find((q) => q[0] === me);
+    if (!x) return null;
+    const n = X.R.length;
+    let e = x[1];
+    if (X.bye && !X.fixe) {
+      const by = X.L.filter((q) => q[1] === 0).length, cap = Math.round(Math.pow(2, n) * (1 - X.L.filter((q) => q[1] > 0).reduce((a, q) => a + Math.pow(2, -(n - q[1])), 0)));
+      if (e === 0 && by < cap) {
+        const A = monter(c, pays(W().c[me]), me, X, []), f = A.mf;
+        if (f) {
+          const o = f.p.g === f ? f.p.d : f.p.g;
+          if (o.f && o.f.ex) e = 1;
+        }
+      }
+    }
+    if (e === 0 && !X.bye) {
+      const by = X.L.filter((q) => q[1] === 0), cap = Math.round(Math.pow(2, n) * (1 - X.L.filter((q) => q[1] > 0).reduce((a, q) => a + Math.pow(2, -(n - q[1])), 0)));
+      if (by.length > cap && by.map((q) => q[0]).sort((a, b) => rep(b) - rep(a)).indexOf(me) >= cap) return null;
+    }
+    return { e, R: X.R, dt: X.dt, n };
+  }
+  function calendrier(c, me) {
+    const x = entree(c, me);
+    if (!x) return [];
+    return x.dt.slice(x.e).map((d, i) => ({ d, c, r: x.n - 1 - x.e - i, o: -1, h: 2 }));
+  }
+  function adversaire(f) {
+    const A = arbre(f.c);
+    if (!A || !A.mf) return -1;
+    const J = jouer(A, C.plus(f.d, 1)), t = A.n - 1 - f.r;
+    let q = A.mf;
+    while (q.p && q.p.t < t) q = q.p;
+    if (!q.p) return -1;
+    const z = q.p.g === q ? q.p.d : q.p.g, w = z.f || (J.vu.get(z) || {}).w;
+    return w && w.i >= 0 ? w.i : -1;
+  }
+  function tour(c, r, L) {
+    if (r === void 0 || r === null) return "";
+    const std = C.TOURS[r] || "Tour préliminaire";
+    let p;
+    try {
+      p = L ? (M.ligue(L) || {}).p : pere();
+    } catch (e) {
+      return std;
+    }
+    const R = c === "C" ? (N[p] || [])[0] : c === "CL" ? p === "br" ? F3 : (LC[p] || [])[1] : c === "C3" ? (C3[p] || [])[1] : c === "CI" ? CI : KO[c] || null;
+    if (!R) return std;
+    return R[R.length - 1 - r] || std;
+  }
+  function encore(c, p) {
+    try {
+      const A = jouer(arbre(c, p ? { p } : {}), auj());
+      if (!A || !A.racine) return null;
+      const L = [];
+      (function f(q) {
+        if (q.f) {
+          if (q.f.i >= 0) L.push(q.f.i);
+          return;
+        }
+        const z = A.vu.get(q);
+        if (z && z.w) {
+          if (z.w.i >= 0) L.push(z.w.i);
+          return;
+        }
+        f(q.g);
+        f(q.d);
+      })(A.racine);
+      return L;
+    } catch (e) {
+      return null;
+    }
+  }
+  function roi(c, p) {
+    try {
+      const A = jouer(arbre(c, p ? { p } : {}), "9999");
+      return A && A.w && A.w.i >= 0 ? A.w.i : -1;
+    } catch (e) {
+      return -1;
+    }
+  }
+  function garder() {
+    const s = S(), r = {};
+    for (const c of ["E1", "E2", "E3", "A1", "A2", "S1", "S2", "I1", "I2", "N1"]) {
+      let v2 = -1;
+      try {
+        v2 = roi(c);
+      } catch (e) {
+      }
+      if (v2 >= 0) r[c] = v2;
+    }
+    const p = pere();
+    const v = roi("C");
+    if (v >= 0) r["C:" + p] = v;
+    (s.roi = s.roi || {})[s.y] = r;
+    for (const y in s.roi) if (+y < s.y - 1) delete s.roi[y];
+    return r;
+  }
+  function roiSans(c) {
+    const A = jouer(arbre(c, { me: -1 }), "9999");
+    return A && A.w && A.w.i >= 0 ? A.w.i : -1;
+  }
+  const existe = (c, p = pere()) => c === "C" ? !!N[p] : c === "CL" ? !!LC[p] || p === "br" : c === "C3" ? !!C3[p] : /^(JC|YC|TP|SC|SE|CI|N1)$/.test(c) || !!PH[c];
+  const jr = (d) => {
+    const [y, m, j] = String(d).split("-").map(Number);
+    return j + " " + ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."][m - 1];
+  };
+  const eq = (x) => x.a ? { n: x.a, e: x.ec !== void 0 ? Vis.ecu(W().c[x.ec]) : '<i class="tba"></i>' } : { n: W().c[x.i].n, e: Vis.ecu(W().c[x.i]) };
+  let vue = null;
+  function page(c, o = {}) {
+    const s = S(), A0 = arbre(c, o), L = (M.ligue((W().c[k0()] || {}).L) || {}).id, nom = o.nom || Coupes.nom(c, o.p && o.p !== pere() ? (M.D.ligues.find((l) => l.p === o.p && !M.sup(l.id)) || {}).id : s.sea ? s.sea.L.id : L, o.p && o.p !== pere() ? "pro" : etage());
+    if (!A0) return `<p class="s">Cette compétition n’a pas de tableau cette saison.</p>`;
+    const A = jouer(A0, auj()), ph = A.ph, vu = o.v || (ph && !A.racine ? "ph" : "ko");
+    vue = { c, o, A, nom };
+    const on = ph ? `<div class="seg">${[["ph", PH[c][2] === "l" ? "Phase de ligue" : "Groupes"], ["ko", "Tableau final"]].map(([k, t]) => `<button data-a="tbo" data-v="${k}" aria-pressed="${vu === k}">${t}</button>`).join("")}</div>` : "";
+    return `<div class="tbh">${Palma.icone(nom)}<div><b>${E(nom)}</b><small>${E(etatMot(c, A, o))}</small></div></div>${on}${vu === "ph" && ph ? phaseH(c, ph, A) : A.racine ? arbreH(A) : '<p class="s">Le tableau sera connu à la fin de la première phase.</p>'}`;
+  }
+  function etatMot(c, A, o) {
+    const s = S();
+    if (A.me < 0 && A.cl >= 0 && A.racine && !A.w) {
+      const f = A.feu.find((f2) => f2.f.i === A.cl), n = W().c[A.cl].n;
+      if (f) {
+        let q2 = f, t = "";
+        while (q2.p) {
+          const z = A.vu.get(q2.p);
+          if (!z || !z.w) {
+            t = n + " : prochain tour, " + A.R[q2.p.t].toLowerCase();
+            break;
+          }
+          if (z.w.i !== A.cl) {
+            t = n + " : éliminé, " + A.R[q2.p.t].toLowerCase();
+            break;
+          }
+          q2 = q2.p;
+        }
+        if (t) return t;
+      }
+    }
+    if (A.me < 0 && !A.racine && A.ph && A.ph.T) {
+      const r = A.ph.T.findIndex((x) => x.i === A.cl) + 1;
+      if (r) return `${W().c[A.cl].n} : ${r}${r > 1 ? "e" : "er"} après ${A.ph.nj} match${A.ph.nj > 1 ? "s" : ""}`;
+    }
+    if (o.p && o.p !== pere() || A.me < 0) {
+      if (A.w) return "Vainqueur : " + eq(A.w).n;
+      return A.racine ? `Prochain tour : ${prochain(A)}` : "Première phase en cours";
+    }
+    if (!A.racine) return A.ph && A.ph.rang ? `${A.ph.rang}${A.ph.rang > 1 ? "e" : "er"} après ${A.ph.nj} match${A.ph.nj > 1 ? "s" : ""}` : "Première phase";
+    if (!A.mf) return A.w ? "Vainqueur : " + eq(A.w).n : "Ton club n’y est pas cette saison";
+    if (A.w) return A.w.i === A.me ? "Tu l’as gagnée !" : "Vainqueur : " + eq(A.w).n;
+    let q = A.mf;
+    while (q.p) {
+      const z = A.vu.get(q.p);
+      if (!z || !z.w) return "Prochain tour : " + A.R[q.p.t].toLowerCase();
+      if (z.w.i !== A.me) return "Éliminé : " + A.R[q.p.t].toLowerCase();
+      q = q.p;
+    }
+    return "";
+  }
+  const prochain = (A) => {
+    const i = A.dt.findIndex((d) => d >= auj());
+    return i < 0 ? "terminé" : A.R[i].toLowerCase() + ", le " + jr(A.dt[i]);
+  };
+  function phaseH(c, f, A) {
+    const li = (x, k, cl0) => `<tr class="${x.i === A.cl ? "me " : ""}${cl0}"><td>${k + 1}</td><td><button class="nu" data-a="club" data-v="${x.i}">${Vis.ecu(W().c[x.i])}${E(W().c[x.i].n)}</button></td><td>${x.j}</td><td>${x.bp - x.bc > 0 ? "+" : ""}${x.bp - x.bc}</td><td><b>${x.pt}</b></td></tr>`, tet = "<tr><th></th><th>Club</th><th>J</th><th>Diff</th><th>Pts</th></tr>";
+    if (f.T) return `<p class="s">${f.bar > f.dir ? `Les ${f.dir} premiers vont en 8es, les suivants jouent un barrage jusqu’à la ${f.bar}e place.` : `Les ${f.dir} premiers passent.`}</p><table class="tb">${tet}${f.T.map((x, k) => li(x, k, k < f.dir ? "h" : k < f.bar ? "" : "d")).join("")}</table>`;
+    return `<p class="s">Les deux premiers de chaque groupe passent.</p>${f.G.map((g, i) => `<label>Groupe ${"ABCDEFGH"[i]}</label><table class="tb">${tet}${g.map((x, k) => li(x, k, k < 2 ? "h" : "")).join("")}</table>`).join("")}`;
+  }
+  const HM = 62;
+  function arbreH(A) {
+    const nd = [];
+    (function f(q) {
+      if (q.f) return;
+      f(q.g);
+      f(q.d);
+      nd.push(q);
+    })(A.racine);
+    const R = A.R, ks = R.map((t, k) => nd.filter((q) => q.t === k));
+    A.nd = ks;
+    const li = (x, z, k) => {
+      const w = z && z.w && x && z.w === x, p = z && z.w && !w;
+      if (!x) return `<div class="tbt q"><i class="tba"></i><span class="tn">À déterminer</span></div>`;
+      const e = eq(x);
+      return `<div class="tbt${w ? " g" : ""}${p ? " p" : ""}${x.i === A.cl && A.cl >= 0 ? " me" : ""}">${e.e}<span class="tn">${E(e.n)}</span><b>${z && z.s ? z.s[k] + (z.t ? `<small>(${z.t[k]})</small>` : "") : ""}</b></div>`;
+    };
+    return `<div class="tbr">${R.map((t, k) => `<button data-a="tbk" data-v="${k}" aria-pressed="false">${E(t)}</button>`).join("")}</div><div class="tbw"><div class="tbl">${ks.map((L, k) => `<div class="tbc" data-k="${k}"><header><b>${E(R[k])}</b><small>${jr(A.dt[k])}</small></header>${L.map((q) => {
+      const z = A.vu.get(q) || {}, a = z.a || (q.g.f ? q.g.f : null), b = z.b || (q.d.f ? q.d.f : null), m = A.cl >= 0 && (a && a.i === A.cl || b && b.i === A.cl);
+      return `<div class="tbm${m ? " me" : ""}${z.ex ? " ex" : ""}" data-n="${q.id}">${li(a, z, 0)}${li(b, z, 1)}</div>${k ? `<i class="tbk" data-n="${q.id}"></i>` : ""}`;
+    }).join("")}</div>`).join("")}</div></div>`;
+  }
+  function brancher(el) {
+    const w = el && el.querySelector(".tbw");
+    if (!w || !vue || !vue.A.nd) return;
+    const A = vue.A, l = w.querySelector(".tbl"), cols = [...l.querySelectorAll(".tbc")], bx = {}, bk = {};
+    l.querySelectorAll(".tbm").forEach((e) => bx[e.dataset.n] = e);
+    l.querySelectorAll(".tbk").forEach((e) => bk[e.dataset.n] = e);
+    let k0v = -1;
+    const cw = () => cols[0].offsetWidth, ta = () => cols[0].querySelector("header").offsetHeight + 6;
+    const Y = {};
+    function poser(k2) {
+      if (k2 === k0v) return;
+      k0v = k2;
+      let n = 0;
+      (function f(q) {
+        if (q.f) return null;
+        if (q.t < k2) {
+          Y[q.id] = null;
+          f(q.g);
+          f(q.d);
+          return null;
+        }
+        if (q.t === k2) {
+          Y[q.id] = n++;
+          f(q.g);
+          f(q.d);
+          return Y[q.id];
+        }
+        const a = f(q.g), b = f(q.d), v = [a, b].filter((x) => x !== null);
+        Y[q.id] = v.length ? v.reduce((x, y) => x + y, 0) / v.length : n++;
+        return Y[q.id];
+      })(A.racine);
+      const t0 = ta();
+      l.style.height = t0 + n * HM + 8 + "px";
+      A.nd.forEach((L, c) => {
+        cols[c].style.opacity = c < k2 ? 0 : 1;
+        for (const q of L) {
+          const y = Y[q.id];
+          if (y === null) continue;
+          bx[q.id].style.top = t0 + y * HM + "px";
+          const e = bk[q.id];
+          if (e) {
+            const v = [q.g, q.d].filter((x) => !x.f).map((x) => Y[x.id]).filter((x) => x !== null && x !== void 0);
+            if (!v.length || q.t - 1 < k2) {
+              e.style.display = "none";
+              continue;
+            }
+            const a = Math.min(...v, y), b = Math.max(...v, y);
+            e.style.display = "";
+            e.className = "tbk" + (v.length > 1 ? " db" : v[0] < y ? " ba" : v[0] > y ? " ha" : " dr");
+            e.style.top = t0 + a * HM + HM / 2 - 4 + "px";
+            e.style.height = Math.max(1, (b - a) * HM) + "px";
+          }
+        }
+      });
+      el.querySelectorAll("[data-a=tbk]").forEach((b, i) => b.setAttribute("aria-pressed", String(i === k2)));
+      const ac = el.querySelector(".tbr [aria-pressed=true]");
+      if (ac && ac.parentElement) ac.parentElement.scrollLeft = ac.offsetLeft - 40;
+    }
+    let k = 0;
+    const mf = A.mf || A.cl >= 0 && A.feu.find((f) => f.f.i === A.cl);
+    if (mf) {
+      let q = mf;
+      k = q.p.t;
+      while (q.p) {
+        const z = A.vu.get(q.p);
+        k = q.p.t;
+        if (!z || !z.w || z.w.i !== A.cl) break;
+        q = q.p;
+      }
+    } else {
+      k = A.dt.findIndex((d) => d >= auj());
+      if (k < 0) k = A.n - 1;
+    }
+    k = cl(k - (k === A.n - 1 && k > 0 ? 1 : 0), 0, A.n - 1);
+    let raf = 0;
+    w.addEventListener("scroll", () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        poser(cl(Math.round(w.scrollLeft / cw()), 0, A.n - 1));
+      });
+    }, { passive: true });
+    vue.aller = (q, doux) => {
+      w.scrollTo({ left: q * cw(), behavior: doux ? "smooth" : "auto" });
+      if (!doux) poser(q);
+    };
+    poser(k);
+    w.scrollLeft = k * cw();
+    montrer(el);
+    function montrer() {
+      const m = w.querySelector(`.tbc[data-k="${k}"] .tbm.me`) || w.querySelector(".tbm.me");
+      if (m) {
+        const f = el.scrollHeight > el.clientHeight ? el : document.scrollingElement, r = m.getBoundingClientRect();
+        if (r.top > innerHeight * 0.72) f.scrollTop += r.top - innerHeight * 0.45;
+      }
+    }
+  }
+  return { N, LC, C3, PH, KO, CI, AM, spec, arbre, jouer, phase, verdict, poule, entree, calendrier, adversaire, tour, encore, roi, garder, existe, page, brancher, etat, supers, roiAvant, inscrits, pays, zone, get vue() {
+    return vue;
+  } };
+})();
+if (typeof module !== "undefined") module.exports = Tableau;

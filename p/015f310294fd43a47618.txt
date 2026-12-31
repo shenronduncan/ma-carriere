@@ -1,0 +1,639 @@
+"use strict";
+const Coulisses = (() => {
+  const C = Car, M = Monde, S = () => C.S, R = () => Math.random(), cl = (v, a, b) => v < a ? a : v > b ? b : v, ri = (a, b) => Math.floor(a + R() * (b - a + 1)), pk = (a) => a[Math.floor(R() * a.length)], PI = Math.PI, sn = Math.sin, cs = Math.cos, E = (t) => Vis.esc(String(t != null ? t : ""));
+  const hx = (c) => {
+    c = String(c || "#888888").replace("#", "");
+    if (c.length === 3) c = c.replace(/./g, "$&$&");
+    return [0, 2, 4].map((i) => parseInt(c.slice(i, i + 2), 16) || 0);
+  }, mel = (c, d, k) => {
+    const a = hx(c), b = hx(d);
+    return "#" + a.map((v, i) => Math.round(v + (b[i] - v) * k).toString(16).padStart(2, "0")).join("");
+  }, fo = (c, k) => mel(c, "#05060c", k), cla = (c, k) => mel(c, "#ffffff", k);
+  const sem = () => S().y * 100 + S().sea.i, B = () => {
+    const s = S(), b = s.cls = s.cls || { n: 0, v: {}, vu: [], a: "par" };
+    if (b.n !== sem()) {
+      b.n = sem();
+      b.v = {};
+    }
+    return b;
+  };
+  const der = () => {
+    const L = S().res || [];
+    return L[L.length - 1] || null;
+  }, court = (n) => {
+    n = String(n || "");
+    const p = n.split(" ");
+    return Vues.vrai(n) && p.length > 1 ? p.slice(1).join(" ") : p[0];
+  };
+  const mele = (a) => {
+    a = a.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = R() * (i + 1) | 0;
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  function ctx() {
+    const s = S(), k = C.club(), L = Proches.liste(), v = B().vu, a = pk(L.slice(0, 6)) || { n: M.nomAlea(s.me.nat), u: 1, a: C.age(), c: s.me.nat }, n = [a, ...mele(L.filter((x) => x !== a)).slice(0, 8)];
+    while (n.length < 9) n.push({ n: M.nomAlea(s.me.nat), u: ri(1, 1e6), a: C.age(), c: s.me.nat });
+    const r = der(), f = C.preparer ? C.preparer() : null;
+    return { n, m: n.map((j) => court(j.n)), k, r, f, a: C.age(), pro: C.prem0 ? C.prem0() : s.pro, g: r && r.v > 0, p: r && r.v < 0, but: r && r.b || 0, ext: f ? f.h === 0 : 0, gf: Array.from({ length: 8 }, (_, i) => ({ peau: pk(["#5a3825", "#8a5a3a", "#c68e63", "#f1c9a5", "#dba987"]), chev: pk(["#17110f", "#3b2416", "#7a4a22", "#caa24a"]), sty: pk(["court", "ras", "boucle", "long", "afro"]), i })) };
+  }
+  const tenues = () => {
+    const c = C.club(), k = App._kit(c), c1 = c.c1, so = Vis.lum(c1) > 0.7 ? fo(c1, 0.35) : c1;
+    return { surv: Plateau.surv(c), ent: { m: so, s: "#1d212b", b: "#1d212b", n: "#ffffff" }, chas: { m: "#d8f24a", s: "#1d212b", b: "#1d212b", ml: so, n: "transparent" }, jeu: k, staff: { m: "#23262f", s: "#23262f", b: "#23262f", pan: 1, ml: "#23262f", n: "transparent" } };
+  };
+  const moi = (t, o = {}) => {
+    const s = S();
+    return { ...Plateau.moi(t === "ville" ? {} : { kit: tenues()[t] }), num: t === "jeu" || t === "ent" ? s.me.num : "", nm: s.me.fn, ...o };
+  };
+  const eq = (j, t, o = {}) => {
+    const l = C.look({ u: j.u || 1 }, j.c || S().me.nat), a = j.a || C.age();
+    return Plateau.perso({ peau: l.peau, chev: l.chev, sty: l.sty, barbe: a >= 17 ? l.barbe : "", kit: tenues()[t], ech: Plateau.taille(a), num: t === "jeu" ? String(3 + Math.abs(j.u || 7) % 28) : "", ...o });
+  };
+  const coach = (o = {}) => {
+    const s = S(), p = Scn.perso("ch"), q = (s.per || {}).ch || {};
+    return Plateau.perso({ peau: q.peau || "#c68e63", chev: Plateau.gris(q.chev || "#3b2416", p.a || 50), sty: q.sty || "court", barbe: q.barbe || "", kit: tenues().staff, ...o });
+  };
+  const nmC = () => Scn.perso("ch").n.split(" ").slice(-1)[0], staff = (o = {}) => Plateau.perso({ peau: "#c68e63", chev: "#6b5a4a", sty: "court", kit: tenues().staff, ...o });
+  const fan = (g, o = {}) => Plateau.perso({ peau: g.peau, chev: g.chev, sty: g.sty, kit: Plateau.tenue(C.club().c1, 0), ...o }), petit = (g, o = {}) => fan(g, { ech: 0.68, ...o });
+  const bo = (x, y, z, w, d, h, c) => ({ x0: x, x1: x + w, y0: y, y1: y + d, z0: z, z1: z + h, c, ct: cla(c, 0.17), cs: fo(c, 0.2) });
+  let K0 = { x: 0, y: -3, h: 1.6 };
+  const pose = (G, L) => {
+    for (const e of L) Maison.trace(e, G, K0);
+  };
+  const ellp = (X, q, a, b, c) => {
+    X.fillStyle = c;
+    X.beginPath();
+    X.ellipse(q[0], q[1], Math.max(0.1, a), Math.max(0.1, b), 0, 0, 7);
+    X.fill();
+  };
+  const PX = ["#8a5a3a", "#dba987", "#5a3825", "#c68e63", "#f1c9a5", "#7a4c34"], HX = ["#17110f", "#3b2416", "#17110f", "#7a4a22", "#caa24a", "#17110f"];
+  function foule(G, x, y, z, k0, c1, c2, fete, t) {
+    const { X, pj, poly } = G, sa = fete ? Math.abs(sn(t * 5 + k0)) * 0.14 : sn(t * 1.2 + k0) * 0.02, q = pj(x, y, z + 1.52 + sa);
+    if (q[3] < 1.2) return;
+    const k = q[2] * 0.125;
+    ellp(X, [q[0], q[1] + k * 3.4], k * 1.9, k * 2.7, k0 % 4 === 0 ? "#23262f" : k0 % 3 ? c1 : c2);
+    if (fete && k0 % 3 === 0) {
+      X.strokeStyle = k0 % 4 === 0 ? "#23262f" : c1;
+      X.lineWidth = k * 0.8;
+      X.lineCap = "round";
+      for (const s of [-1, 1]) {
+        X.beginPath();
+        X.moveTo(q[0] + s * k * 1.5, q[1] + k * 2);
+        X.lineTo(q[0] + s * k * 1.9, q[1] - k * 1.4);
+        X.stroke();
+      }
+    }
+    ellp(X, q, k, k * 1.12, PX[k0 % 6]);
+    ellp(X, [q[0], q[1] - k * 0.55], k * 1.02, k * 0.72, HX[k0 * 2 % 6]);
+    if (k0 % 5 === 0) {
+      const p = pj(x + 0.16, y - 0.1, z + 1.5 + sa);
+      X.fillStyle = "#0f1116";
+      X.fillRect(p[0] - k * 0.5, p[1] - k * 0.9, k, k * 1.8);
+      if ((t * 0.7 + k0 * 0.37) % 1 < 0.06) {
+        const g = X.createRadialGradient(p[0], p[1], 0, p[0], p[1], k * 7);
+        g.addColorStop(0, "rgba(255,255,255,.95)");
+        g.addColorStop(1, "rgba(255,255,255,0)");
+        X.fillStyle = g;
+        X.fillRect(p[0] - k * 7, p[1] - k * 7, k * 14, k * 14);
+      }
+    }
+  }
+  const SX = [-1, -0.52, 0.52, 1];
+  const LI = {
+    bus(o) {
+      const c1 = C.club().c1, si = Vis.lum(c1) < 0.2 ? mel(c1, "#5a6072", 0.35) : c1, nu = o.lum === "nuit", pl = o.pluie, ar = o.arret, ob = [];
+      for (let r = 0; r < 7; r++) for (const x of SX) ob.push({ x, y: 2.46 + r * 0.95, f: (G) => pose(G, [bo(x - 0.22, 1.92 + r * 0.95, 0.12, 0.44, 0.5, 0.3, "#1c1f27"), bo(x - 0.23, 2.4 + r * 0.95, 0.34, 0.46, 0.1, 0.86, si), bo(x - 0.15, 2.4 + r * 0.95, 1.2, 0.3, 0.09, 0.2, "#eceef2")]) });
+      return {
+        ob,
+        fond({ X, W, H, pj, poly, texte, t }) {
+          X.fillStyle = "#12141b";
+          X.fillRect(0, 0, W, H);
+          const w = 1.34, Y = -3.4, D = 9.2, h = 2.24, v = ar ? 0 : nu ? 5.2 : 4.4, ci = nu ? "#0b1226" : pl ? "#8b98a8" : "#8fcbee", ho = nu ? "#111a2c" : pl ? "#5f7268" : "#6fb457";
+          poly([[-w, D, 0], [w, D, 0], [w, D, h], [-w, D, h]], "#262a35");
+          poly([[-w + 0.2, D - 0.01, 1.08], [w - 0.2, D - 0.01, 1.08], [w - 0.2, D - 0.01, 1.86], [-w + 0.2, D - 0.01, 1.86]], ci);
+          for (const s of [-1, 1]) {
+            poly([[s * w, Y, 0], [s * w, D, 0], [s * w, D, h], [s * w, Y, h]], "#2b303c");
+            poly([[s * w * 0.999, Y, 0.92], [s * w * 0.999, D, 0.92], [s * w * 0.999, D, 1.84], [s * w * 0.999, Y, 1.84]], ci);
+            poly([[s * w * 0.998, Y, 0.92], [s * w * 0.998, D, 0.92], [s * w * 0.998, D, 1.16], [s * w * 0.998, Y, 1.16]], ho);
+            for (let i = 0; i < 9; i++) {
+              const y = D - (i * 1.45 + t * v) % 13, e = 0.32 + i * 7 % 5 * 0.12, hh = 0.24 + i * 5 % 4 * 0.13;
+              if (y < Y + 0.3) continue;
+              poly([[s * w * 0.996, Math.max(Y, y - e), 1.02], [s * w * 0.996, Math.min(D, y + e), 1.02], [s * w * 0.996, Math.min(D, y + e * 0.8), 1.1 + hh], [s * w * 0.996, Math.max(Y, y - e * 0.8), 1.1 + hh]], nu ? i % 3 ? "#1a2440" : "#27345a" : i % 2 ? "#4f8f4c" : "#8fa3b8");
+              if (nu && i % 2) poly([[s * w * 0.994, y - 0.05, 1.5], [s * w * 0.994, y + 0.05, 1.5], [s * w * 0.994, y + 0.05, 1.58], [s * w * 0.994, y - 0.05, 1.58]], "#ffd98a");
+            }
+            if (pl) for (let i = 0; i < 14; i++) {
+              const y = Y + 1 + i * 0.83 % 11, z = 1.8 - (t * 0.5 + i * 0.31) % 1 * 0.8;
+              poly([[s * w * 0.992, y, z], [s * w * 0.992, y + 0.02, z], [s * w * 0.992, y + 0.05, z + 0.1], [s * w * 0.992, y + 0.03, z + 0.1]], "#d9ecf7");
+            }
+            for (let y = -2.6; y < D; y += 1.9) poly([[s * w * 0.99, y, 0.92], [s * w * 0.99, y + 0.09, 0.92], [s * w * 0.99, y + 0.09, 1.84], [s * w * 0.99, y, 1.84]], "#171a22");
+            poly([[s * w * 0.98, Y, 0.86], [s * w * 0.98, D, 0.86], [s * w * 0.98, D, 0.92], [s * w * 0.98, Y, 0.92]], si);
+            poly([[s * w, Y, 1.92], [s * w, D, 1.92], [s * (w - 0.42), D, 2.02], [s * (w - 0.42), Y, 2.02]], "#3d4353");
+            poly([[s * (w - 0.42), Y, 2.02], [s * (w - 0.42), D, 2.02], [s * (w - 0.42), D, 2.2], [s * (w - 0.42), Y, 2.2]], "#4a5164");
+          }
+          poly([[-w + 0.42, Y, h], [w - 0.42, Y, h], [w - 0.42, D, h], [-w + 0.42, D, h]], "#59607a");
+          poly([[-0.09, Y, h - 0.01], [0.09, Y, h - 0.01], [0.09, D, h - 0.01], [-0.09, D, h - 0.01]], nu ? cla(c1, 0.45) : "#f3f6fb");
+          poly([[-w, Y, 0], [w, Y, 0], [w, D, 0], [-w, D, 0]], "#30343f");
+          poly([[-0.25, Y, 3e-3], [0.25, Y, 3e-3], [0.25, D, 3e-3], [-0.25, D, 3e-3]], "#4b5060");
+          for (const s of [-1, 1]) poly([[s * 0.25, Y, 5e-3], [s * 0.28, Y, 5e-3], [s * 0.28, D, 5e-3], [s * 0.25, D, 5e-3]], cla(c1, 0.3));
+        },
+        apres({ X, W, H }) {
+          if (nu) {
+            X.fillStyle = "rgba(8,12,40,.3)";
+            X.fillRect(0, 0, W, H);
+          }
+        }
+      };
+    },
+    ves(o) {
+      const c = C.club(), c1 = c.c1, c2 = c.c2 || "#ffffff", ki = App._kit(c), L = o.noms || [], nb = o.nums || [], ob = [];
+      for (let i = 0; i < 4; i++) ob.push({ x: -2.64 + i * 1.76, y: 4.86, f: (G) => pose(G, [bo(-3.5 + i * 1.76, 4.42, 0.4, 1.76, 0.46, 0.08, "#8a5f3c"), bo(-3.44 + i * 1.76, 4.5, 0, 0.08, 0.3, 0.4, "#3a3f4b")]) });
+      if (o.table !== 0) ob.push({ x: 1.75, y: 2.7, f: (G) => pose(G, [bo(1.2, 2.3, 0.68, 1.1, 0.7, 0.06, "#d9dde4"), bo(1.28, 2.38, 0, 0.06, 0.06, 0.68, "#6b7280"), bo(2.16, 2.38, 0, 0.06, 0.06, 0.68, "#6b7280"), bo(1.3, 2.5, 0.74, 0.09, 0.09, 0.24, "#3fa0e0"), bo(1.46, 2.6, 0.74, 0.09, 0.09, 0.24, "#3fa0e0"), bo(1.62, 2.46, 0.74, 0.09, 0.09, 0.24, "#d8f24a"), bo(1.82, 2.5, 0.74, 0.32, 0.24, 0.08, "#e9b93a")]) });
+      if (o.tab !== 0) ob.push({ x: -1.95, y: 3.66, f: (G) => {
+        const { X, pj, poly, texte } = G;
+        pose(G, [bo(-2.6, 3.62, 0, 0.05, 0.05, 1.05, "#6b7280"), bo(-1.35, 3.62, 0, 0.05, 0.05, 1.05, "#6b7280"), bo(-2.7, 3.6, 1, 1.5, 0.05, 0.95, "#f3f5f8")]);
+        poly([[-2.62, 3.59, 1.07], [-1.28, 3.59, 1.07], [-1.28, 3.59, 1.88], [-2.62, 3.59, 1.88]], "#3a9a52");
+        poly([[-1.96, 3.585, 1.07], [-1.94, 3.585, 1.07], [-1.94, 3.585, 1.88], [-1.96, 3.585, 1.88]], "#e9f5ec");
+        for (let i = 0; i < 9; i++) {
+          const q = pj(-2.5 + i * 5 % 9 * 0.14, 3.57, 1.18 + i * 7 % 6 * 0.12);
+          if (q[3] > 1) ellp(X, q, q[2] * 0.045, q[2] * 0.045, i % 2 ? "#ffffff" : c1);
+        }
+        if (o.mot) texte(o.mot, "#ffffff", ...pj(-1.95, 3.56, 1.48).slice(0, 2), pj(-1.95, 3.56, 1.48)[2] * 0.26, pj(-1.95, 3.56, 1.48)[2] * 1.2, 900);
+      } });
+      return { ob, fond({ X, W, H, pj, poly, texte, t }) {
+        var _a;
+        X.fillStyle = "#0f1117";
+        X.fillRect(0, 0, W, H);
+        const w = 3.55, Y = -4, D = 5.2, h = 2.9, mu = "#e3e6ec";
+        poly([[-w, Y, 0], [w, Y, 0], [w, D, 0], [-w, D, 0]], "#474c58");
+        for (let i = 0; i < 8; i++) poly([[-w, -1.2 + i * 0.8, 2e-3], [w, -1.2 + i * 0.8, 2e-3], [w, -1.18 + i * 0.8, 2e-3], [-w, -1.18 + i * 0.8, 2e-3]], "#3e434e");
+        const ro = (r, q) => poly(Array.from({ length: 28 }, (_, i) => [cs(i * PI / 14) * r * 1.15, 2.6 + sn(i * PI / 14) * r, 4e-3]), q);
+        ro(0.98, c2);
+        ro(0.9, c1);
+        {
+          const q = pj(0, 2.6, 6e-3);
+          if (q[3] > 1) texte((c.s || c.n || "").slice(0, 12).toUpperCase(), Vis.lum(c1) > 0.6 ? "#16181d" : "#ffffff", q[0], q[1], q[2] * 0.24, q[2] * 1.5, 900);
+        }
+        poly([[-w, D, 0], [w, D, 0], [w, D, h], [-w, D, h]], mu);
+        for (const s of [-1, 1]) poly([[s * w, Y, 0], [s * w, D, 0], [s * w, D, h], [s * w, Y, h]], fo(mu, 0.1));
+        poly([[-w, Y, h], [w, Y, h], [w, D, h], [-w, D, h]], "#5d6473");
+        for (const x of [-1.8, 1.8]) poly([[x - 0.25, Y, h - 0.01], [x + 0.25, Y, h - 0.01], [x + 0.25, D - 0.6, h - 0.01], [x - 0.25, D - 0.6, h - 0.01]], "#ffffff");
+        poly([[-w, D - 0.01, 2.32], [w, D - 0.01, 2.32], [w, D - 0.01, 2.62], [-w, D - 0.01, 2.62]], c1);
+        {
+          const q = pj(0, D - 0.03, 2.47);
+          texte((c.n || "").toUpperCase(), Vis.lum(c1) > 0.6 ? "#16181d" : "#ffffff", q[0], q[1], q[2] * 0.2, q[2] * 5, 900);
+        }
+        for (let i = 0; i < 8; i++) {
+          const x = -3.52 + i * 0.88;
+          poly([[x + 0.03, D - 0.02, 0.02], [x + 0.85, D - 0.02, 0.02], [x + 0.85, D - 0.02, 2.24], [x + 0.03, D - 0.02, 2.24]], "#6f4d33");
+          poly([[x + 0.09, D - 0.03, 0.08], [x + 0.79, D - 0.03, 0.08], [x + 0.79, D - 0.03, 1.78], [x + 0.09, D - 0.03, 1.78]], "#3f2c1e");
+          poly([[x + 0.09, D - 0.03, 1.86], [x + 0.79, D - 0.03, 1.86], [x + 0.79, D - 0.03, 2.18], [x + 0.09, D - 0.03, 2.18]], "#4c3625");
+          const m = x + 0.44, z = 0.98, p = (a, b) => [m + a, D - 0.06, z + b];
+          poly([p(-0.2, 0), p(0.2, 0), p(0.2, 0.5), p(0.33, 0.36), p(0.36, 0.5), p(0.2, 0.66), p(0.08, 0.68), p(0, 0.62), p(-0.08, 0.68), p(-0.2, 0.66), p(-0.36, 0.5), p(-0.33, 0.36), p(-0.2, 0.5)], ki.m);
+          const no = (_a = nb[i]) != null ? _a : (i * 7 + 4) % 30 + 2, q = pj(m, D - 0.07, z + 0.3);
+          if (q[3] > 1 && q[2] > 30) texte(String(no), ki.n || "#ffffff", q[0], q[1], q[2] * 0.26, q[2] * 0.36, 900);
+          if (L[i]) {
+            const u = pj(m, D - 0.05, 2.02);
+            texte(String(L[i]).toUpperCase().slice(0, 11), "#f4e9d8", u[0], u[1], u[2] * 0.13, u[2] * 0.62, 900);
+          }
+          poly([[m - 0.2, D - 0.05, 0.1], [m + 0.2, D - 0.05, 0.1], [m + 0.2, D - 0.05, 0.3], [m - 0.2, D - 0.05, 0.3]], i % 2 ? c1 : "#20242e");
+        }
+      } };
+    },
+    ent(o) {
+      var _a;
+      const c1 = C.club().c1, so = o.lum === "soir", pl = o.pluie, ob = [];
+      const but = (x, y, s = 1) => ob.push({ x, y, f: ({ X, pj, poly }) => {
+        const L = (a, b, c, d) => {
+          const p = pj(...a), q = pj(...b);
+          if (p[3] < 1 || q[3] < 1) return;
+          X.strokeStyle = c;
+          X.lineWidth = Math.max(1, p[2] * d);
+          X.lineCap = "round";
+          X.beginPath();
+          X.moveTo(p[0], p[1]);
+          X.lineTo(q[0], q[1]);
+          X.stroke();
+        };
+        for (let i = 1; i < 8; i++) L([x - 1.5 * s + i * 0.375 * s, y + 0.7, 0], [x - 1.5 * s + i * 0.375 * s, y + 0.1, 1.5 * s], "rgba(255,255,255,.45)", 0.012);
+        for (let i = 1; i < 5; i++) L([x - 1.5 * s, y + 0.5, i * 0.3 * s], [x + 1.5 * s, y + 0.5, i * 0.3 * s], "rgba(255,255,255,.45)", 0.012);
+        L([x - 1.5 * s, y, 0], [x - 1.5 * s, y, 1.55 * s], "#ffffff", 0.07);
+        L([x + 1.5 * s, y, 0], [x + 1.5 * s, y, 1.55 * s], "#ffffff", 0.07);
+        L([x - 1.5 * s, y, 1.55 * s], [x + 1.5 * s, y, 1.55 * s], "#ffffff", 0.07);
+      } });
+      if (o.but !== 0) but((_a = o.bx) != null ? _a : 0.3, 8.2, 1.35);
+      for (const [x, y] of o.man || []) ob.push({ x, y, f: ({ X, pj }) => {
+        const a = pj(x, y, 0), b = pj(x, y, 1.75);
+        if (a[3] < 1) return;
+        const k = a[2];
+        X.fillStyle = "#e8a01c";
+        X.beginPath();
+        X.roundRect(a[0] - k * 0.22, b[1] + k * 0.34, k * 0.44, a[1] - b[1] - k * 0.34, k * 0.12);
+        X.fill();
+        ellp(X, [a[0], b[1] + k * 0.16], k * 0.13, k * 0.16, "#e8a01c");
+        X.fillStyle = "rgba(0,0,0,.12)";
+        X.fillRect(a[0], b[1] + k * 0.34, k * 0.22, a[1] - b[1] - k * 0.34);
+      } });
+      for (const [x, y] of o.con || [[-1.7, 1.6], [1.8, 2], [-2.1, 4.4], [2.3, 5]]) ob.push({ x, y: y + 0.05, f: ({ X, pj }) => {
+        const a = pj(x, y, 0), b = pj(x, y, 0.26);
+        if (a[3] < 1) return;
+        const k = a[2] * 0.11;
+        X.fillStyle = "#f26a1b";
+        X.beginPath();
+        X.moveTo(a[0] - k, a[1]);
+        X.lineTo(b[0], b[1]);
+        X.lineTo(a[0] + k, a[1]);
+        X.closePath();
+        X.fill();
+      } });
+      for (const [x, y] of o.bal || [[2, 1.4], [2.25, 1.55], [-2.2, 2.3]]) ob.push({ x, y: y + 0.02, f: ({ X, pj }) => {
+        const a = pj(x, y, 0.11);
+        if (a[3] < 1) return;
+        ellp(X, a, a[2] * 0.11, a[2] * 0.11, "#ffffff");
+        ellp(X, [a[0] - a[2] * 0.02, a[1] - a[2] * 0.02], a[2] * 0.04, a[2] * 0.04, "#23262e");
+      } });
+      return {
+        ob,
+        fond({ X, W, H, pj, poly, texte, t }) {
+          const g = X.createLinearGradient(0, 0, 0, H * 0.6);
+          const q = so ? ["#ff9d5c", "#ffe3b0"] : pl ? ["#7d8a99", "#b9c3cc"] : ["#6fbdec", "#e6f4fb"];
+          g.addColorStop(0, q[0]);
+          g.addColorStop(1, q[1]);
+          X.fillStyle = g;
+          X.fillRect(0, 0, W, H);
+          for (let i = 0; i < 4; i++) {
+            const u = pj(-12 + i * 9 + t * 0.15 % 9, 34, 9 + i % 2 * 2);
+            if (u[3] > 1) {
+              X.globalAlpha = 0.7;
+              for (let j = 0; j < 4; j++) ellp(X, [u[0] + (j - 1.5) * u[2] * 1.3, u[1] + j % 2 * u[2] * 0.4], u[2] * 1.3, u[2] * 0.8, pl ? "#9aa5b1" : "#ffffff");
+              X.globalAlpha = 1;
+            }
+          }
+          poly([[-9, 19, 0], [9.5, 19, 0], [9.5, 19, 4.6], [-9, 19, 4.6]], so ? "#c9b49c" : "#dfe4ea");
+          poly([[-9, 18.95, 3.9], [9.5, 18.95, 3.9], [9.5, 18.95, 4.5], [-9, 18.95, 4.5]], c1);
+          for (let i = 0; i < 9; i++) poly([[-8.2 + i * 1.95, 18.94, 1.3], [-6.9 + i * 1.95, 18.94, 1.3], [-6.9 + i * 1.95, 18.94, 3], [-8.2 + i * 1.95, 18.94, 3]], so && i % 3 ? "#ffe2a0" : "#7fa8c4");
+          for (let i = 0; i < 11; i++) {
+            const u = pj(-15 + i * 3 + (i > 4 ? 1 : 0), 17, 1.7 + i % 3 * 0.5);
+            if (u[3] > 1 && (i < 3 || i > 8)) ellp(X, u, u[2] * 1.7, u[2] * 1.9, i % 2 ? "#3f7f45" : "#357040");
+          }
+          const he = so ? ["#5f9a4a", "#558f42"] : ["#58a548", "#4e9a40"];
+          poly([[-30, -8, 0], [30, -8, 0], [30, 18.5, 0], [-30, 18.5, 0]], he[0]);
+          for (let i = 0; i < 9; i += 2) poly([[-30, -4 + i * 2.2, 3e-3], [30, -4 + i * 2.2, 3e-3], [30, -1.8 + i * 2.2, 3e-3], [-30, -1.8 + i * 2.2, 3e-3]], he[1]);
+          poly([[-30, 7.9, 5e-3], [30, 7.9, 5e-3], [30, 8, 5e-3], [-30, 8, 5e-3]], "#f3f8f2");
+          for (let i = -14; i < 14; i++) {
+            const a = pj(i * 1.3, 14.5, 0), b = pj(i * 1.3, 14.5, 1.5);
+            if (a[3] > 1) {
+              X.strokeStyle = "rgba(60,70,80,.45)";
+              X.lineWidth = Math.max(1, a[2] * 0.05);
+              X.beginPath();
+              X.moveTo(a[0], a[1]);
+              X.lineTo(b[0], b[1]);
+              X.stroke();
+            }
+          }
+          poly([[-20, 14.5, 1.4], [20, 14.5, 1.4], [20, 14.5, 1.52], [-20, 14.5, 1.52]], "#5a6470");
+        },
+        apres({ X, W, H, t }) {
+          if (pl) {
+            X.strokeStyle = "rgba(225,238,248,.55)";
+            X.lineWidth = 1.2;
+            X.beginPath();
+            for (let i = 0; i < 70; i++) {
+              const x = (i * 61.7 + t * 60) % W, y = (i * 97.3 + t * 760) % H;
+              X.moveTo(x, y);
+              X.lineTo(x - 4, y + 17);
+            }
+            X.stroke();
+            X.fillStyle = "rgba(60,80,100,.14)";
+            X.fillRect(0, 0, W, H);
+          }
+          if (so) {
+            X.fillStyle = "rgba(255,140,50,.1)";
+            X.fillRect(0, 0, W, H);
+          }
+        }
+      };
+    },
+    sor(o) {
+      const c = C.club(), c1 = c.c1, c2 = c.c2 || "#ffffff", ob = [];
+      if (o.bar !== 0) for (let i = 0; i < 7; i++) ob.push({ x: -4.2 + i * 1.4, y: 4.7, f: (G) => {
+        const { X, pj } = G, x = -4.9 + i * 1.4, L = (a, b, w) => {
+          const p = pj(...a), q = pj(...b);
+          if (p[3] < 1 || q[3] < 1) return;
+          X.strokeStyle = "#c3c9d2";
+          X.lineWidth = Math.max(1, p[2] * w);
+          X.lineCap = "round";
+          X.beginPath();
+          X.moveTo(p[0], p[1]);
+          X.lineTo(q[0], q[1]);
+          X.stroke();
+        };
+        L([x, 4.7, 1.05], [x + 1.36, 4.7, 1.05], 0.045);
+        L([x, 4.7, 0.16], [x + 1.36, 4.7, 0.16], 0.04);
+        for (let k = 0; k <= 8; k++) L([x + k * 0.17, 4.7, 0.16], [x + k * 0.17, 4.7, 1.05], k % 8 ? 0.018 : 0.045);
+      } });
+      return {
+        ob,
+        fond({ X, W, H, pj, poly, texte, t }) {
+          var _a, _b, _c, _d, _e;
+          const g = X.createLinearGradient(0, 0, 0, H * 0.6);
+          g.addColorStop(0, "#0a1024");
+          g.addColorStop(1, "#27335a");
+          X.fillStyle = g;
+          X.fillRect(0, 0, W, H);
+          for (let i = 0; i < 24; i++) {
+            X.fillStyle = "rgba(255,255,255,.6)";
+            X.fillRect(i * 97 % W, i * 53 % (H * 0.3), 1.4, 1.4);
+          }
+          poly([[-16, 15, 0], [16, 15, 0], [14, 15, 5.3], [-14, 15, 5.3]], "#39415a");
+          for (let i = 0; i < 13; i++) {
+            const x = -13.2 + i * 2.05;
+            poly([[x, 14.9, 0.6], [x + 1.5, 14.9, 0.6], [x + 1.45, 14.9, 4.6], [x + 0.05, 14.9, 4.6]], i % 3 === 1 ? c1 : "#ffe3a6");
+          }
+          poly([[-15, 14.8, 4.65], [15, 14.8, 4.65], [15, 14.8, 5.3], [-15, 14.8, 5.3]], c1);
+          {
+            const q = pj(0, 14.7, 4.98);
+            if (q[3] > 1) texte((c.n || "").toUpperCase(), Vis.lum(c1) > 0.6 ? "#16181d" : "#ffffff", q[0], q[1], q[2] * 0.52, q[2] * 12, 900);
+          }
+          for (const x of [-9, 9]) {
+            const q = pj(x, 16, 7.2);
+            if (q[3] > 1) {
+              const r = q[2] * 3.4, z = X.createRadialGradient(q[0], q[1], 0, q[0], q[1], r);
+              z.addColorStop(0, "rgba(255,255,235,.95)");
+              z.addColorStop(1, "rgba(255,255,235,0)");
+              X.fillStyle = z;
+              X.fillRect(q[0] - r, q[1] - r, 2 * r, 2 * r);
+            }
+          }
+          poly([[-30, -8, 0], [30, -8, 0], [30, 15, 0], [-30, 15, 0]], "#353a47");
+          poly([[-30, 1.2, 3e-3], [30, 1.2, 3e-3], [30, 3.6, 3e-3], [-30, 3.6, 3e-3]], "#434958");
+          for (let i = 0; i < 9; i++) poly([[-9 + i * 2.2, 0.9, 4e-3], [-7.9 + i * 2.2, 0.9, 4e-3], [-7.9 + i * 2.2, 1.02, 4e-3], [-9 + i * 2.2, 1.02, 4e-3]], "#4a5162");
+          if (o.vide !== 1) for (let r = 3; r >= 0; r--) for (let i = 0; i < 13; i++) {
+            const x = -4.7 + i * 0.78 + r % 2 * 0.36;
+            foule({ X, pj, poly }, x, 5.25 + r * 0.62, r * 0.05, (i * 13 + r * 29) % 23, c1, c2, o.fete, t);
+          }
+          else for (let i = 0; i < 4; i++) foule({ X, pj, poly }, -2.4 + i * 1.5, 5.4, 0, i * 7 + 2, c1, c2, 0, t);
+          if (o.pan) {
+            const q = pj((_a = o.px) != null ? _a : 1.3, 5.1, 2.15);
+            poly([[((_b = o.px) != null ? _b : 1.3) - 0.62, 5.1, 1.82], [((_c = o.px) != null ? _c : 1.3) + 0.62, 5.1, 1.82], [((_d = o.px) != null ? _d : 1.3) + 0.62, 5.1, 2.46], [((_e = o.px) != null ? _e : 1.3) - 0.62, 5.1, 2.46]], "#ffffff");
+            texte(o.pan, "#16181d", q[0], q[1], q[2] * 0.2, q[2] * 1.1, 900);
+          }
+        },
+        apres({ X, W, H }) {
+          X.fillStyle = "rgba(8,12,40,.16)";
+          X.fillRect(0, 0, W, H);
+        }
+      };
+    },
+    rou(o) {
+      const c = C.club(), c1 = c.c1;
+      return { ob: [], fond({ X, W, H, pj, poly, texte, t }) {
+        const g = X.createLinearGradient(0, 0, 0, H * 0.6);
+        g.addColorStop(0, "#7cc4ee");
+        g.addColorStop(1, "#e8f5fb");
+        X.fillStyle = g;
+        X.fillRect(0, 0, W, H);
+        for (let i = 0; i < 9; i++) {
+          const u2 = pj(-16 + i * 4, 24, 1.9 + i % 3 * 0.6);
+          if (u2[3] > 1) ellp(X, u2, u2[2] * 2, u2[2] * 2.1, i % 2 ? "#4c8a50" : "#3f7f45");
+        }
+        poly([[-40, -8, 0], [40, -8, 0], [40, 24, 0], [-40, 24, 0]], "#76b45f");
+        poly([[-3.4, -8, 2e-3], [3.4, -8, 2e-3], [3.4, 24, 2e-3], [-3.4, 24, 2e-3]], "#4a4f5a");
+        for (let i = 0; i < 9; i++) poly([[2.9, -4 + i * 2.4, 4e-3], [3.05, -4 + i * 2.4, 4e-3], [3.05, -2.6 + i * 2.4, 4e-3], [2.9, -2.6 + i * 2.4, 4e-3]], "#f3f5f8");
+        const u = sn(t * 7) * 0.012;
+        poly([[-1.5, 4.62, 0.1], [1.5, 4.62, 0.1], [1.5, 4.62, 0.45], [-1.5, 4.62, 0.45]], "#14161c");
+        for (const s of [-1, 1]) poly([[s * 1.1 - 0.22, 4.6, 0], [s * 1.1 + 0.22, 4.6, 0], [s * 1.1 + 0.22, 4.6, 0.5], [s * 1.1 - 0.22, 4.6, 0.5]], "#0d0e12");
+        poly([[-1.5, 4.6, 0.42 + u], [1.5, 4.6, 0.42 + u], [1.5, 4.6, 3.1 + u], [-1.5, 4.6, 3.1 + u]], c1);
+        poly([[-1.22, 4.59, 1.85 + u], [1.22, 4.59, 1.85 + u], [1.22, 4.59, 2.8 + u], [-1.22, 4.59, 2.8 + u]], "#26323f");
+        poly([[-0.9, 4.58, 2 + u], [-0.2, 4.58, 2 + u], [0.1, 4.58, 2.7 + u], [-0.6, 4.58, 2.7 + u]], "#4d6274");
+        for (const s of [-1, 1]) poly([[s * 1.28 - 0.13, 4.58, 0.75 + u], [s * 1.28 + 0.13, 4.58, 0.75 + u], [s * 1.28 + 0.13, 4.58, 1.35 + u], [s * 1.28 - 0.13, 4.58, 1.35 + u]], t * 1.6 % 1 < 0.5 ? "#ffb020" : "#a8341f");
+        const q = pj(0, 4.57, 1.5 + u);
+        if (q[3] > 1) texte((c.n || "").toUpperCase(), Vis.lum(c1) > 0.6 ? "#16181d" : "#ffffff", q[0], q[1], q[2] * 0.3, q[2] * 2.2, 900);
+        for (let i = 0; i < 5; i++) {
+          const z = (t * 0.35 + i * 0.2) % 1, a = pj(0.9 + sn(t + i) * 0.2, 4.8, 3.1 + z * 1.6);
+          if (a[3] > 1) {
+            X.globalAlpha = 0.5 * (1 - z);
+            ellp(X, a, a[2] * (0.2 + z * 0.5), a[2] * (0.18 + z * 0.45), "#8b929c");
+            X.globalAlpha = 1;
+          }
+        }
+      } };
+    },
+    mix(o) {
+      const c = C.club(), c1 = c.c1, SP = ["KOMBI", "SOLAYA", "NDOLÉ & CO", "VITTO", "PIROGUE", "MANGO+"], ob = [{ x: 0.9, y: 2.24, f: (G) => pose(G, [bo(0.1, 2.2, 0.92, 2.4, 0.06, 0.08, "#23262f"), bo(0.14, 2.2, 0, 0.06, 0.06, 0.95, "#23262f"), bo(1.6, 2.2, 0, 0.06, 0.06, 0.95, "#23262f")]) }];
+      return { ob, fond({ X, W, H, pj, poly, texte, t }) {
+        X.fillStyle = "#191c26";
+        X.fillRect(0, 0, W, H);
+        poly([[-9, -6, 0], [9, -6, 0], [9, 4.4, 0], [-9, 4.4, 0]], "#3a3f4c");
+        poly([[-9, 4.4, 0], [9, 4.4, 0], [9, 4.4, 4], [-9, 4.4, 4]], "#242936");
+        poly([[-2.9, 4.3, 0.25], [2.9, 4.3, 0.25], [2.9, 4.3, 2.75], [-2.9, 4.3, 2.75]], "#f5f7fa");
+        for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) {
+          const x = -2.3 + i * 1.15, z = 0.5 + j * 0.5, q = pj(x, 4.28, z);
+          if ((i + j) % 2) {
+            poly([[x - 0.5, 4.29, z - 0.2], [x + 0.5, 4.29, z - 0.2], [x + 0.5, 4.29, z + 0.2], [x - 0.5, 4.29, z + 0.2]], c1);
+            texte((c.s || c.n || "").slice(0, 10).toUpperCase(), Vis.lum(c1) > 0.6 ? "#16181d" : "#ffffff", q[0], q[1], q[2] * 0.2, q[2] * 0.86, 900);
+          } else texte(SP[(i * 2 + j) % 6], "#3a4152", q[0], q[1], q[2] * 0.2, q[2] * 0.92, 900);
+        }
+        for (let i = 0; i < 3; i++) if ((t * 0.8 + i * 0.37) % 1 < 0.05) {
+          X.fillStyle = "rgba(255,255,255,.28)";
+          X.fillRect(0, 0, W, H);
+        }
+      } };
+    }
+  };
+  function jouer(l, A, o = {}) {
+    const J = A.map((q) => q.p), T = Plateau.monde(J), D = LI[l](o);
+    T.T.B.off = 1;
+    T.T.B.y = -90;
+    A.forEach((q) => {
+      var _a;
+      return Plateau.pos(q.p, q.x, q.y, (_a = q.a) != null ? _a : PI, q.z || 0);
+    });
+    let t = 0;
+    const c0 = { ...CAM[l], ...o.cam || {} };
+    return { ...T, A, dur: 6, pas(dt) {
+      t += dt;
+      const tr = l === "bus" && !o.arret ? sn(t * 11) * 6e-3 : 0;
+      for (const q of A) {
+        const h = q.p;
+        h.ti = (h.ti || 0) + dt;
+        h.vx = h.vy = 0;
+        if (q.fn) q.fn(h, t, dt, q);
+        if (q.an && !q.libre) Cine.geste(h, typeof q.an === "function" ? q.an(t) : q.an);
+        if (tr) h.z = h.z1 = (q.z || 0) + tr;
+      }
+      if (o.pas) o.pas(t, dt, T);
+    }, o: { decor: D.fond, objets: D.ob, apres: D.apres }, cams() {
+      const k = Plateau.plan(c0.x, c0.y, c0.d - Math.min(0.45, t * 0.05), c0.h, c0.tz, c0.hf, c0.v, (c0.a || 0) + 0.05 * sn(t * 0.35));
+      K0 = { x: k.x, y: k.y, h: k.h };
+      return [k];
+    } };
+  }
+  const CAM = { bus: { x: 0, y: 2.3, d: 3.9, h: 1.62, tz: 1.02, hf: 0.37, v: 0.58 }, ves: { x: 0, y: 4.2, d: 6.4, h: 1.7, tz: 1, hf: 0.27, v: 0.57 }, ent: { x: 0, y: 3.4, d: 6.6, h: 1.75, tz: 0.95, hf: 0.28, v: 0.58 }, sor: { x: 0, y: 3.6, d: 6, h: 1.65, tz: 1.05, hf: 0.31, v: 0.58 }, mix: { x: 0.05, y: 3.1, d: 4.6, h: 1.65, tz: 1.12, hf: 0.42, v: 0.58 }, rou: { x: 0, y: 3.8, d: 6.2, h: 1.7, tz: 1.1, hf: 0.27, v: 0.6 } };
+  const as = (p, r, c, an = "banc") => ({ p, x: SX[c], y: 2.2 + r * 0.95, a: PI, an }), rang = (c, t = "surv", an) => [2, 3, 4, 5, 6, 7].map((k, i) => as(eq(c.n[k], t), 1 + (i > 3 ? 1 : 0), i > 3 ? (i - 4) * 3 : i, an || (i % 3 === 1 ? "dortas" : "banc"))), deb = (p, x, y, an = "attend", a = PI, o = {}) => ({ p, x, y, a, an, ...o });
+  const bus = (c, a, b, o = {}) => [as(eq(c.n[0], "surv"), 0, 0, a), as(moi("surv"), 0, 1, b), ...o.d === 0 ? [] : [as(eq(c.n[1], "surv"), 0, 2, o.d || "banc")], ...rang(c, "surv", o.r)];
+  const LX = (i) => -3.08 + i * 0.88, banc = (c, L, t = "jeu") => L.map(([k, i, an]) => ({ p: k === "moi" ? moi(t) : eq(c.n[k], t), x: LX(i), y: 4.5, a: PI, an: an || "banc" }));
+  const NOMS = (c, m = 3) => {
+    const s = S(), L = [4, 2, 0, null, 1, 3, 5, 6].map((k) => k === null ? 0 : c.m[k]);
+    const o = [];
+    let z = 0;
+    for (let i = 0; i < 8; i++) o.push(i === m ? s.me.dos || s.me.ln : c.m[[4, 2, 0, 1, 3, 5, 6, 7][z++]]);
+    return { noms: o, nums: o.map((_, i) => i === m ? s.me.num : 3 + Math.abs((c.n[[4, 2, 0, 1, 3, 5, 6, 7][i < m ? i : i - 1]] || {}).u || i * 5) % 28) };
+  };
+  const cercle = (L, x, y, r, an, t0 = 0) => L.map((p, i) => {
+    const a = t0 + i * 2 * PI / L.length;
+    return { p, x: x + cs(a) * r, y: y + sn(a) * r, a: Math.atan2(-cs(a), -sn(a)), an };
+  });
+  const serre = (a, b, x, y, e = 0.19) => [{ p: a, x: x - e, y, a: PI / 2, an: "calin" }, { p: b, x: x + e, y, a: -PI / 2, an: "calinh" }];
+  const MO = {
+    b_mus: { l: "bus", p: "bus", t: "La playlist", x: (c) => `${c.m[0]} te tend le câble de l’enceinte. C’est ton tour de choisir. Vingt-deux personnes te regardent.`, A: (c) => bus(c, "donne", "telephone"), o: [["Mettre du makossa", "ve+5 mo+5", "Le chauffeur a klaxonné en rythme. Tout le fond du bus s’est levé.", (c) => [...bus(c, "poing", "poing", { d: "applaudit", r: "poing" }), deb(eq(c.n[8], "surv"), 0, 2.75, "makossa")], [0, 4]], ["Mettre un vieux classique", "ve+4 mo+3", "Tout le monde connaissait les paroles. Chacun avait les siennes.", (c) => bus(c, "micro", "micro", { r: "applaudit" }), [0, 3]], ["Mettre le bruit de ton dernier but, en boucle", "ve+2 mo+4", "Quarante minutes. On t’a confisqué le câble. À vie.", (c) => bus(c, "proteste", "mains", { d: "proteste" }), [0, 1]]] },
+    b_som: { l: "bus", p: "bus", t: "La sieste", x: (c) => `${c.m[0]} s’est endormi sur ton épaule. Le bus prend les virages comme un bateau.`, A: (c) => bus(c, "dortas", "banc"), o: [["Ne plus bouger", "ve+4 mo+3", "Deux heures sans bouger. Ton bras s’est réveillé le lendemain.", null, [0, 5]], ["Dormir aussi", "fo+4 mo+2", "Le chauffeur a freiné. Vous vous êtes excusés tous les deux, en dormant.", (c) => bus(c, "dortas", "dortas", { d: "dortas" }), [0, 3]], ["Prendre une photo", "ve+3 mo+4", "La photo est dans le vestiaire, imprimée en grand. C’est la règle.", (c) => bus(c, "dortas", "selfie", { d: "applaudit" }), [0, 2]]] },
+    b_enf: { l: "bus", p: "bus", t: "Par la vitre", x: () => `Au feu rouge, trois enfants courent à côté du bus. L’un porte un maillot avec ton numéro, écrit au feutre.`, A: (c) => bus(c, "banc", "salut", { d: "salut" }), cam: { x: -0.2 }, o: [["Coller ta main sur la vitre", "su+4 mo+5", "Il a collé la sienne de l’autre côté. Le feu est passé au vert. Il courait encore.", (c) => bus(c, "applaudit", "salut")], ["Demander au chauffeur d’attendre", "su+6 co-1 mo+4", "Le bus a perdu deux minutes. L’enfant a gagné un vrai maillot. Le coach a regardé sa montre, puis ailleurs.", (c) => [deb(moi("surv"), 0, 2.6, "donne"), as(eq(c.n[0], "surv"), 0, 0, "applaudit"), as(eq(c.n[1], "surv"), 0, 2, "applaudit"), ...rang(c)]], ["Les filmer", "su+2 re+1", "La vidéo a fait le tour du quartier. Leur quartier. Ils sont célèbres, maintenant.", (c) => bus(c, "banc", "selfie")]] },
+    b_car: { l: "bus", p: "bus", t: "La partie de cartes", x: (c) => `Partie de cartes contre ${c.m[0]} et ${c.m[1]}. Celui qui perd porte les sacs des autres pendant une semaine.`, A: (c) => bus(c, "mange", "mange", { d: "mange" }), o: [["Bluffer", "ve+3 mo+4", "Tu avais un deux. Tu as gagné avec un deux. On en parle encore.", (c) => bus(c, "mains", "poing", { d: "mains" }), [0, 2]], ["Jouer sérieusement", "ve+2", "Tu as porté neuf sacs. L’un d’eux contenait des pierres. Personne n’a avoué.", (c) => bus(c, "applaudit", "triste", { d: "applaudit" }), [1, 3]], ["Tricher, très mal", "ve+4 mo+3", "Trois cartes sont tombées de ta manche. Le bus a ri jusqu’au péage.", (c) => bus(c, "applaudit", "proteste", { d: "applaudit", r: "applaudit" }), [0, 3]]] },
+    b_pan: { l: "bus", p: "bus", arret: 1, t: "La panne", x: () => `Le bus s’arrête au bord de la route. De la fumée. Le chauffeur dit : « C’est normal. » Ce n’est pas normal.`, A: (c) => [...bus(c, "mains", "proteste", { d: "mains" }), deb(staff(), 0, 3, "telephone")], o: [["Descendre pousser", "ve+6 fo-3 mo+3", "Vingt-deux joueurs derrière un bus. La photo est belle. Le bus n’a pas bougé.", (c) => [...[0, 1, 2].map((k, i) => deb(eq(c.n[k], "surv"), [-1.2, 1.2, 0.45][i], [4.05, 4.05, 4][i], "pousse", 0)), deb(moi("surv"), -0.4, 3.95, "pousse", 0)], [0, 3], { p: "rou" }], ["Improviser un match sur le parking", "ve+5 mo+6 fo-1", "Huit contre huit, buts en sacs. Le coach a compté les fautes.", (c) => [deb(moi("surv"), -0.3, 2.9, "poing"), deb(eq(c.n[1], "surv"), 0.7, 3.2, "saute", -PI * 0.8), deb(eq(c.n[0], "surv"), -1.4, 3.8, "mains"), deb(eq(c.n[2], "surv"), 1.6, 4, "proteste")], [1, 3], { p: "rou" }], ["Demander la recette de sandwich du chauffeur", "mo+5 fo+3", "Le secret, c’est l’avocat. Vous êtes arrivés en retard, mais nourris.", (c) => bus(c, "mange", "mange", { d: "mange", r: "mange" })]] },
+    b_cal: { l: "bus", p: "bus", si: (c) => c.f && (c.f.o >= 0 || c.f.na), pluie: 1, t: "Le silence", x: () => `Chacun est dans son casque. On entend la pluie sur les vitres. Le stade apparaît au bout de la route.`, A: (c) => bus(c, "banc", "lit", { d: "banc" }), o: [["Fermer les yeux et respirer", "fo+3 mo+4 di+1", "Tu as joué le match dans ta tête. Tu gagnais 4-0. Le gardien s’excusait.", (c) => bus(c, "banc", "dortas")], ["Appeler la maison", "fa+5 mo+4", "Trente secondes. Personne n’a parlé de foot. C’était exactement ce qu’il fallait.", (c) => bus(c, "banc", "telephone")], [`Taper dans le poing de tout le monde, rang par rang`, "ve+5 mo+2", "Trente poings. Le dernier était celui du chauffeur. Il a eu l’air très fier.", (c) => [deb(moi("surv"), 0, 2.65, "donne"), as(eq(c.n[0], "surv"), 0, 0, "donne"), as(eq(c.n[1], "surv"), 0, 2, "poing"), ...rang(c, "surv", "poing")], [0, 2]]] },
+    r_gag: { l: "ret", p: "bus", nuit: 1, si: (c) => c.g, t: "Le bus chante", x: (c) => `Le bus chante depuis le stade. Faux, et très fort. ${c.m[0]} bat la mesure sur le plafond.`, A: (c) => [...bus(c, "poing", "applaudit", { d: "saute", r: "poing" }), deb(eq(c.n[8], "surv"), 0, 3, "ndombolo")], o: [["Danser dans l’allée", "ve+6 mo+7 fo-1", "Le chauffeur a mis les feux de détresse. En rythme.", (c) => [...bus(c, "applaudit", "poing", { d: "applaudit", r: "applaudit" }).filter((q, i) => i !== 1), deb(moi("surv"), 0, 2.45, "bikutsi")], [0, 4]], ["Prendre le micro du chauffeur", "ve+5 mo+6", "« Prochain arrêt : la première place. » Il a gardé la phrase. Il la dit tous les jours.", (c) => [...bus(c, "applaudit", "poing", { d: "applaudit", r: "poing" }).filter((q, i) => i !== 1), deb(moi("surv"), 0, 2.45, "micro")], [0, 3]], ["Appeler la maison en haut-parleur", "fa+6 ve+3 mo+5", "Ta mère a dirigé la chorale. Elle a demandé si tout le monde avait mangé.", (c) => bus(c, "poing", "telephone", { d: "poing", r: "applaudit" })]] },
+    r_per: { l: "ret", p: "bus", nuit: 1, pluie: 1, si: (c) => c.p, t: "Le bus muet", x: () => `Personne ne parle. On entend les essuie-glaces. Ils ont l’air de dire non.`, A: (c) => bus(c, "tetebas", "tetebas", { d: "banc", r: "banc" }), o: [[`T’asseoir à côté du plus jeune`, "ve+6 mo+3", "Vous n’avez pas parlé du match. Vous avez parlé de son chien. Il va mieux. Le jeune aussi.", (c) => bus(c, "banc", "banc", { d: "tetebas", r: "banc" }), [0, 6]], ["Revoir le match sur ton téléphone", "co+3 mo-1 di+1", "Tu as trouvé l’erreur, minute 34. C’était simple. C’est toujours simple, dans le bus.", (c) => bus(c, "banc", "telephone")], ["Lancer une blague, doucement", "ve+3 mo+4", "Un silence. Puis quelqu’un a ri. Puis tout le monde. Le coach aussi, vers la vitre.", (c) => bus(c, "applaudit", "proteste", { d: "applaudit", r: "applaudit" }), [0, 2]]] },
+    r_nul: { l: "ret", p: "bus", nuit: 1, t: "Les sandwichs", x: (c) => `Il reste un seul sandwich. ${c.m[0]} le regarde. Tu le regardes. Le sandwich ne regarde personne.`, A: (c) => bus(c, "banc", "banc"), o: [["Partager en deux", "ve+4 mo+3 fo+1", "La moitié la plus grande lui a été donnée. Il l’a mesurée.", (c) => bus(c, "mange", "mange"), [0, 4]], ["Le jouer à pierre-feuille-ciseaux", "ve+3 mo+4", "Onze manches. Pendant ce temps, le kiné a mangé le sandwich.", (c) => bus(c, "poing", "poing", { d: "mange" }), [0, 3]], ["Le lui laisser", "ve+5", "Il n’a rien dit. Le lendemain, il y avait un sac de beignets dans ton casier.", (c) => bus(c, "mange", "applaudit"), [0, 5]]] },
+    v_mot: { l: "ves", p: "ves", t: "Le mot dans la chaussure", x: () => `Ton maillot est pendu, repassé, à sa place. Dans ta chaussure gauche, quelqu’un a glissé un petit papier.`, A: (c) => banc(c, [[0, 2], ["moi", 3, "lit"], [1, 4], [2, 1], [3, 5]]), o: [["Le lire", "mo+6 fa+4", "« Joue comme dans le jardin. » L’écriture de ton père. Il n’a jamais dit comment il était entré.", (c) => banc(c, [[0, 2], ["moi", 3, "poing"], [1, 4, "applaudit"], [2, 1], [3, 5]])], ["Le garder pour la mi-temps", "mo+4 di+2", "Tu ne l’as pas lu. Tu l’as gardé dans la chaussette. Il a couru onze kilomètres.", null], ["Le lire à voix haute", "ve+4 mo+3", "C’était la liste des courses. « Du riz, des oignons, et gagne. »", (c) => [...banc(c, [[0, 2, "applaudit"], [1, 4, "applaudit"], [2, 1, "applaudit"], [3, 5, "applaudit"]]), deb(moi("jeu"), 0, 3.5, "lit")], [0, 2]]] },
+    v_cau: { l: "ves", p: "ves", mot: "ENSEMBLE", t: "La causerie", x: () => `${nmC()} efface tout le tableau. Il écrit un seul mot : « ENSEMBLE ». Puis il se tait. Longtemps.`, A: (c) => [...banc(c, [[0, 3], ["moi", 4], [1, 5], [2, 6]]), deb(coach(), -0.9, 3.3, "mains", PI * 0.9)], cam: { x: -0.72, d: 6.9, hf: 0.26 }, o: [["Te lever et applaudir", "ve+5 co+3 mo+4", "Un, puis deux, puis tout le monde. Les murs ont tremblé. L’équipe d’en face a entendu.", (c) => [deb(eq(c.n[0], "jeu"), -0.2, 4.2, "applaudit"), deb(moi("jeu"), 0.55, 4.1, "applaudit"), deb(eq(c.n[1], "jeu"), 1.3, 4.2, "poing"), deb(coach(), -0.95, 3.3, "mains", PI * 0.86)], [0, 2]], ["Le regarder dans les yeux", "co+5 di+1", "Il t’a fait un petit signe de tête. Chez lui, c’est un discours.", null], ["Demander où sont les bouteilles d’eau", "ve+3 co-1 mo+3", "Sous le tableau. Le moment était très beau. Tu as quand même eu soif.", (c) => [...banc(c, [[0, 3, "applaudit"], ["moi", 4, "proteste"], [1, 5, "applaudit"], [2, 6, "applaudit"]]), deb(coach(), -1.15, 3.3, "proteste", PI * 0.86)], [1, 2]]] },
+    v_cer: { l: "ves", p: "ves", tab: 0, table: 0, t: "Le cercle", x: () => `Tout le monde se prend par les épaules. Le bruit s’arrête. On te regarde : ce soir, c’est à toi de parler.`, A: (c) => [...[[0, -1.5, 3.7], [1, -0.95, 4.05], [2, 0.95, 4.05], [3, 1.5, 3.7]].map(([k, x, y]) => deb(eq(c.n[k], "jeu"), x, y, "tient", PI)), deb(moi("jeu"), 0, 3.9, "attend"), ...[[4, -0.5, 4.3], [5, 0.5, 4.3]].map(([k, x, y]) => deb(eq(c.n[k], "jeu"), x, y, "tient"))], cam: { y: 3.9, d: 5.8, hf: 0.31 }, o: [["« On joue pour celui d’à côté »", "ve+7 mo+4", "Chacun a regardé celui d’à côté. Puis la porte s’est ouverte. Vous étiez déjà dehors.", (c) => [...[0, 1, 2, 3].map((k, i) => deb(eq(c.n[k], "jeu"), [-1.5, -0.8, 0.8, 1.5][i], [3.7, 4.05, 4.05, 3.7][i], "poing")), deb(moi("jeu"), 0, 3.8, "poing")], [0, 3]], ["Un seul cri", "ve+5 mo+5", "On ne sait pas quel mot c’était. Tout le monde l’a répété. Très fort.", (c) => [...[0, 1, 2, 3].map((k, i) => deb(eq(c.n[k], "jeu"), [-1.5, -0.8, 0.8, 1.5][i], [3.7, 4.05, 4.05, 3.7][i], "saute")), deb(moi("jeu"), 0, 3.8, "crie")], [1, 2]], ["Laisser parler le capitaine", "ve+4 co+2", "Il a dit trois phrases. Tu les as retenues toutes les trois. C’est aussi ça, être un leader.", null, [2, 3]]] },
+    v_tre: { l: "ves", p: "ves", t: "Les lacets", x: (c) => `Un jeune du groupe n’arrive pas à faire ses lacets. Ce ne sont pas les lacets. Ce sont les mains.`, A: (c) => banc(c, [[7, 3, "mange"], ["moi", 4], [0, 2], [1, 5]]), o: [["T’asseoir et refaire les tiens, lentement", "ve+6 mo+2", "Il a copié tes gestes. Double nœud. Ses mains ne tremblaient plus. Les tiennes, un peu.", (c) => banc(c, [[7, 3, "applaudit"], ["moi", 4, "mange"], [0, 2], [1, 5]]), [7, 6]], ["Raconter ton premier match", "ve+5 mo+4", "Tu avais mis le short à l’envers. Quatre-vingt-dix minutes. Il a ri. C’était gagné.", (c) => banc(c, [[7, 3, "applaudit"], ["moi", 4, "proteste"], [0, 2, "applaudit"], [1, 5, "applaudit"]]), [7, 6]], ["Lui taper dans la main", "ve+3 mo+2", "Une seule fois. Fort. Il a respiré.", (c) => banc(c, [[7, 3, "donne"], ["moi", 4, "donne"], [0, 2], [1, 5]]), [7, 4]]] },
+    v_rit: { l: "ves", p: "ves", t: "Le rituel", x: (c) => `Chaussette gauche d’abord, toujours. Aujourd’hui, il y a deux chaussettes droites dans ton casier. ${c.m[0]} regarde le plafond.`, A: (c) => banc(c, [[0, 2, "mains"], ["moi", 3, "proteste"], [1, 4], [2, 5]]), o: [["Chercher le coupable", "ve+3 mo+3", "Il avait ta chaussette gauche. Sur la tête.", (c) => [...banc(c, [[1, 4, "applaudit"], [2, 5, "applaudit"]]), deb(moi("jeu"), 0.05, 3.4, "proteste", -PI * 0.6), deb(eq(c.n[0], "jeu"), -0.75, 3.5, "applaudit", PI * 0.7)], [0, 3]], ["Jouer avec deux droites", "mo+4 di+1", "Tu as tiré du gauche avec la droite. Ou l’inverse. Ça a marché.", null], ["Lui échanger ses lacets, en silence", "ve+4 mo+5", "Rouge à gauche, vert à droite. Il l’a vu à la photo d’équipe. Trop tard.", (c) => banc(c, [[0, 2, "mains"], ["moi", 3, "applaudit"], [1, 4, "applaudit"], [2, 5]]), [0, 2]]] },
+    w_eau: { l: "vap", p: "ves", si: (c) => c.g, t: "La bataille d’eau", x: () => `Une bouteille s’ouvre. Puis deux. Puis quarante. ${nmC()} est encore en costume. Il vient de le remarquer.`, A: (c) => [deb(coach({ kit: Plateau.tenue("#1b1e27", 0) }), 0, 3.7, "proteste"), deb(eq(c.n[0], "jeu"), -1.1, 3.6, "poing", PI * 0.7), deb(moi("jeu"), 1.05, 3.6, "donne", -PI * 0.7), ...banc(c, [[1, 1, "applaudit"], [2, 6, "applaudit"]])], o: [["Arroser le coach", "ve+6 co+1 mo+7", "Il a dit que le costume était fichu. Il souriait. Il a gardé la cravate mouillée, en souvenir.", (c) => [deb(coach({ kit: Plateau.tenue("#1b1e27", 0) }), 0, 3.7, "mains"), deb(eq(c.n[0], "jeu"), -1.1, 3.6, "saute", PI * 0.7), deb(moi("jeu"), 1.05, 3.6, "saute", -PI * 0.7), deb(eq(c.n[1], "jeu"), -1.7, 3.9, "poing"), deb(eq(c.n[2], "jeu"), 1.75, 3.9, "poing")], [0, 3]], ["Te mettre devant lui pour le protéger", "co+5 ve+3 mo+4", "Tu as tout pris. Quarante bouteilles. Il est ressorti sec. Il te doit un costume.", (c) => [deb(coach({ kit: Plateau.tenue("#1b1e27", 0) }), 0.1, 4.1, "applaudit"), deb(moi("jeu"), 0, 3.5, "accueil"), deb(eq(c.n[0], "jeu"), -1.2, 3.6, "saute", PI * 0.7), deb(eq(c.n[1], "jeu"), 1.25, 3.6, "saute", -PI * 0.7)]], ["Danser au milieu", "ve+5 mo+7", "Le sol était une piscine. Tu as glissé. La danse a gagné un nouveau pas.", (c) => [deb(moi("jeu"), 0, 3.5, "makossa"), deb(eq(c.n[0], "jeu"), -0.95, 3.8, "bikutsi"), deb(eq(c.n[1], "jeu"), 0.95, 3.8, "ndombolo"), deb(eq(c.n[2], "jeu"), -1.7, 4.1, "applaudit"), deb(eq(c.n[3], "jeu"), 1.7, 4.1, "applaudit")], [1, 3]]] },
+    w_bal: { l: "vap", p: "ves", si: (c) => c.but >= 3, t: "Le ballon du match", x: (c) => `${c.but} buts. ${c.m[0]} pose le ballon du match sur tes genoux. Tout le monde l’a signé. Même l’intendant.`, A: (c) => [...banc(c, [["moi", 3, "lit"], [1, 2, "applaudit"], [2, 4, "applaudit"], [3, 1, "applaudit"], [4, 5, "applaudit"]]), deb(eq(c.n[0], "jeu"), 0.75, 3.5, "donne", -PI * 0.75)], o: [["L’envoyer à la maison", "fa+8 mo+6", "Il est dans la vitrine du salon. Ta mère l’époussette tous les dimanches.", null], ["Dormir avec", "mo+8", "Personne ne le saura. Enfin, si. Il y a une photo.", null, [0, 2]], ["Le donner à un ramasseur de balles", "su+6 mo+6", "Il ne l’a pas lâché. Il ne l’a toujours pas lâché.", (c) => [deb(moi("jeu"), -0.4, 3.5, "donne", PI * 0.7), deb(petit(c.gf[0]), 0.4, 3.5, "saute", -PI * 0.7), deb(eq(c.n[0], "jeu"), 1.4, 4, "applaudit")]]] },
+    w_per: { l: "vap", p: "ves", si: (c) => c.p, t: "La serviette", x: () => `Tu as une serviette sur la tête. Tu regardes le sol. Tu connais maintenant chaque carreau par cœur.`, A: (c) => banc(c, [["moi", 3, "tetebas"], [0, 2, "tetebas"], [1, 4, "banc"], [2, 5, "tetebas"]]), o: [["Prendre la parole", "ve+5 co+2 mo+1", "« Mercredi, on les gagne tous. » Personne n’a répondu. Mercredi, si.", (c) => [...banc(c, [[0, 2], [1, 4], [2, 6], [3, 1]]), deb(moi("jeu"), 0.05, 3.4, "dispute")]], ["Ramasser les maillots avec l’intendant", "ve+6 mo+4", "Il a dit : « En trente ans, j’ai lavé plus de défaites que de victoires. Ça part au lavage. »", (c) => [deb(moi("jeu"), -0.5, 3.5, "penche"), deb(staff({ chev: "#d4d4da" }), 0.6, 3.5, "donne", -PI * 0.7), ...banc(c, [[0, 2, "tetebas"], [1, 5, "banc"]])]], ["Rester le dernier", "mo+3 di+2", "Tu as éteint la lumière. Tu l’as rallumée. Tu as pris rendez-vous avec le prochain match.", (c) => banc(c, [["moi", 3]])]] },
+    w_nul: { l: "vap", p: "ves", t: "Le débat", x: () => `Deux coéquipiers refont l’action de la 70e avec des gourdes. La gourde bleue était seule. Tout le monde a un avis.`, A: (c) => [deb(eq(c.n[1], "jeu"), -0.75, 3.6, "dispute", PI * 0.65), deb(eq(c.n[2], "jeu"), 0.75, 3.6, "proteste", -PI * 0.65), ...banc(c, [["moi", 3, "mange"], [0, 1, "applaudit"], [3, 6, "mains"]])], o: [["Déplacer la gourde bleue", "ve+4 di+2", "« Et si elle part avant ? » Un silence. Le coach a pris une photo du banc.", (c) => [deb(eq(c.n[1], "jeu"), -0.95, 3.6, "mains", PI * 0.7), deb(moi("jeu"), 0, 3.5, "penche"), deb(eq(c.n[2], "jeu"), 0.95, 3.6, "applaudit", -PI * 0.7), ...banc(c, [[0, 1, "applaudit"], [3, 6, "applaudit"]])], [1, 3]], ["Boire la gourde", "ve+5 mo+5", "Fin du débat. Et la gourde bleue n’était effectivement plus marquée.", (c) => [deb(eq(c.n[1], "jeu"), -0.95, 3.6, "proteste", PI * 0.7), deb(moi("jeu"), 0, 3.5, "mange"), deb(eq(c.n[2], "jeu"), 0.95, 3.6, "proteste", -PI * 0.7), ...banc(c, [[0, 1, "applaudit"], [3, 6, "applaudit"]])], [2, 2]], ["Écouter sans rien dire", "di+3 co+1", "Tu as appris plus en dix minutes de gourdes qu’en une semaine de vidéo.", null]] },
+    w_pet: { l: "vap", p: "ves", t: "À la porte", x: () => `Un ramasseur de balles est à la porte du vestiaire. Il n’ose pas entrer. Il a préparé une phrase. Il l’a oubliée.`, A: (c) => [deb(petit(c.gf[1]), 1.35, 3.3, "attend", -PI * 0.7), deb(moi("jeu"), 0.2, 3.6, "salut", PI * 0.75), ...banc(c, [[0, 2], [1, 1, "applaudit"]])], o: [["Lui donner ton maillot", "su+6 mo+7", "Il lui arrivait aux genoux. Il est reparti sans toucher le sol.", (c) => [deb(petit(c.gf[1]), 0.85, 3.4, "saute", -PI * 0.7), deb(moi("jeu"), 0.05, 3.5, "donne", PI * 0.7), ...banc(c, [[0, 2, "applaudit"], [1, 1, "applaudit"]])]], ["L’asseoir à ta place", "su+5 ve+3 mo+6", "Il a posé les mains sur les genoux, comme toi. Il a regardé ton numéro. Il a dit : « Il est grand. »", (c) => [...banc(c, [[0, 2, "applaudit"], [1, 5, "applaudit"]]), { p: petit(c.gf[1]), x: LX(3), y: 4.5, a: PI, an: "banc" }, deb(moi("jeu"), 0.85, 3.8, "applaudit", -PI * 0.8)]], ["Un jongle à deux", "su+4 mo+6", "Quarante-deux. Toi, sept. Il faudra se souvenir de son nom.", (c) => [deb(petit(c.gf[1]), 0.6, 3.4, "saute", -PI * 0.7), deb(moi("jeu"), -0.4, 3.5, "applaudit", PI * 0.7), ...banc(c, [[0, 2, "applaudit"], [1, 1]])]]] },
+    e_tor: { l: "ent", p: "ent", but: 0, t: "Le toro", x: () => `Deux au milieu, les autres autour. Tu es au milieu. Depuis sept minutes. Le ballon a l’air de rire.`, A: (c) => [...cercle([0, 1, 2, 3, 4, 5].map((k) => eq(c.n[k], "ent")), 0, 3.7, 1.75, "attend", 0.5), { p: moi("chas"), x: 0, y: 3.5, a: PI, an: null, libre: 1, fn: (h, t) => {
+      const u = t * 1.5;
+      h.x = sn(u) * 0.8;
+      h.y = 3.5 + cs(u * 0.8) * 0.5;
+      h.vx = cs(u) * 1.2;
+      h.vy = -sn(u * 0.8) * 0.6;
+      h.a = Math.atan2(h.vx, h.vy);
+      h.ph = (h.ph || 0) + 0.12;
+    } }], cam: { y: 3.5, d: 7, hf: 0.26 }, bal: [[1.4, 2.9]], o: [["Presser comme si c’était une finale", "fo-3 co+4 ve+1", "Tu l’as eu. Le coach n’a rien dit. Il a écrit quelque chose. En majuscules.", (c) => [deb(moi("chas"), 0, 2.9, "poing"), deb(eq(c.n[0], "ent"), -1.1, 3.6, "mains"), deb(eq(c.n[1], "ent"), 1.1, 3.6, "mains"), deb(coach(), 1.7, 4.4, "applaudit", -PI * 0.8)]], ["Attendre l’erreur", "di+3 co+2", "Onze passes. À la douzième, tu étais déjà sur la trajectoire. Le foot, c’est aussi de la patience.", (c) => [deb(moi("chas"), 0, 3, "aigle"), deb(eq(c.n[0], "ent"), -1.1, 3.6, "proteste"), deb(eq(c.n[1], "ent"), 1.1, 3.6, "mains")]], ["Tomber exprès pour faire une pause", "ve+4 mo+4 co-1", "Le kiné a couru. Il t’a regardé. Il est reparti en courant.", (c) => [deb(moi("chas"), 0, 2.8, "assis"), deb(eq(c.n[0], "ent"), -1.1, 3.5, "applaudit"), deb(eq(c.n[1], "ent"), 1.1, 3.5, "applaudit"), deb(staff(), 0.1, 4.4, "dispute")], [0, 2]]] },
+    e_pon: { l: "ent", p: "ent", t: "Le petit pont", x: (c) => `${c.m[0]} vient de te mettre un petit pont, devant tout le monde. Quelqu’un a crié. C’était le coach.`, A: (c) => [deb(moi("ent"), -0.3, 2.9, "mains"), deb(eq(c.n[0], "chas"), 0.8, 3.6, "aigle"), deb(eq(c.n[1], "ent"), -1.6, 4.3, "applaudit"), deb(eq(c.n[2], "chas"), 1.9, 4.4, "applaudit"), deb(coach(), -0.4, 5, "saute")], o: [["Le lui rendre", "ve+4 mo+6 di+1", "Cinq minutes plus tard. Même endroit. Le coach a crié plus fort.", (c) => [deb(moi("ent"), 0, 2.9, "aigle"), deb(eq(c.n[0], "chas"), 1, 3.4, "mains"), deb(eq(c.n[1], "ent"), -1.4, 4.2, "saute"), deb(coach(), -0.3, 5, "saute")], [0, 3]], ["L’applaudir", "ve+5 mo+2", "C’était beau. Il faut savoir le dire. Et préparer la suite.", (c) => [deb(moi("ent"), -0.3, 2.9, "applaudit"), deb(eq(c.n[0], "chas"), 0.7, 3.2, "ciel"), deb(eq(c.n[1], "ent"), -1.6, 4.3, "applaudit")], [0, 5]], ["Jouer les genoux serrés jusqu’à la fin", "ve+4 mo+4", "Tu cours comme un pingouin. Personne n’est plus passé. Personne n’a rien compris non plus.", (c) => [deb(moi("ent"), 0, 2.9, "froid"), deb(eq(c.n[0], "chas"), -1.2, 3.7, "applaudit"), deb(eq(c.n[1], "ent"), 1.2, 3.7, "applaudit")], [0, 2]]] },
+    e_ret: { l: "ent", p: "ent", t: "Quatre minutes de retard", x: () => `Quatre minutes de retard, quatre tours de terrain. ${nmC()} a un chronomètre, une chaise, et une glace.`, A: (c) => [{ p: moi("ent"), x: -0.6, y: 3, a: PI / 2, an: null, libre: 1, fn: (h, t) => {
+      const u = t * 0.9;
+      h.x = sn(u) * 1.6;
+      h.vx = cs(u) * 3;
+      h.vy = 0;
+      h.a = h.vx > 0 ? PI / 2 : -PI / 2;
+      h.ph = (h.ph || 0) + 0.16;
+    } }, deb(coach(), 0.6, 4.6, "mange"), deb(eq(c.n[0], "ent"), -1.7, 5.2, "applaudit"), deb(eq(c.n[1], "ent"), 2, 5.3, "applaudit")], o: [["Les faire à fond", "fo-4 co+5 di+2", "Le quatrième tour était plus rapide que le premier. La glace avait fondu. Lui aussi, un peu.", (c) => [deb(moi("ent"), -0.4, 3, "penche"), deb(coach(), 0.8, 3.6, "applaudit", -PI * 0.8)]], ["Les faire à reculons", "ve+4 mo+4 co+1", "Il n’avait pas précisé le sens. Il a ri. Il a ajouté un tour.", (c) => [deb(moi("ent"), -0.3, 3, "moonwalk", 0), deb(coach(), 1, 3.9, "proteste"), deb(eq(c.n[0], "ent"), -1.6, 4.4, "applaudit")]], ["Lui demander une glace", "mo+5 co-1 ve+2", "Au citron. Il en avait deux. Il t’attendait.", (c) => [deb(moi("ent"), -0.45, 3.1, "mange"), deb(coach(), 0.55, 3.1, "mange")]]] },
+    e_cou: { l: "ent", p: "ent", lum: "soir", man: [[-0.75, 5.6], [-0.2, 5.6], [0.35, 5.6]], t: "Les derniers coups francs", x: (c) => `L’entraînement est fini depuis une heure. Il reste toi, ${c.m[0]}, vingt ballons, et le soleil qui descend.`, A: (c) => [deb(moi("ent"), -0.35, 2.9, "attend", PI * 0.15), deb(eq(c.n[0], "ent"), 0.8, 3.1, "mains")], bal: [[-0.1, 3.3], [1.3, 2.4], [1.5, 2.6], [1.2, 2.75]], o: [["Parier le petit déjeuner", "ve+4 di+2 mo+4 fo-1", "Cinq partout. Le gardien du centre a éteint les projecteurs. Vous avez fini au bruit.", (c) => [deb(moi("ent"), -0.45, 2.9, "poing"), deb(eq(c.n[0], "ent"), 0.6, 2.9, "donne", -PI * 0.75)], [0, 5]], ["En mettre dix de suite", "di+4 fo-3", "Au neuvième, ta jambe a protesté. Au dixième, la lucarne aussi.", (c) => [deb(moi("ent"), 0, 2.9, "ciel"), deb(eq(c.n[0], "ent"), 1.1, 3.4, "applaudit")]], ["T’asseoir et regarder le ciel", "mo+6 ve+2", "Vous avez parlé de tout, sauf de foot. Enfin, un peu de foot.", (c) => [deb(moi("ent"), -0.45, 2.7, "assis"), deb(eq(c.n[0], "ent"), 0.5, 2.75, "assis")], [0, 5]]] },
+    e_nou: { l: "ent", p: "ent", t: "Le nouveau", x: () => `Un nouveau arrive au centre. Il s’étire tout seul, près du poteau. Il connaît zéro prénom et huit mots de la langue.`, A: (c) => [deb(eq(c.n[6], "ent"), 1.35, 4.2, "penche"), deb(moi("ent"), -0.6, 3, "attend", PI * 0.8), deb(eq(c.n[0], "ent"), -1.5, 3.9, "mains")], o: [["Te mettre avec lui", "ve+6 mo+3", "Vous avez parlé avec les mains. Le ballon a traduit le reste.", (c) => [deb(moi("ent"), -0.45, 3, "donne", PI * 0.7), deb(eq(c.n[6], "ent"), 0.45, 3, "donne", -PI * 0.7)], [6, 7]], ["Lui apprendre un mot", "ve+4 mo+5", "Le mot n’était pas exactement « bonjour ». Le coach a froncé les sourcils.", (c) => [deb(moi("ent"), -0.6, 3, "applaudit", PI * 0.7), deb(eq(c.n[6], "ent"), 0.4, 3, "salut"), deb(coach(), 1.4, 4, "mains", -PI * 0.8)], [6, 4]], ["L’inviter à table ce midi", "ve+6 fa+1", "Il a pris trois fois du riz. Il a dit son neuvième mot : « Encore. »", (c) => [deb(moi("ent"), -0.45, 3, "tient", PI * 0.75), deb(eq(c.n[6], "ent"), 0.45, 3, "applaudit", -PI * 0.75), deb(eq(c.n[0], "ent"), -1.5, 3.7, "salut")], [6, 6]]] },
+    e_plu: { l: "ent", p: "ent", pluie: 1, t: "Le déluge", x: () => `Il pleut tellement que le ballon flotte. ${nmC()} dit : « On continue. » Il est le seul à avoir un parapluie.`, A: (c) => [deb(moi("ent"), -0.4, 2.9, "froid"), deb(eq(c.n[0], "ent"), 0.65, 3.2, "froid"), deb(eq(c.n[1], "ent"), -1.6, 4.2, "proteste"), deb(coach(), 1.7, 4.5, "mains")], o: [["Plonger dans la plus grande flaque", "ve+6 mo+7 fo-1", "Six mètres de glissade. Le record du club. Il n’y avait pas de record avant.", (c) => [{ p: moi("ent"), x: -1.4, y: 2.9, a: PI / 2, an: "ventre", fn: (h, t) => {
+      h.x = -1.4 + Math.min(1.9, t * 1.3);
+    } }, deb(eq(c.n[0], "ent"), 1.5, 3.6, "saute"), deb(eq(c.n[1], "ent"), -1.5, 4.1, "applaudit")], [0, 3]], ["Travailler les contrôles", "di+4 co+3 fo-2", "Le ballon arrivait comme un savon. À la fin, il t’obéissait.", (c) => [deb(moi("ent"), 0, 2.9, "attend"), deb(coach(), 1.2, 3.9, "applaudit")]], ["Voler le parapluie du coach", "ve+5 mo+5 co-2", "Il t’a poursuivi sur tout le terrain. C’était, dit-il, la meilleure séance de l’année.", (c) => [{ p: moi("ent"), x: -0.8, y: 2.9, a: PI / 2, an: null, libre: 1, fn: (h, t) => {
+      const u = t * 1.2;
+      h.x = sn(u) * 1.4 - 0.2;
+      h.vx = cs(u) * 3.4;
+      h.vy = 0;
+      h.a = h.vx > 0 ? PI / 2 : -PI / 2;
+      h.ph = (h.ph || 0) + 0.18;
+    } }, deb(coach(), 0.9, 3.7, "proteste"), deb(eq(c.n[0], "ent"), -1.6, 4.2, "applaudit")]]] },
+    e_pet: { l: "ent", p: "ent", si: (c) => c.a >= 17, t: "Les petits du centre", x: () => `Les moins de dix ans du club sont là. Trente enfants. L’un d’eux te demande si tu connais « le vrai » toi.`, A: (c) => [deb(moi("ent"), 0, 3, "salut"), ...[0, 1, 2, 3].map((i, k) => deb(petit(c.gf[i], { ech: 0.6 + 0.04 * i }), [-1.4, -0.75, 0.8, 1.45][k], [3.5, 2.8, 2.8, 3.5][k], ["saute", "applaudit", "saute", "salut"][k], [PI * 0.75, PI * 0.7, -PI * 0.7, -PI * 0.75][k]))], o: [["Un contre trente", "mo+7 su+3 fo-2", "Tu as tenu quarante secondes. Ils ont marqué onze buts. Sur un seul ballon.", (c) => [deb(moi("ent"), 0, 3.2, "assis"), ...[0, 1, 2, 3].map((i, k) => deb(petit(c.gf[i]), [-1.3, -0.7, 0.75, 1.35][k], [3.3, 2.7, 2.7, 3.3][k], "saute"))]], ["Leur montrer ton geste", "mo+4 su+4 di+1", "Trente fois. Le trente-et-unième l’a fait mieux que toi.", (c) => [deb(moi("ent"), 0, 3, "aigle"), ...[0, 1, 2, 3].map((i, k) => deb(petit(c.gf[i]), [-1.3, -0.75, 0.8, 1.35][k], [3.3, 2.8, 2.8, 3.3][k], "aigle"))]], ["Répondre aux questions", "mo+5 su+3 re+1", "« Tu manges quoi ? » « T’as un lion ? » « C’est quoi, ta couleur préférée, en vrai ? »", (c) => [deb(moi("ent"), 0, 2.9, "accueil"), ...[0, 1, 2, 3].map((i, k) => deb(petit(c.gf[i]), [-1.2, -0.7, 0.75, 1.2][k], [3.2, 2.7, 2.7, 3.2][k], k % 2 ? "donne" : "salut", k < 2 ? PI * 0.7 : -PI * 0.7))]]] },
+    e_spr: { l: "ent", p: "ent", con: [[-1.2, 2.2], [-1.2, 3.4], [-1.2, 4.6], [1.2, 2.2], [1.2, 3.4], [1.2, 4.6]], t: "Le test de vitesse", x: (c) => `Trente mètres, départ arrêté, contre ${c.m[0]}. Le perdant rince les chasubles de tout le monde.`, A: (c) => [deb(moi("ent"), -0.55, 2.7, "penche"), deb(eq(c.n[0], "ent"), 0.55, 2.7, "penche"), deb(staff(), 1.9, 4, "sifflet")], o: [["Partir avant le sifflet", "ve+3 mo+4", "D’un demi-pas. Personne n’a vu, sauf la caméra. Tu as rincé les chasubles.", (c) => [deb(moi("ent"), -0.5, 2.8, "proteste"), deb(eq(c.n[0], "ent"), 0.6, 3.2, "applaudit"), deb(staff(), 1.7, 4, "carton")], [0, 2]], ["Tout donner sur les dix derniers mètres", "fo-3 di+3 mo+4", "D’un lacet. La photo le montre. Tu as fait encadrer le lacet.", (c) => [deb(moi("ent"), -0.4, 2.8, "saute"), deb(eq(c.n[0], "ent"), 0.65, 3.1, "penche"), deb(staff(), 1.7, 4, "applaudit")], [0, 2]], ["Lui proposer d’arriver ensemble", "ve+6 mo+3", "Épaule contre épaule, exactement. Le chronomètre a hésité. Vous avez rincé à deux.", (c) => [deb(moi("ent"), -0.35, 2.8, "tient", PI * 0.9), deb(eq(c.n[0], "ent"), 0.4, 2.8, "tient", -PI * 0.9), deb(staff(), 1.7, 4, "mains")], [0, 6]]] },
+    s_enf: { l: "sor", p: "sor", fete: 1, pan: "MON GOÛTER ?", px: 1.1, t: "La pancarte", x: () => `Un petit tient une pancarte plus grande que lui : « Ton maillot contre mon goûter ». Il a apporté le goûter.`, A: (c) => [deb(moi("ville"), -0.35, 3.3, "salut", PI * 0.8), deb(petit(c.gf[0]), 1.1, 4.35, "saute", PI)], o: [["Accepter l’échange", "su+7 mo+8", "Un pain au chocolat, un peu écrasé. Le meilleur contrat de ta carrière.", (c) => [deb(moi("ville"), -0.4, 3.3, "mange", PI * 0.8), deb(petit(c.gf[0]), 0.45, 3.3, "saute", -PI * 0.8)]], ["Signer la pancarte", "su+5 mo+4", "Il l’a accrochée au-dessus de son lit. Elle dépasse des deux côtés.", (c) => [deb(moi("ville"), -0.35, 3.4, "penche", PI * 0.7), deb(petit(c.gf[0]), 0.5, 3.5, "saute", -PI * 0.8)]], ["Partager le goûter avec lui, sur le trottoir", "su+6 mo+8", "Il t’a expliqué ton match. Il avait raison sur presque tout.", (c) => [deb(moi("ville"), -0.4, 3.1, "assis"), deb(petit(c.gf[0]), 0.45, 3.15, "assis")]]] },
+    s_aut: { l: "sor", p: "sor", fete: 1, t: "Les autographes", x: () => `La file fait le tour du parking. Il est tard, il fait froid, et ton stylo n’a presque plus d’encre.`, A: (c) => [deb(moi("ville"), 0, 3.7, "penche", 0), deb(staff({ kit: Plateau.tenue("#14161c", 0) }), -1.6, 3.2, "attend")], o: [["Signer jusqu’au dernier", "su+8 fo-2 re+1", "Deux heures. Le dernier était le gardien du parking. Il attendait pour fermer.", (c) => [deb(moi("ville"), 0, 3.8, "donne", 0), deb(staff({ kit: Plateau.tenue("#14161c", 0) }), -1.5, 3.2, "mains")]], ["Dix minutes, puis rentrer", "su+3 fo+1", "Tu as couru le long de la barrière en tapant dans les mains. Deux cents mains. Une était froide.", (c) => [{ p: moi("ville"), x: -1.4, y: 3.8, a: PI / 2, an: null, libre: 1, fn: (h, t) => {
+      h.x = -1.6 + Math.min(3.2, t * 1.1);
+      h.vx = t < 2.9 ? 1.1 : 0;
+      h.vy = 0;
+      h.a = PI / 2;
+      h.ph = (h.ph || 0) + 0.09;
+    } }]], ["Prendre une photo avec tout le monde d’un coup", "su+5 mo+4 re+1", "On voit ton front, une moitié de bus, et trois mille sourires.", (c) => [deb(moi("ville"), 0, 3.5, "selfie", PI)]]] },
+    s_sif: { l: "sor", p: "sor", vide: 1, si: (c) => c.p, t: "Ceux qui sont restés", x: () => `Ils sont une dizaine à la barrière. Ils ont fait six heures de route. Ils ne sont pas contents, et ils le disent.`, A: (c) => [deb(moi("ville"), 0, 3.1, "attend", PI * 0.9), deb(fan(c.gf[3]), -1.1, 4.35, "dispute"), deb(fan(c.gf[4]), 1.15, 4.35, "proteste")], o: [["Aller leur parler", "su+7 mo+1 re+1", "Tu n’as pas cherché d’excuse. Ils ont fini par parler de leur route. Il y avait eu des vaches.", (c) => [deb(moi("ville"), 0, 3.75, "dispute", 0), deb(fan(c.gf[3]), -0.95, 4.35, "mains"), deb(fan(c.gf[4]), 1, 4.35, "attend")]], ["Leur offrir de quoi manger pour le retour", "su+8 mo+3", "Dix sandwichs et un thermos. Le plus fâché a demandé s’il y avait de la moutarde.", (c) => [deb(moi("ville"), 0, 3.6, "donne", 0), deb(fan(c.gf[3]), -0.8, 4.35, "mange"), deb(fan(c.gf[4]), 0.85, 4.35, "mange")]], ["Baisser la tête et monter dans le bus", "su-3 mo-2", "La portière s’est fermée. On les entendait encore. Puis on ne les entendait plus. C’était pire.", (c) => [deb(moi("ville"), -1.1, 2.9, "triste", -PI * 0.6), deb(fan(c.gf[3]), -0.2, 4.35, "proteste"), deb(fan(c.gf[4]), 1.15, 4.35, "dispute")]]] },
+    s_dam: { l: "sor", p: "sor", t: "L’écharpe", x: () => `Une vieille dame te tend une écharpe tricotée. Elle vient depuis 1974. Elle dit que tu cours « comme le facteur ». C’est un compliment.`, A: (c) => [deb(moi("ville"), -0.45, 3.4, "attend", PI * 0.72), deb(fan(c.gf[5], { chev: "#e4e4e8", sty: "chignon", f: 1, ech: 0.92, kit: Plateau.tenue("#5a2a6b", 1) }), 0.5, 3.45, "donne", -PI * 0.72)], o: [["La mettre tout de suite", "su+6 mo+7", "Elle fait trois mètres. Tu l’as mise en quatre tours. Elle a pleuré un peu. Toi aussi, à cause du froid.", (c) => [deb(moi("ville"), -0.4, 3.4, "froid"), deb(fan(c.gf[5], { chev: "#e4e4e8", sty: "chignon", f: 1, ech: 0.92, kit: Plateau.tenue("#5a2a6b", 1) }), 0.5, 3.45, "applaudit", -PI * 0.8)]], ["La raccompagner au tram", "su+5 mo+6 fo-1", "Elle t’a raconté 1974. En entier. Le tram est passé quatre fois.", (c) => [deb(moi("ville"), -0.35, 3.3, "tient", PI * 0.9), deb(fan(c.gf[5], { chev: "#e4e4e8", sty: "chignon", f: 1, ech: 0.92, kit: Plateau.tenue("#5a2a6b", 1) }), 0.4, 3.3, "tient", -PI * 0.9)]], ["Lui réserver un siège à ton nom", "su+7 re+2 mo+5", "Rang A, siège 1. Elle a demandé si elle pouvait garder son ancien coussin.", (c) => serre(moi("ville"), fan(c.gf[5], { chev: "#e4e4e8", sty: "chignon", f: 1, ech: 0.92, kit: Plateau.tenue("#5a2a6b", 1) }), 0, 3.4)]] },
+    s_fam: { l: "sor", p: "sor", si: () => !!proche(), t: "Quelqu’un t’attend", x: () => `Tout au bout de la barrière, quelqu’un n’a pas de pancarte. ${proche()[1]} n’en a pas besoin.`, A: () => [deb(moi("ville"), -0.75, 3.2, "salut", PI * 0.65), deb(Chez.pers(proche()[0]), 0.85, 3.6, "ouvre", -PI * 0.7)], o: [["Courir dans ses bras", "fa+7 mo+9", "Tu as laissé ton sac au milieu du parking. Quelqu’un l’a rapporté. C’était le chauffeur du bus.", () => serre(moi("ville"), Chez.pers(proche()[0]), 0, 3.3), () => [proche()[0], 6]], ["Présenter tout le monde", "fa+4 ve+4 mo+5", "Vingt minutes plus tard, tout le vestiaire savait que tu as eu peur du mixeur jusqu’à neuf ans.", (c) => [deb(moi("ville"), -0.2, 3.3, "mains"), deb(Chez.pers(proche()[0]), -0.95, 3.3, "proteste", PI * 0.8), deb(eq(c.n[0], "surv"), 0.7, 3.4, "applaudit", -PI * 0.8), deb(eq(c.n[1], "surv"), 1.4, 3.7, "applaudit", -PI * 0.8)], () => [proche()[0], 4]], ["Demander si ton match était bien", "fa+4 mo+4 di+1", "« Oui. » Un silence. « La 34e minute, par contre… »", () => [deb(moi("ville"), -0.42, 3.3, "attend", PI * 0.72), deb(Chez.pers(proche()[0]), 0.42, 3.3, "dispute", -PI * 0.72)], () => [proche()[0], 4]]] },
+    s_pho: { l: "sor", p: "sor", t: "La photo", x: () => `Un monsieur veut une photo avec toi. Il tient son téléphone à l’envers. Depuis six minutes. Il filme son oreille.`, A: (c) => [deb(moi("ville"), -0.4, 3.4, "attend", PI), deb(fan(c.gf[6], { chev: "#b4b4ba" }), 0.4, 3.4, "selfie", PI)], o: [["Retourner le téléphone", "su+4 mo+3", "« Ah. » La photo est floue. Il l’a fait imprimer en deux mètres sur trois.", (c) => [deb(moi("ville"), -0.4, 3.4, "selfie", PI), deb(fan(c.gf[6], { chev: "#b4b4ba" }), 0.4, 3.4, "applaudit", PI)]], ["Attendre avec le sourire", "su+5 mo+2", "La vidéo de son oreille dure neuf minutes. On t’entend dire « prenez votre temps » onze fois.", null], ["Faire la photo avec ton téléphone et la lui envoyer", "su+6 re+1", "Il n’avait pas de numéro. Il avait une adresse. Tu as posté la photo. Avec un timbre.", (c) => [deb(moi("ville"), -0.35, 3.4, "selfie", PI), deb(fan(c.gf[6], { chev: "#b4b4ba" }), 0.4, 3.45, "muscles", PI)]]] },
+    z_gag: { l: "sor", p: "mix", si: (c) => c.g && c.pro, t: "La zone mixte", x: (c) => `Un micro se tend. « ${c.but ? (c.but > 1 ? c.but + " buts" : "Un but") + " aujourd’hui. Vous êtes devenu indispensable ?" : "Belle victoire. C’est grâce à vous ?"} » La question est un piège. Un joli piège.`, A: (c) => [deb(moi("jeu"), -0.45, 3.3, "attend", PI * 0.8), deb(fan(c.gf[7], { kit: Plateau.tenue("#40516b", 0) }), 0.6, 2.75, "donne", -PI * 0.25)], o: [["« Regardez l’équipe, pas moi »", "ve+6 re+1 su+1", "Le vestiaire a vu l’interview. Quelqu’un a rapporté des beignets.", null], ["« Demandez au tableau d’affichage »", "re+3 su+3 ve-2", "La phrase a fait le tour du pays. Et des vestiaires. Dans les deux sens.", (c) => [deb(moi("jeu"), -0.45, 3.3, "muscles", PI * 0.9), deb(fan(c.gf[7], { kit: Plateau.tenue("#40516b", 0) }), 0.6, 2.75, "mains", -PI * 0.25)]], ["Lui demander comment il va, lui", "re+2 mo+4", "Personne ne le lui demande jamais. Il a parlé douze minutes. Il va mieux.", (c) => [deb(moi("jeu"), -0.45, 3.3, "donne", PI * 0.75), deb(fan(c.gf[7], { kit: Plateau.tenue("#40516b", 0) }), 0.6, 2.75, "dispute", -PI * 0.25)]]] },
+    z_per: { l: "sor", p: "mix", si: (c) => c.p && c.pro, t: "La question qui fâche", x: () => `« Qui est responsable ? » Le micro ne bouge pas. Derrière, quelqu’un range déjà les barrières.`, A: (c) => [deb(moi("jeu"), -0.45, 3.3, "triste", PI * 0.85), deb(fan(c.gf[7], { kit: Plateau.tenue("#40516b", 0) }), 0.6, 2.75, "donne", -PI * 0.25)], o: [["« Moi. Et je vais travailler »", "ve+5 su+4 co+3 mo-1", "Quatre mots en gros titre. Le vestiaire les a lus. On t’a regardé autrement, lundi.", null], ["« On gagne à onze, on perd à onze »", "ve+4 re+1", "Tout le monde l’a déjà dit. Tout le monde avait raison.", null], ["« L’arbitre avait un très joli sifflet »", "su+4 re+1 di-2", "Une amende. Une chanson en tribune. Et un arbitre qui a vérifié son sifflet.", (c) => [deb(moi("jeu"), -0.45, 3.3, "sifflet", PI * 0.85), deb(fan(c.gf[7], { kit: Plateau.tenue("#40516b", 0) }), 0.6, 2.75, "mains", -PI * 0.25)]]] }
+  };
+  function proche() {
+    const L = ["gm", "ma", "pa", "gf", ...Foyer.ids().filter((w2) => Foyer.age(w2) >= 6)].filter((w2) => !(S().dcd && S().dcd[w2]));
+    if (!L.length) return null;
+    const w = L[(sem() * 7 + 3) % L.length], p = Chez.pers(w);
+    return p ? [w, p.nm] : null;
+  }
+  const relie = (c, r) => {
+    if (!r) return;
+    const q = typeof r === "function" ? r(c) : r;
+    if (!q) return;
+    if (typeof q[0] === "string") {
+      Gens.bouger(q[0], q[1]);
+      return;
+    }
+    const j = c.n[q[0]];
+    if (j && Proches.bouger) Proches.bouger(j, q[1]);
+  };
+  const opts = (z, c, cam) => ({ ...z.p === "ves" ? NOMS(c) : {}, lum: z.nuit ? "nuit" : z.lum, pluie: z.pluie, arret: z.arret, fete: z.fete, vide: z.vide, pan: z.pan, px: z.px, man: z.man, con: z.con, bal: z.bal, but: z.but, tab: z.tab, table: z.table, mot: z.mot, cam: { ...z.cam || {}, ...cam || {} } });
+  const camDe = (A, z) => {
+    if (z.p === "bus") return {};
+    const F = A.filter((q) => q.y < 4.4 || z.p !== "ves"), L = F.length ? F : A, x = L.reduce((a, q) => a + q.x, 0) / L.length, l = Math.max(...L.map((q) => q.x)) - Math.min(...L.map((q) => q.x)), b = CAM[z.p];
+    return { x, ...z.p === "mix" ? {} : l < 1.6 ? { d: b.d - 0.9, hf: b.hf + 0.07 } : l < 2.6 ? { d: b.d - 0.3, hf: b.hf + 0.02 } : {} };
+  };
+  function moment(id, fin) {
+    const z = MO[id], c = ctx();
+    if (!z || z.si && !z.si(c)) return null;
+    const b = B();
+    b.v[z.l] = (b.v[z.l] || 0) + 1;
+    b.vu = [id, ...b.vu.filter((x) => x !== id)].slice(0, 22);
+    const app = (o) => {
+      const l = Scn.appliquer(o[1]);
+      relie(c, o[4]);
+      return l;
+    };
+    const sc = (A, z2) => () => jouer(z2.p, A, opts(z2, c, camDe(A, z2)));
+    return Plateau.ouvrir({ fin: "Continuer", amb: z.p === "sor" && !z.vide ? 0.05 : 0, pas: [{ sc: () => jouer(z.p, z.A(c), opts(z, c)), t: z.t, s: z.x(c), c: z.o.map((o) => [o[0], () => {
+      app(o);
+      let A = null;
+      try {
+        A = o[3] ? o[3](c) : null;
+      } catch (e) {
+      }
+      return [{ ...A ? { sc: sc(A, o[5] ? { ...z, cam: null, ...o[5] } : z) } : { sc: () => jouer(z.p, z.A(c), opts(z, c)) }, s: o[2], d: 6 }];
+    }]) }] }, fin);
+  }
+  const NOM = { vap: ["Au vestiaire", "Après le match"], sor: ["La sortie du stade", "Supporters, famille, micros"], ret: ["Le bus du retour", "La route, la nuit"], ent: ["À l’entraînement", "Cette semaine"], bus: ["Le bus du match", "En route"], ves: ["Le vestiaire", "Juste avant de jouer"] };
+  const joue = () => {
+    const r = der();
+    return !!(r && (r.mn || r.bc));
+  }, dedans = () => {
+    const e = C.etatMatch();
+    return e === "tit" || e === "banc";
+  };
+  const ouvert = (l) => {
+    if (B().v[l]) return 0;
+    if (l === "vap" || l === "sor" || l === "ret") return joue() ? 1 : 0;
+    if (l === "ent") return S().bl ? 0 : 1;
+    return C.preparer() && dedans() ? 1 : 0;
+  };
+  const possibles = (l, c = ctx()) => Object.keys(MO).filter((k) => MO[k].l === l && (!MO[k].si || MO[k].si(c)));
+  function choisir(l) {
+    const c = ctx(), L = possibles(l, c), v = B().vu, N = L.filter((k) => !v.slice(0, Math.max(4, v.length)).includes(k) || !v.includes(k)), spec = N.filter((k) => MO[k].si);
+    if (spec.length && R() < 0.55) return pk(spec);
+    if (N.length) return pk(N);
+    return L.sort((a, b) => v.indexOf(b) - v.indexOf(a))[0] || null;
+  }
+  function carte({ gb, ca }) {
+    const f = C.preparer(), r = der(), bt = (l) => {
+      const o = ouvert(l), n = NOM[l];
+      return `<button class="cou${o ? "" : " non"}" data-a="clo" data-v="${l}"${o ? "" : ' aria-disabled="true"'}>${IC[l]}<b>${n[0]}</b><small>${o ? n[1] : B().v[l] ? "Déjà fait" : l === "ent" && S().bl ? "Tu es blessé" : l === "bus" || l === "ves" ? "Pas dans le groupe" : "Tu n’as pas joué"}</small></button>`;
+    };
+    const h = `${r && joue() ? `<label>Après ton dernier match</label><div class="cous">${["vap", "sor", "ret"].map(bt).join("")}</div>` : ""}<label>Avant le prochain</label><div class="cous">${["ent", "bus", "ves"].map(bt).join("")}</div>`;
+    return ca("Dans les coulisses", "Une scène par lieu, entre deux matchs.", h + `<label>Le vestiaire s’ouvre tout seul avant un match</label><div class="seg">${[["non", "Jamais"], ["par", "Parfois"], ["tou", "Toujours"]].map(([k, t]) => `<button data-a="cla" data-v="${k}" aria-pressed="${(B().a || "par") === k}">${t}</button>`).join("")}</div>`);
+  }
+  const ic = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const IC = { bus: ic('<rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M3 11h18M9 5v6M15 5v6"/><circle cx="7.5" cy="18.5" r="1.6"/><circle cx="16.5" cy="18.5" r="1.6"/>'), ret: ic('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'), ves: ic('<path d="M8 4l-5 3 2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0z"/>'), vap: ic('<path d="M12 3c3.5 4.2 6 7 6 10.500a6 6 0 0 1-12 0C6 10 8.500 7.200 12 3z"/>'), sor: ic('<path d="M3 20V9l9-5 9 5v11M9 20v-6h6v6"/>'), ent: ic('<path d="M12 4l5.500 15h-11zM9.200 12h5.600M4 19h16"/>') };
+  const auto = () => {
+    const a = B().a || "par";
+    if (a === "non" || !ouvert("ves")) return null;
+    return a === "tou" || R() < 0.34 ? choisir("ves") : null;
+  };
+  return { MO, LI, B, ctx, jouer, moment, possibles, choisir, ouvert, carte, auto, NOM };
+})();
+if (typeof module !== "undefined") module.exports = Coulisses;

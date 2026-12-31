@@ -1,0 +1,677 @@
+"use strict";
+const Etudes = (() => {
+  const C = Car, M = Monde, S = () => C.S, R = () => Math.random(), cl = (v, a, b) => v < a ? a : v > b ? b : v, ri = (a, b) => Math.floor(a + R() * (b - a + 1)), pk = (a) => a[Math.floor(R() * a.length)], E = (t) => Vis.esc(String(t != null ? t : "")), pl = (n, m, p) => n + " " + (n > 1 ? p || m + "s" : m), n1 = (v) => (Math.round(v * 10) / 10).toFixed(1).replace(".", ","), mel = (a) => {
+    a = a.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(R() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  const CL = [["e6", "6e", 11], ["e5", "5e", 12], ["e4", "4e", 13], ["e3", "3e", 14], ["s2", "2nde", 15], ["s1", "1re", 16], ["t", "Terminale", 17]], IX = (k) => CL.findIndex((c) => c[0] === k);
+  const FL = { C: ["Maths et physique", "La plus difficile", 1.2], D: ["Sciences de la vie", "Biologie, chimie, maths", 0.8], A: ["Lettres et langues", "Livres, langues, philosophie", 0.2], E: ["Économie", "Gestion, géographie, chiffres", 0.4], T: ["Informatique et technique", "Machines, code, ateliers", 0.5], S: ["Sport-études", "L’emploi du temps suit tes entraînements", -0.5], H: ["Hôtellerie et cuisine", "La pratique avant tout", -0.2], M: ["Arts et musique", "Un piano dans le couloir", 0] };
+  const FS = { staps: ["Sciences du sport", "Prof de sport, préparateur, chercheur", [3, 5, 8], 0, ""], kine: ["Kinésithérapie", "Le corps, sous toutes les coutures", [5], 1, "CDS"], med: ["Médecine", "Huit ans, et beaucoup de café", [8], 1.9, "CD"], droit: ["Droit", "Des codes plus épais que tes protège-tibias", [3, 5, 8], 0.8, ""], com: ["Commerce", "Vendre, compter, diriger", [2, 3, 5], 0.3, ""], fin: ["Économie et finance", "Où va l’argent, et pourquoi", [3, 5, 8], 0.9, "CDET"], info: ["Informatique", "Des écrans, et des bugs", [2, 3, 5, 8], 0.7, "CDTE"], ing: ["École d’ingénieurs", "Construire des ponts. Des vrais", [5], 1.5, "CDT"], arch: ["Architecture", "Dessiner ta propre maison", [5], 1, ""], jour: ["Journalisme", "Poser les questions, pour une fois", [3, 5], 0.4, ""], lang: ["Langues", "Parler avec tout le vestiaire", [3, 5], 0.2, ""], psy: ["Psychologie", "Comprendre enfin le coach", [3, 5], 0.5, ""], coach: ["Diplômes d’entraîneur", "Du terrain au banc de touche", [2, 4], 0.1, ""], cuis: ["Cuisine", "Ta mère restera la meilleure", [2], 0, ""], mus: ["Musique et son", "Trois accords, puis quatre", [2, 3, 5], 0.1, ""] };
+  const DIP = (f, n) => f === "med" ? "Doctorat en médecine" : f === "ing" ? "Diplôme d’ingénieur" : f === "kine" ? "Diplôme de kinésithérapeute" : f === "coach" ? n > 2 ? "Diplôme d’entraîneur professionnel" : "Diplôme d’entraîneur" : f === "arch" ? "Diplôme d’architecte" : ({ 2: "BTS", 3: "Licence", 5: "Master", 8: "Doctorat" }[n] || "Diplôme") + ", " + FS[f][0].toLowerCase();
+  const NOMS = { fr: [["Collège-lycée Les Baobabs", "Institut Sainte-Lumière", "Lycée Grand Horizon"], ["Université du Grand Large", "École supérieure des Tropiques", "Institut royal des Sciences"]], en: [["Oakfield Park School", "Northmoor Academy", "King’s Meadow School"], ["University of Eastmoor", "Silverdale College", "Queensbridge University"]], es: [["Colegio Los Olivos", "Instituto Monte Claro", "Colegio Real del Sol"], ["Universidad del Gran Sur", "Escuela Monte Alto", "Academia Real de Ciencias"]], pt: [["Colégio das Marés", "Escola Monte Verde", "Colégio Real da Serra"], ["Universidade das Ondas", "Escola Superior da Ribeira", "Academia Real do Norte"]], de: [["Schule am Lindenpark", "Gymnasium Sonnenberg", "Kaiserwald-Gymnasium"], ["Universität Nordwald", "Hochschule Silbersee", "Königliche Akademie"]], it: [["Istituto dei Pini", "Liceo Monte Sereno", "Liceo Reale Aurora"], ["Università del Grande Mare", "Istituto delle Colline", "Accademia Reale"]], nl: [["Lindehof College", "Zonnedijk Lyceum", "Koninklijk Lyceum"], ["Universiteit Noorderlicht", "Hogeschool Zilverdijk", "Koninklijke Academie"]], ar: [["École Al Nour", "Institut Al Fajr", "Académie Al Qamar"], ["Université Al Bahr", "Institut Al Majd", "Académie des Dunes"]] };
+  const SEUIL = [12, 14.5, 16.5], DIFF = [0.4, 1.1, 2];
+  const langueP = () => {
+    const p = Marche.pays(C.club()), g = { en: "en", sc: "en", us: "en", ie: "en", ng: "en", gh: "en", za: "en", au: "en", in: "en", es: "es", ar: "es", mx: "es", uy: "es", co: "es", cl: "es", pt: "pt", br: "pt", ao: "pt", de: "de", at: "de", it: "it", nl: "nl", eg: "ar", ma: "ar", dz: "ar", tn: "ar", sa: "ar", qa: "ar", ae: "ar" }[p];
+    return g || "fr";
+  };
+  const T = () => S().etu, sup = () => T().c === "sup", ecoles = () => (NOMS[langueP()] || NOMS.fr)[sup() ? 1 : 0].map((n, i) => ({ i, n, s: SEUIL[i], d: DIFF[i] }));
+  const MODE = { ecole: ["À l’école", "En classe, tous les jours"], centre: ["Classe du centre", "Les cours entre deux entraînements"], ligne: ["Cours en ligne", "Où tu veux, quand tu veux. Il faut de la volonté"], prof: ["Professeur particulier", "Il vient chez toi. Il est patient"] };
+  const EX3 = { cm: "BEPC", ci: "BEPC", ga: "BEPC", cg: "BEPC", tg: "BEPC", bj: "BEPC", bf: "BEPC", ne: "BEPC", gn: "BEPC", sn: "BFEM", ml: "DEF" };
+  const examen = () => {
+    const t = T(), n = S().me.nat;
+    return t.c === "e3" ? EX3[n] || "Brevet" : t.c === "s1" ? n === "cm" ? "Probatoire" : "" : t.c === "t" ? "Baccalauréat" : sup() ? "Examens de fin d’année" : "";
+  };
+  const classe = (t = T()) => t.fini && t.mode === "arret" ? "Études arrêtées" : t.fini ? "Études terminées" : t.c === "sup" ? `${FS[t.fil][0]}, ${t.ns}${t.ns > 1 ? "e" : "re"} année sur ${t.obj}` : CL[IX(t.c)][1] + (FL[t.fil] && IX(t.c) >= 4 ? " " + FL[t.fil][0].toLowerCase() : "");
+  function init() {
+    const s = S();
+    if (!s) return null;
+    if (!s.etu) {
+      const a = C.age(), i = cl(a - 11, 0, 6), v = a > 17;
+      s.etu = { c: CL[i][0], moy: rd1(9.8, 13.2), b: [], ef: 1, q: 0.35 + R() * 0.45, mode: a >= 14 ? "centre" : "ecole", ec: -1, fil: a >= 15 ? "S" : "", ns: 0, obj: 0, red: 0, rc: 0, sa: 0, dip: [], ab: 0, q0: [], ev: [], y: s.y, his: [], vu: {} };
+      if (v) {
+        s.etu.fini = 1;
+        s.etu.mode = "arret";
+        s.etu.dip = [{ n: "Baccalauréat", y: s.y - (a - 17), m: 11.2, me: "" }];
+      } else if (a >= 15) s.etu.dip = [{ n: EX3[s.me.nat] || "Brevet", y: s.y - (a - 14), m: 11.4, me: "" }];
+    }
+    return s.etu;
+  }
+  const rd1 = (a, b) => a + R() * (b - a), strict = () => (Foyer.cfg() || { st: 1 }).st, actif = () => {
+    const t = init();
+    return t && !t.fini && t.mode !== "arret";
+  };
+  const cible = () => {
+    const t = T(), s = S();
+    return cl(11 + (t.q - 0.5) * 7 + [-4, -1, 1.5, 3.5][t.ef] + ({ ecole: 0.4, centre: -0.1, ligne: t.ef > 1 ? 0.5 : -1.3, prof: 1.7 }[t.mode] || 0) - (t.c === "sup" ? FS[t.fil][3] : FL[t.fil] && IX(t.c) >= 4 ? FL[t.fil][2] : 0) - (t.ec >= 0 ? DIFF[t.ec] : 0) - (s.fo < 40 ? 0.9 : 0) - Math.min(2.4, t.ab * 0.35) + (s.fa > 70 ? 0.4 : s.fa < 35 ? -0.9 : 0) + (strict() > 1 ? 0.5 : strict() ? 0.2 : 0) + (t.rc ? 1.7 : 0) + (t.dv || 0), 2, 19.6);
+  };
+  const moyA = () => {
+    const t = T(), L = [...t.b];
+    if (t.b.length < 3) L.push(t.moy);
+    return L.reduce((a, x) => a + x, 0) / L.length;
+  };
+  const mention = (m) => m >= 18 ? "félicitations du jury" : m >= 16 ? "mention très bien" : m >= 14 ? "mention bien" : m >= 12 ? "mention assez bien" : "";
+  const file = (k, d) => {
+    const t = T();
+    if (!t.ev.some((x) => x.k === k)) t.ev.push({ ...d, k });
+  }, devant = (k, d) => {
+    T().ev.unshift({ ...d, k });
+  };
+  const dire = (t) => {
+    const s = S();
+    s.nv = s.nv || [];
+    s.nv.unshift([s.d || "", t]);
+    s.nv = s.nv.slice(0, 24);
+  };
+  function semaine(r) {
+    const s = S(), t = init(), o = [];
+    if (!t) return o;
+    const mo = +(s.d || "2026-09-01").slice(5, 7), jr = +(s.d || "").slice(8) || 1;
+    if (!actif()) {
+      return o;
+    }
+    if (t.y < s.y && mo >= 9 && mo <= 12) rentree();
+    if (s.ph !== "saison") return o;
+    t.moy = cl(t.moy + (cible() - t.moy) * 0.13 + rd1(-0.42, 0.42), 1.5, 19.8);
+    t.dv = Math.max(0, (t.dv || 0) - 0.12);
+    const f = [-0.5, 0, 1.1, 2.6][t.ef] * (t.mode === "ecole" ? 1 : 0.65);
+    s.fo = cl(s.fo - f, 0, 100);
+    if (t.mode === "ecole" && r && (r.h === 0 || r.nat) && R() < 0.4) t.ab++;
+    if (t.mode === "prof") {
+      const p = prixProf();
+      if (s.ar >= p) s.ar -= p;
+      else {
+        t.mode = "centre";
+        o.push("Tu n’as plus de quoi payer le professeur : tu reprends la classe du centre.");
+      }
+    }
+    const n = t.b.length, du = n === 0 ? mo === 12 && jr >= 8 || mo <= 2 : n === 1 ? mo === 3 && jr >= 18 || mo >= 4 && mo <= 8 : n === 2 ? mo === 5 && jr >= 28 || mo >= 6 && mo <= 8 : 0;
+    if (du) {
+      t.b.push(Math.round(t.moy * 10) / 10);
+      t.ab = 0;
+      file("bulletin", { n: t.b.length });
+      if (t.b.length === 3) t.bout = 1;
+    }
+    if (t.bout && !t.ev.some((x) => /^(examen|conseil)$/.test(x.k)) && !t.fa) file(examen() ? "examen" : "conseil");
+    if (!t.ev.length && R() < 0.075) {
+      const L = Object.keys(EV).filter((k) => EV[k].si && EV[k].si() && !(t.vu[k] > s.y - (EV[k].an || 2)));
+      if (L.length) {
+        const k = pk(L);
+        t.vu[k] = s.y;
+        file(k);
+      }
+    }
+    return o;
+  }
+  function cloture() {
+    const t = init();
+    if (!t || !actif()) return;
+    while (t.b.length < 3) {
+      t.moy = cl(t.moy + (cible() - t.moy) * 0.3, 1.5, 19.8);
+      t.b.push(Math.round(t.moy * 10) / 10);
+    }
+    t.bout = 1;
+    if (!t.fa && !t.ev.some((x) => /^(examen|conseil)$/.test(x.k))) file(examen() ? "examen" : "conseil");
+  }
+  function rentree() {
+    const t = T(), s = S();
+    if (t.bout && !t.fa) {
+      const ex = examen();
+      if (ex) {
+        passe(0, "absent");
+        dire(`${ex} : tu n’es pas venu. L’année est à refaire.`);
+      } else passe(moyA() >= 9.5 ? 1 : 0);
+    }
+    t.y = s.y;
+    t.b = [];
+    t.bout = 0;
+    t.fa = 0;
+    t.ab = 0;
+    t.rv = 0;
+    t.moy = cl(t.moy * 0.5 + cible() * 0.5, 2, 19);
+    t.ev = t.ev.filter((x) => !/^(examen|conseil|bulletin)$/.test(x.k));
+  }
+  function passe(ok, w) {
+    const t = T(), s = S(), av = classe();
+    t.fa = 1;
+    t.his.push({ y: t.y, c: av, m: Math.round(moyA() * 10) / 10, r: ok ? ok > 1 ? "saute" : "passe" : "redouble" });
+    t.his = t.his.slice(-14);
+    if (!ok) {
+      t.red++;
+      t.rc = 1;
+      return "redouble";
+    }
+    t.rc = 0;
+    if (t.c === "sup") {
+      if (t.ns >= t.obj) {
+        diplome(DIP(t.fil, t.obj));
+        t.fini = 1;
+        t.mode = "fini";
+        return "fini";
+      }
+      t.ns++;
+      return "passe";
+    }
+    const i = IX(t.c) + (ok > 1 ? 2 : 1);
+    if (ok > 1) t.sa++;
+    if (i >= CL.length) {
+      t.fini = 1;
+      t.mode = "bac";
+      return "bac";
+    }
+    t.c = CL[i][0];
+    if (i >= 4 && !FL[t.fil]) file("filiere");
+    return "passe";
+  }
+  function diplome(n, m = moyA()) {
+    const t = T(), s = S();
+    t.dip.push({ n, y: t.y, m: Math.round(m * 10) / 10, me: mention(m), ec: t.ec >= 0 ? ecoles()[t.ec].n : "" });
+    dire(`Diplôme : ${n}${mention(m) ? ", " + mention(m) : ""}.`);
+    if (typeof Famille !== "undefined") Famille.souvenir(`${n} obtenu${mention(m) ? ", " + mention(m) : ""}.`);
+    s.re = cl(s.re + (t.ec > 1 ? 1 : 0.4), 0, 100);
+  }
+  const Q0 = ["Quelle est la capitale du Cameroun ?|Yaoundé|Douala|Garoua|Bafoussam", "Quel est le plus long fleuve d’Afrique ?|Le Nil|Le Congo|Le Niger|Le Zambèze", "Quel organe pompe le sang ?|Le cœur|Les poumons|Le foie|Les reins", "Quel gaz les plantes absorbent-elles pour la photosynthèse ?|Le dioxyde de carbone|L’oxygène|L’azote|L’hydrogène", "« Ils … partis hier. »|sont|ont|son|on", "Quel est le pluriel de « cheval » ?|chevaux|chevals|chevaus|chevales", "« Je mangerai » est au…|futur|imparfait|conditionnel|passé composé", "Quel est le prétérit de « go » en anglais ?|went|goed|gone|going", "Comment dit-on « jeudi » en anglais ?|Thursday|Tuesday|Saturday|Sunday", "En quelle année le Cameroun est-il devenu indépendant ?|1960|1945|1972|1950", "Quelle planète est la plus proche du Soleil ?|Mercure|Vénus|Mars|La Terre", "À quelle température l’eau bout-elle au niveau de la mer ?|100 °C|80 °C|90 °C|120 °C", "Combien d’os environ a un adulte ?|206|106|306|406", "Quel océan borde l’est de l’Afrique ?|L’océan Indien|L’océan Atlantique|L’océan Pacifique|L’océan Arctique", "Quel empereur du Mali est célèbre pour son voyage à La Mecque ?|Mansa Moussa|Soundiata Keïta|Samory Touré|Chaka", "En quelle année a commencé la Première Guerre mondiale ?|1914|1918|1939|1905", "Dans « Il mange une pomme », le complément d’objet est…|une pomme|il|mange|il mange", "Quelle est la plus haute montagne d’Afrique ?|Le Kilimandjaro|Le mont Cameroun|Le mont Kenya|Le Toubkal", "Dans un glaçon, l’eau est à l’état…|solide|liquide|gazeux|de vapeur", "La Déclaration universelle des droits de l’homme date de…|1948|1789|1914|1969", "Où se trouve le siège de l’Union africaine ?|Addis-Abeba|Nairobi|Abuja|Le Caire", "Quel adverbe correspond à « lent » ?|lentement|lenteur|ralentir|lentille", "Comment appelle-t-on un animal qui mange de la viande ?|Un carnivore|Un herbivore|Un granivore|Un frugivore", "Combien de côtés a un hexagone ?|6|5|7|8"];
+  const Q1 = ["Quelle est la formule chimique de l’eau ?|H₂O|CO₂|O₂|NaCl", "Quelle est l’unité de la force ?|Le newton|Le joule|Le watt|Le pascal", "Quelle est environ la vitesse de la lumière ?|300 000 km/s|30 000 km/s|3 000 km/s|340 m/s", "Qui a écrit « Les Misérables » ?|Victor Hugo|Émile Zola|Molière|Albert Camus", "Qui a écrit « L’Enfant noir » ?|Camara Laye|Mongo Beti|Ferdinand Oyono|Aimé Césaire", "Qui a écrit « Une vie de boy » ?|Ferdinand Oyono|Mongo Beti|Camara Laye|Chinua Achebe", "« Je pense, donc je suis. » Qui a écrit cela ?|René Descartes|Platon|Emmanuel Kant|Jean-Jacques Rousseau", "Combien de chromosomes contient une cellule de peau humaine ?|46|23|48|92", "Quelle molécule porte l’information génétique ?|L’ADN|L’insuline|L’hémoglobine|Le glucose", "Que veut dire PIB ?|Produit intérieur brut|Prix intérieur de base|Produit international brut|Part individuelle du budget", "L’inflation, c’est…|une hausse générale des prix|une baisse du chômage|une hausse des impôts|une baisse des prix", "En quelle année le mur de Berlin est-il tombé ?|1989|1991|1979|1961", "Quand a eu lieu la conférence de Berlin sur le partage de l’Afrique ?|1884-1885|1914-1915|1804-1805|1944-1945", "Qui a été élu président d’Afrique du Sud en 1994 ?|Nelson Mandela|Thabo Mbeki|Desmond Tutu|Jacob Zuma", "Une solution acide a un pH…|inférieur à 7|égal à 7|supérieur à 7|égal à 14", "Quel est le symbole chimique du fer ?|Fe|Fr|F|Ir", "La loi d’Ohm s’écrit…|U = R × I|U = R / I|U = R + I|U = I / R", "« If I … you, I would go. »|were|am|will be|been", "« Éphémère » veut dire…|qui dure peu|qui fait peur|qui est très ancien|qui est caché", "« Cet homme est un lion. » C’est…|une métaphore|une comparaison|une litote|un oxymore", "Où est le siège principal de l’ONU ?|À New York|À Genève|À Paris|À Washington", "Quel organe fabrique l’insuline ?|Le pancréas|L’estomac|Le rein|La rate", "Quelle grandeur se mesure en watts ?|La puissance|La tension|La masse|La température", "Quel est le contraire d’« optimiste » ?|pessimiste|réaliste|idéaliste|utopiste"];
+  const Q2 = { staps: ["Quels muscles sont à l’arrière de la cuisse ?|Les ischio-jambiers|Les quadriceps|Les abdominaux|Les triceps", "La VO₂ max mesure la consommation maximale…|d’oxygène|d’eau|de sucre|de sel", "Où le corps stocke-t-il le glycogène ?|Dans les muscles et le foie|Dans les os|Dans la peau|Dans les poumons", "Avant un effort intense, on commence par…|un échauffement|un repas copieux|une sieste|un sprint", "Quel tendon relie le mollet au talon ?|Le tendon d’Achille|Le tendon rotulien|Le tendon du biceps|Le tendon du genou"], med: ["Combien de cavités a le cœur humain ?|4|2|3|6", "Quel est l’os le plus long du corps ?|Le fémur|L’humérus|Le tibia|Le radius", "Les globules rouges transportent surtout…|l’oxygène|les anticorps|les hormones|les graisses", "L’humérus se trouve dans…|le bras|la jambe|le dos|la main", "Quelle vitamine la peau fabrique-t-elle grâce au soleil ?|La vitamine D|La vitamine C|La vitamine A|La vitamine K"], droit: ["La présomption d’innocence veut dire qu’on est…|innocent tant que rien n’est prouvé|coupable tant que rien n’est prouvé|innocent si on est mineur|toujours acquitté", "Dans un parlement, les députés…|votent les lois|jugent les crimes|commandent la police|écrivent les journaux", "Le pouvoir judiciaire sert à…|juger|voter les lois|gouverner|informer", "Pour qu’un contrat soit valable, il faut d’abord…|l’accord des deux parties|un tampon rouge|un témoin célèbre|dix pages au minimum", "La loi la plus haute d’un pays s’appelle souvent…|la Constitution|le règlement|le décret|l’arrêté"], com: ["Une action, c’est une part…|d’une entreprise|d’un impôt|d’un salaire|d’une facture", "La TVA est un impôt sur…|la consommation|les maisons|l’héritage|les voitures", "Si l’offre baisse et que la demande reste la même, le prix…|monte|baisse|ne bouge jamais|disparaît", "Un budget en déficit : les dépenses sont…|plus hautes que les recettes|plus basses que les recettes|égales aux recettes|nulles", "Le chiffre d’affaires, c’est…|le total des ventes|le bénéfice|le total des salaires|la dette"], info: ["En binaire, 101 vaut…|5|3|4|101", "Un octet contient…|8 bits|4 bits|10 bits|16 bits", "Dans un programme, une boucle sert à…|répéter des instructions|dessiner un rond|arrêter l’ordinateur|changer la couleur", "Un bon mot de passe est…|long et différent partout|ton prénom|1234|le même partout", "HTML sert à…|écrire des pages web|réparer un écran|imprimer des photos|envoyer des SMS"], arch: ["Sur un plan au 1/100, 1 cm représente…|1 m|10 m|10 cm|100 m", "Le Parthénon se trouve à…|Athènes|Rome|Le Caire|Istanbul", "Un mur porteur…|soutient le bâtiment|transporte l’eau|se déplace|sert de décoration", "Un triangle avec trois côtés égaux est…|équilatéral|rectangle|isocèle rectangle|plat", "Quel est le plus ancien de ces monuments ?|La pyramide de Khéops|Le Colisée|La tour Eiffel|Le Taj Mahal"], jour: ["Une bonne information répond à : qui, quoi, où, quand et…|pourquoi|combien de likes|avec quelle musique|à quel prix", "Vérifier une info, c’est…|la recouper avec plusieurs sources|la partager vite|la relire deux fois|demander à un ami", "Une source, c’est…|d’où vient l’information|le titre de l’article|la photo|le nom du journal", "Un éditorial donne…|une opinion|la météo|les résultats|une publicité", "Le droit de réponse permet…|de répondre à un article qui parle de toi|de couper la parole|de fermer un journal|d’être payé"], lang: ["« Obrigado » veut dire merci en…|portugais|espagnol|italien|roumain", "« Buongiorno » veut dire…|bonjour|bonne nuit|au revoir|merci", "« Danke » veut dire…|merci|pardon|bonjour|oui", "« Mañana », en espagnol, veut dire…|demain|hier|maintenant|jamais", "Quelle langue s’écrit de droite à gauche ?|L’arabe|Le russe|Le grec|Le turc"], psy: ["Qui a fondé la psychanalyse ?|Sigmund Freud|Ivan Pavlov|Jean Piaget|Louis Pasteur", "Chercher seulement ce qui nous donne raison, c’est…|le biais de confirmation|l’effet placebo|la mémoire courte|l’empathie", "Les chiens de Pavlov ont servi à étudier…|le conditionnement|le sommeil|la vue|la course", "L’empathie, c’est…|comprendre ce que l’autre ressent|avoir très faim|parler fort|oublier vite", "L’effet placebo, c’est aller mieux grâce…|à un traitement sans produit actif|à une opération|à un régime|à un vaccin"], coach: ["Peut-on être hors-jeu sur une rentrée en touche ?|Non|Oui, toujours|Seulement dans la surface|Seulement en finale", "Dans un 4-3-3, combien y a-t-il d’attaquants ?|3|4|2|1", "Quelle est la durée d’un match sans les arrêts de jeu ?|90 minutes|80 minutes|100 minutes|120 minutes", "Le but de la récupération active, c’est…|bouger doucement après l’effort|dormir tout de suite|courir plus vite|ne rien boire", "Un carton jaune sert à…|avertir un joueur|exclure un joueur|arrêter le match|faire un changement"], cuis: ["« Al dente » veut dire…|un peu ferme|très cuit|sans sel|froid", "La levure sert à…|faire gonfler la pâte|la colorer|la saler|la refroidir", "Le ndolé est un plat…|camerounais|italien|japonais|mexicain", "Pour une mayonnaise, il faut surtout…|de l’huile et un jaune d’œuf|du lait et du sucre|de la farine et de l’eau|du riz", "Blanchir un légume, c’est…|le plonger un court moment dans l’eau bouillante|le peindre|le couper en dés|le congeler"], mus: ["Combien de notes de do à si ?|7|5|8|12", "Une blanche dure autant que…|deux noires|une noire|quatre noires|huit noires", "Combien de cordes a une guitare classique ?|6|4|5|7", "Quel instrument a en général 88 touches ?|Le piano|L’accordéon|La flûte|Le violon", "Le tempo, c’est…|la vitesse de la musique|le volume|le titre|le micro"] };
+  Q2.kine = Q2.med;
+  Q2.fin = Q2.com;
+  function maths(lv) {
+    const f = (q, b2, L) => {
+      const Z = (v) => String(v).replace("-", "−"), o = [.../* @__PURE__ */ new Set([Z(b2), ...L.map(Z)])];
+      let k = 1;
+      while (o.length < 4) {
+        const z = Z(+b2 + k * 3 + 1);
+        if (!o.includes(z)) o.push(z);
+        k++;
+      }
+      return [q, ...o.slice(0, 4)].join("|");
+    }, a = ri(2, 9), b = ri(3, 9), x = ri(2, 9), c = ri(1, 12);
+    if (lv < 1) return pk([() => f(`${a + 5} × ${b} = ?`, (a + 5) * b, [(a + 5) * b + b, (a + 5) * b - a - 1, (a + 4) * b + 1]), () => f(`${b}x + ${c} = ${b * x + c}. Combien vaut x ?`, x, [x + 1, x - 1, x + b]), () => f(`${a * 5} % de ${b * 20} = ?`, a * b, [a * b + 5, a * b * 2, a * 5]), () => f(`Un rectangle de ${a + 3} m sur ${b} m. Son aire ?`, (a + 3) * b, [2 * (a + 3 + b), (a + 3) * b + a + 1, a + 3 + b]), () => f(`−${b + 4} + ${a + 1} = ?`, a + 1 - b - 4, [b + 4 + a + 1, b + 3 - a, a - b - 5]), () => f(`Les trois quarts de ${4 * (b + 3)} ?`, 3 * (b + 3), [2 * (b + 3), b + 3, 4 * (b + 3) - 3])])();
+    return pk([() => f(`f(x) = ${a}x² − ${b}. Combien vaut f(2) ?`, 4 * a - b, [2 * a - b, 4 * a + b, 4 * a * a - b]), () => f(`Quelle est la dérivée de ${a}x³ ?`, `${3 * a}x²`, [`${a}x²`, `${3 * a}x³`, `${3 * a}x`]), () => f(`Suite arithmétique : u₀ = ${c}, raison ${a}. Combien vaut u₁₀ ?`, c + 10 * a, [c + 9 * a, c * 10 + a, c + 11 * a]), () => f(`On lance deux pièces. Quelle est la probabilité d’avoir deux fois pile ?`, "1/4", ["1/2", "1/3", "3/4"]), () => f(`x² = ${x * x}, avec x positif. Combien vaut x ?`, x, [x + 1, x * 2, x * x / 2]), () => f(`Un prix de ${b * 100} € baisse de 20 %. Nouveau prix ?`, b * 80, [b * 100 - 20, b * 90, b * 70]), () => f(`Le discriminant de x² + ${2 * x}x + ${x * x} est…`, 0, [4 * x * x, -x, 2 * x])])();
+  }
+  function questions(n) {
+    const t = T(), lv = t.c === "sup" ? 2 : IX(t.c) >= 4 ? 1 : 0, L = [], vu = t.q0 || (t.q0 = []), mt = t.c === "sup" ? /^(ing|info|fin|arch)$/.test(t.fil) ? 0.4 : 0.08 : t.fil === "C" ? 0.5 : t.fil === "A" || t.fil === "M" ? 0.1 : t.fil === "D" || t.fil === "E" || t.fil === "T" ? 0.34 : lv ? 0.25 : 0.36, P = mel(lv === 0 ? Q0 : lv === 1 ? Q1 : [...Q2[t.fil] || [], ...Q2[t.fil] || [], ...mel(Q1).slice(0, 4)]);
+    while (L.length < n) {
+      let q;
+      if (R() < mt || !P.length) q = maths(lv);
+      else {
+        q = P.find((x) => !vu.includes(x.slice(0, 24)) && !L.includes(x)) || P.find((x) => !L.includes(x));
+        if (q) vu.unshift(q.slice(0, 24));
+        else q = maths(lv);
+      }
+      if (!L.includes(q)) L.push(q);
+    }
+    t.q0 = vu.slice(0, 40);
+    return L.map((q) => {
+      const p = q.split("|");
+      return { q: p[0], b: p[1], o: mel(p.slice(1)) };
+    });
+  }
+  const NQ = { ex: 6, ra: 3, in: 1, sa: 5, re: 1 };
+  function commencer(ty) {
+    const t = T();
+    t.qz = { ty, L: questions(NQ[ty]), i: 0, ok: 0, r: [] };
+    return t.qz;
+  }
+  function repondre(i) {
+    const t = T(), z = t.qz;
+    if (!z || z.i >= z.L.length) return null;
+    const q = z.L[z.i], b = q.o[i] === q.b;
+    z.i++;
+    if (b) z.ok++;
+    z.r.push(b ? 1 : 0);
+    return { b, bon: q.b, q: q.q, dit: q.o[i], fin: z.i >= z.L.length };
+  }
+  const NOTE = [1, 4, 7, 11, 14, 17, 20];
+  function finir() {
+    const t = T(), s = S(), z = t.qz;
+    if (!z) return null;
+    t.qz = null;
+    const o = [], add = (q, v, n2) => {
+      const a2 = s[q];
+      s[q] = cl(s[q] + v, 0, 100);
+      const w = Math.round(s[q] - a2);
+      if (w) o.push([w, n2]);
+    };
+    if (z.ty === "in") {
+      t.moy = cl(t.moy + (z.ok ? 0.9 : -0.6), 2, 19.8);
+      add("fa", z.ok ? 1 : -1, "Famille");
+      return { t: z.ok ? pk(["Juste. Le prof a noté quelque chose dans son carnet. Avec un sourire.", "Bonne réponse. Le fond de la classe t’a regardé autrement."]) : pk(["Raté. Le prof a soupiré, mais pas trop fort.", "Faux. Ton voisin avait la bonne réponse. Et la même tête que toi."]), o, n: z.ok ? "18 / 20" : "5 / 20", ok: z.ok };
+    }
+    if (z.ty === "re") {
+      t.rv = (t.rv || 0) + 1;
+      t.moy = cl(t.moy + 0.25, 2, 19.8);
+      return { t: z.ok ? "Tu le savais déjà. Tu le sauras encore le jour de l’examen." : "Maintenant, tu le sais. C’est à ça que servent les révisions.", o, n: "", ok: z.ok };
+    }
+    if (z.ty === "sa") {
+      t.ds = s.y;
+      if (z.ok >= 4) {
+        const i = IX(t.c), av = CL[i][1];
+        t.c = CL[i + 1][0];
+        t.sa++;
+        t.moy = cl(t.moy - 1.6, 6, 18);
+        t.his.push({ y: t.y, c: av, m: Math.round(moyA() * 10) / 10, r: "saute" });
+        add("fa", 6, "Famille");
+        add("mo", 6, "Moral");
+        dire(`Tu sautes une classe : te voilà en ${CL[i + 1][1]}.`);
+        if (IX(t.c) >= 4 && !FL[t.fil]) file("filiere");
+        return { t: `Tu quittes la ${av} pour la ${CL[i + 1][1]}. Le plus jeune de la classe, c’est toi. Le plus grand aussi.`, o, n: z.ok + " sur 5", ok: 1 };
+      }
+      add("mo", -2, "Moral");
+      return { t: "Il en fallait 4 sur 5. Tu restes dans ta classe, et ce n’est pas grave.", o, n: z.ok + " sur 5", ok: 0 };
+    }
+    if (z.ty === "ra") {
+      const ex2 = examen(), ok = z.ok >= 2;
+      t.ev = t.ev.filter((x) => x.k !== "rattrapage");
+      return conclure(ok, ok ? 10.2 : 8.4, ex2, o, add, z.ok + " sur 3");
+    }
+    const a = moyA(), n = cl(a * 0.4 + NOTE[z.ok] * 0.6 + Math.min(1.2, (t.rv || 0) * 0.4), 1, 20), ex = examen();
+    if (n < 10 && n >= 8) {
+      t.nx = n;
+      devant("rattrapage", { n: Math.round(n * 10) / 10 });
+      add("mo", -3, "Moral");
+      return { t: `${n1(n)} sur 20. Il te manque un peu moins de deux points. Tu as droit au rattrapage.`, o, n: n1(n) + " / 20", ok: 0, ra: 1 };
+    }
+    return conclure(n >= 10, n, ex, o, add, z.ok + " sur 6");
+  }
+  function conclure(ok, n, ex, o, add, sc) {
+    const t = T(), s = S(), st = strict(), sp = sup(), cla = classe();
+    t.moyx = n;
+    if (ok && !sp) diplome(ex, n);
+    const w = passe(ok ? 1 : 0);
+    t.rv = 0;
+    if (ok) {
+      add("fa", 10 + st * 3, "Famille");
+      add("mo", 10, "Moral");
+      if (s.at.cnc < 99) {
+        s.at.cnc = Math.min(99, s.at.cnc + 1);
+        o.push([1, C.AN.cnc]);
+      }
+    } else {
+      add("fa", -[3, 7, 13, 19][st], "Famille");
+      add("mo", -9, "Moral");
+    }
+    if (w === "bac") file("apres");
+    const me = mention(n);
+    return { t: ok ? w === "fini" ? `C’est fini : tu as ton diplôme. ${DIP(t.fil, t.obj)}${me ? ", " + me : ""}.` : `${sp ? "Année validée" : ex + " obtenu"}${me ? ", " + me : ""}. ${["Tes parents ont dit que c’était bien. Puis ils ont parlé du match.", "Ta mère a encadré le papier. Dans le salon.", "Ton père a relu le papier trois fois. Il n’a rien trouvé à redire.", "Tes parents ont dit : « C’est normal. » Mais ils ont appelé toute la famille."][st]}` : `${sp ? "Année ratée" : ex + " raté"}. ${["Tes parents t’ont préparé ton plat préféré. On recommence l’an prochain.", "Tes parents sont déçus, mais ils sont là. On recommence l’an prochain.", "Long silence à la maison. Tu refais l’année, et le téléphone reste dans le salon.", "Ton père a posé tes crampons en haut de l’armoire. Tu refais l’année."][st]}`, o, n: n1(n) + " / 20", sc, ok };
+  }
+  const col = () => !sup() && T().mode !== "ligne" && T().mode !== "prof", u = () => sup();
+  const EV = {
+    interro: { an: 0, si: () => actif() && T().mode !== "ligne", f: () => ({ t: "Interro surprise", w: "pr", x: "« Rangez vos cahiers. » Le silence tombe. Quelqu’un a soupiré très fort. C’était peut-être toi.", o: [["Répondre à la question", "", "", { qz: "in" }], ["Dire que tu étais au match", "fa-1 co-1", "« Le match était samedi. Nous sommes mercredi. » Zéro.", () => {
+      T().moy -= 0.8;
+    }]] }) },
+    match: { si: col, f: () => ({ t: "Maths ou ballon", w: "pr", x: "Un petit tournoi commence à 14 h. Tu as maths à 14 h aussi.", o: [["Aller en maths", "fa+4", "Tu as compris les fractions. Ton équipe a perdu 4 à 1. Personne ne sait si c’est lié.", () => {
+      T().moy += 0.6;
+    }], ["Sécher, et jouer", "mo+6 fa-3", "Trois buts. Et une photo dans le journal local, avec la date et l’heure.", () => {
+      T().ab += 2;
+      if (strict() > 1) Scn.appliquer("fa-6");
+    }], ["Demander un mot au club", "co+1", "Le mot dit « Stage ». C’était un stage de tirs au but.", () => {
+      T().ab++;
+    }]] }) },
+    triche: { si: col, f: () => ({ t: "La copie du voisin", w: "pr", x: "Ton voisin a tourné sa copie vers toi. Il te fait un clin d’œil.", o: [["Regarder", "", "", () => {
+      if (R() < 0.4) {
+        T().moy -= 1.8;
+        Scn.appliquer("fa-6 mo-3");
+        return "La professeure était derrière toi depuis le début. Zéro, pour les deux. Et un mot à la maison.";
+      }
+      T().moy += 0.5;
+      return "Vous avez eu la même note. Et les mêmes fautes. Elle n’a rien dit, mais elle sait.";
+    }], ["Garder les yeux sur ta feuille", "fa+3 a:cnc+1", "Tu as eu moins que lui. Mais tu as compris pourquoi.", () => {
+      T().moy += 0.4;
+    }], ["Lui montrer la tienne", "ve+1 mo+3", "Il a recopié ton nom aussi."]] }) },
+    dort: { si: () => col() && S().fo < 75, f: () => ({ t: "Le réveil", w: "pr", x: "Tu t’es endormi en histoire. La classe entière regarde le plafond pour ne pas rire.", o: [["T’excuser, et recopier le cours", "fo-2 fa+2", "Elle t’a prêté ses propres notes. Elle a aussi joué au foot, il y a longtemps.", () => {
+      T().moy += 0.4;
+    }], ["Dire que tu réfléchissais", "mo+5", "« Les yeux fermés, et avec un léger ronflement ? » Oui. Très fort."], ["Aller dormir plus tôt cette semaine", "fo+8 mo+1", "Neuf heures par nuit. Tu as découvert que le matin existe."]] }) },
+    expo: { si: col, f: () => ({ t: "Au tableau", w: "pr", x: "C’est ton tour. Dix minutes d’exposé, sur les volcans.", o: [["Apporter une maquette", "mo+4 fa+3", "Bicarbonate, vinaigre, colorant rouge. Le tableau est encore un peu rose.", () => {
+      T().moy += 1;
+    }], ["Comparer un volcan à ton coach", "mo+8 co-1", "Fou rire général. Le coach l’a su avant midi.", () => {
+      T().moy += 0.5;
+    }], ["Improviser", "", "", () => {
+      if (R() < 0.5) {
+        T().moy += 0.7;
+        Scn.appliquer("mo+4");
+        return "Tu as parlé dix minutes sans dire une seule bêtise. Tu ne sais pas comment.";
+      }
+      T().moy -= 0.8;
+      Scn.appliquer("mo-3");
+      return "À la troisième minute, tu parlais de la composition de l’équipe.";
+    }]] }) },
+    colle: { si: () => col() && T().moy < 11, f: () => ({ t: "Deux heures, samedi matin", w: "pr", x: "Retenue samedi, de 8 h à 10 h. Tu joues l’après-midi.", o: [["Y aller", "fo-3 fa+2", "Vous étiez deux. L’autre aussi avait un match.", () => {
+      T().moy += 0.5;
+    }], ["Demander à la déplacer", "fa+1", "Accordé. C’est maintenant mercredi, pendant la sieste."], ["Ne pas y aller", "fa-6 mo+1", "Quatre heures, le samedi d’après. C’est mathématique.", () => {
+      T().ab += 2;
+    }]] }) },
+    stage: { an: 9, si: () => T().c === "e3" && T().mode !== "arret", f: () => ({ t: "Le stage de 3e", w: "pr", x: "Une semaine dans la vraie vie. Où vas-tu ?", o: [["Chez le boulanger", "fo-4 mo+5 fa+4", "Lever à 3 heures. Tu respectes maintenant le pain d’une façon nouvelle."], ["À la radio locale", "su+3 mo+5", "Tu as présenté la météo. Il a plu. On t’en a voulu."], ["Avec le jardinier du stade", "a:cnc+1 mo+4", "Il connaît chaque brin d’herbe. Certains ont un prénom."], ["Au tribunal", "re+1 a:lea+1", "Une juge t’a demandé ton avis. Tu as dit « carton jaune »."]] }) },
+    deleg: { si: col, f: () => ({ t: "Délégué de classe", w: "pr", x: "Tu as été élu délégué. Tu ne t’étais pas présenté.", o: [["Accepter", "a:lea+2 ve+1", "Première victoire : des frites le vendredi. On parle déjà d’une statue."], ["Laisser la place", "mo+2", "Le deuxième a promis une piscine. Il cherche encore où la mettre."], ["Accepter, et déléguer", "mo+6", "Tu as nommé deux adjoints, un porte-parole et un responsable des frites."]] }) },
+    aide: { si: () => actif() && T().moy > 12, f: () => ({ t: "Un coup de main", w: "jk", x: "Un camarade n’y arrive plus. Il te demande de lui expliquer, sans le dire aux autres.", o: [["L’aider chaque soir", "fo-3 ve+3 mo+4", "Il a eu 13. Il t’a montré sa copie comme un trophée.", () => {
+      T().moy += 0.5;
+    }], ["Lui passer tes cahiers", "ve+2", "Il a tout lu. Même la page où tu dessines des tactiques."], ["L’envoyer au prof", "mo-1", "Le prof l’a aidé. Il t’a quand même remercié."]] }) },
+    cantine: { an: 4, si: col, f: () => ({ t: "La cantine", w: "cu", x: "« Le grand, là. Tu manges pour deux ou pour trois ? »", o: [["Pour trois", "fo+6 mo+3", "Elle t’a servi pour cinq. Elle t’a gardé un dessert."], ["Demander des légumes", "fo+4 a:end+1", "Un silence. Puis toute la cuisine a applaudi."], ["Partager avec ta table", "ve+2 mo+4", "Huit fourchettes, une seule assiette. Une vraie mêlée."]] }) },
+    amphi: { si: u, f: () => ({ t: "Rang 14, place 6", w: "pr", x: "Trois cents étudiants. Le professeur s’arrête. « Vous, là-haut. C’est bien vous qui avez raté ce but ? »", o: [["« Oui. Je suis venu apprendre. »", "su+3 mo+6", "Applaudissements. Il a repris son cours. Il était juste.", () => {
+      T().moy += 0.5;
+    }], ["« Le gardien était très fort. »", "mo+5", "Le gardien est assis au rang 3. Personne ne le savait."], ["Te cacher derrière ton ordinateur", "mo-1", "Tu mesures trop. Ça n’a pas marché."]] }) },
+    groupe: { si: u, f: () => ({ t: "Travail de groupe", w: "jk", x: "Cinq personnes, un dossier de quarante pages. Pour l’instant, une seule travaille. C’est toi.", o: [["Répartir le travail", "a:lea+2", "Tu as fait comme avec une défense : chacun sa zone. Rendu à l’heure.", () => {
+      T().moy += 0.8;
+    }], ["Tout faire seul", "fo-6", "Une très bonne note. Et une nouvelle allergie aux tableaux.", () => {
+      T().moy += 1;
+    }], ["Attendre un miracle", "mo+2", "Il n’est pas venu. Vous avez eu 7, tous ensemble.", () => {
+      T().moy -= 1;
+    }]] }) },
+    stade: { si: u, f: () => ({ t: "Le même jour", w: "pr", x: "Ton oral est à 10 h. Le car de l’équipe part à 10 h 30. L’université est à vingt minutes.", o: [["Passer l’oral en premier", "fo-2 co-1", "Tu as parlé vite. Très vite. L’examinateur a demandé de reprendre depuis le début.", () => {
+      T().moy += 0.6;
+    }], ["Le passer en vidéo depuis le car", "mo+6 ve+2", "Tout l’effectif a répondu à la troisième question. En chœur. Faux.", () => {
+      T().moy += 0.2;
+    }], ["Demander un report", "fa-1", "Accepté. C’est maintenant le jour de la finale."]] }) },
+    papier: { si: u, f: () => ({ t: "Quarante pages", w: "pr", x: "Ton mémoire fait quarante pages. Il en faut soixante. Il est minuit.", o: [["Écrire jusqu’au matin", "fo-9 a:cnc+1", "La page 58 parle de sommeil. Elle est très sincère.", () => {
+      T().moy += 1;
+    }], ["Agrandir les marges", "mo+4", "Soixante pages. Le professeur a sorti une règle.", () => {
+      T().moy -= 0.8;
+    }], ["Demander une semaine de plus", "fa+1", "Accordée. Tu as écrit vingt pages le dernier soir.", () => {
+      T().moy += 0.3;
+    }]] }) },
+    /* le bulletin, et la réaction à la maison */
+    bulletin: { f: (d) => {
+      var _a;
+      const t = T(), m = (_a = t.b[d.n - 1]) != null ? _a : t.moy, st = strict(), av = d.n > 1 ? t.b[d.n - 2] : null, ma = t.b.reduce((a, x) => a + x, 0) / t.b.length, bon = m >= (st > 2 ? 14 : st > 1 ? 12.5 : 11.5), mau = m < (st > 2 ? 12 : st > 1 ? 10.5 : st ? 9.5 : 7), nv = ["1er", "2e", "3e"][d.n - 1];
+      return { t: `Bulletin du ${nv} trimestre`, w: mau || bon ? st > 1 ? "pa" : "ma" : "pr", nt: m, x: `${pk(m >= 16 ? ["Excellent. À continuer.", "Un travail remarquable. On se demande quand il dort."] : m >= 13 ? ["Bon trimestre. Sérieux et souriant.", "Du bon travail. Peut encore mieux."] : m >= 10 ? ["Correct. Des absences pour cause de ballon.", "Suffisant. Ce mot peut être pris de deux façons."] : m >= 8 ? ["Trop juste. Il faut se réveiller, au sens propre.", "Des progrès possibles. Beaucoup de progrès possibles."] : ["Insuffisant. Il connaît par cœur le classement, pas la leçon.", "Trimestre à oublier. Il l’a déjà fait."])}${av !== null ? ` ${m > av + 0.4 ? "En progrès" : m < av - 0.4 ? "En baisse" : "Stable"} : ${n1(av)} au trimestre d’avant.` : ""}`, o: mau && st > 1 ? [["Accepter la punition : pas de match", "fa+7 mo-5", "Un samedi avec un livre de maths. La maison était très calme.", () => {
+        const f = C.fixe();
+        if (f) {
+          f.dc = "abs";
+          f.ab = 1;
+          f.wy = "Absent : tes parents t’ont privé de match, à cause de ton bulletin.";
+        }
+        t.moy += 0.7;
+      }], ["Promettre deux points de plus", "fa+1", "« Deux points. Je l’écris. » Il l’a vraiment écrit. Sur le frigo.", () => {
+        t.pr = m + 1.5;
+        t.ef = Math.max(t.ef, 2);
+      }], ["Claquer la porte", "fa-11 mo-2", "La porte s’est rouverte toute seule. C’était une vieille porte. Pas ton père."]] : mau ? [["Promettre de t’y remettre", "fa+3", "On t’a cru. C’est presque pire.", () => {
+        t.ef = Math.max(t.ef, 2);
+      }], ["Demander de l’aide", "fa+5 mo+1", "Ta mère a rouvert ses vieux cahiers. Vous avez appris ensemble.", () => {
+        t.dv = (t.dv || 0) + 1;
+      }], ["Dire que tu seras footballeur", "fa-5 mo+2", "« Et si tu te blesses ? » Tu n’avais pas de réponse."]] : bon ? [["Montrer le bulletin à tout le monde", "fa+7 mo+5", "Même au facteur."], ["Demander une récompense", "fa+3 mo+6", st > 1 ? "« Ta récompense, c’est le bulletin. » Puis un billet, dans une enveloppe." : "Un restaurant. Tu as choisi. Tu as repris un dessert."], ["Le poser sur la table, sans rien dire", "fa+8 a:cnc+1", "Il n’est plus sur la table. Il est encadré."]] : [["Dire que tu feras mieux", "fa+3", "On te croit. On vérifiera."], ["Dire que c’est la moyenne", "fa-1 mo+3", "C’est vrai. C’est exactement la moyenne."]], av0: () => {
+        if (t.pr && d.n > 1) {
+          const ok = m >= t.pr;
+          t.pr = 0;
+          Scn.appliquer(ok ? "fa+8 mo+4" : "fa-8");
+        }
+      } };
+    } },
+    /* la fin de l'année */
+    examen: { f: () => {
+      const t = T(), ex = examen(), a = moyA();
+      return { t: sup() ? "Tes examens" : ex, w: "pr", nt: a, x: `${sup() ? `Fin de ${t.ns === 1 ? "première" : t.ns + "e"} année.` : "C’est le jour."} Six questions. Ta moyenne de l’année compte pour 40 %, l’examen pour 60 %.${t.rv || 0 ? ` Tu as révisé ${pl(t.rv, "fois", "fois")}.` : ""}`, o: [["Commencer l’examen", "", "", { qz: "ex" }], ...(t.rv || 0) < 3 ? [["Réviser d’abord", "fo-5", "", { qz: "re", garde: 1 }]] : [], ["Ne pas y aller", "", "", () => {
+        const w = strict();
+        passe(0, "absent");
+        Scn.appliquer(`fa-${8 + w * 5} mo-2`);
+        return "Ta place est restée vide. À la maison aussi, il y a eu un grand vide. Tu refais l’année.";
+      }]] };
+    } },
+    rattrapage: { f: (d) => ({ t: "Le rattrapage", w: "pr", nt: d.n, x: "Trois questions. Il en faut deux bonnes. Respire.", o: [["Y aller", "", "", { qz: "ra" }], ["Laisser tomber", "", "", () => {
+      passe(0);
+      Scn.appliquer("fa-8 mo-4");
+      return "Tu refais l’année. Tu connais déjà la moitié des profs. Et eux te connaissent.";
+    }]] }) },
+    conseil: { f: () => {
+      const t = T(), a = moyA(), i = IX(t.c), sv = CL[i + 1], saut = a >= 15.8 && i + 2 < CL.length && !["e3", "s1", "t"].includes(CL[i + 1][0]);
+      if (a >= 9.7) return { t: "Le conseil de classe", w: "pr", nt: a, x: `Tu passes en ${sv[1]}.${saut ? ` On te propose même de sauter la ${sv[1]} et d’aller directement en ${CL[i + 2][1]}.` : ""}`, o: [[`Aller en ${sv[1]}`, "fa+6 mo+4", "Tu as rangé tes cahiers. Tu en as retrouvé un de l’an dernier. Vide.", () => {
+        passe(1);
+      }], ...saut ? [[`Sauter la ${sv[1]}`, "fa+11 mo+5", `Te voilà en ${CL[i + 2][1]}, avec un an d’avance. Les autres t’ont demandé ton âge. Deux fois.`, () => {
+        passe(2);
+        dire("Tu sautes une classe.");
+      }]] : []] };
+      return { t: "Le conseil de classe", w: "pr", nt: a, x: a >= 8.5 ? "C’est trop juste. Le conseil hésite. Il te demande ce que tu en penses." : "C’est non. Le conseil propose de refaire l’année.", o: [["Redoubler, et repartir de zéro", "fa+2 mo-4", "La même classe, mais tu connais déjà les réponses. Enfin, certaines.", () => {
+        passe(0);
+      }], ["Demander à passer quand même", "", "", () => {
+        if (R() < cl((a - 7.2) * 0.32, 0.05, 0.85)) {
+          passe(1);
+          Scn.appliquer("mo+5");
+          return `Accepté, « sous réserve de travail sérieux ». Tu passes en ${sv[1]}.`;
+        }
+        passe(0);
+        Scn.appliquer("mo-5");
+        return "Refusé. Tu refais l’année. Ton nouveau voisin a deux ans de moins et de très bonnes notes.";
+      }], ...S().ar >= prixP() ? [[`Payer une école privée pour passer (${C.euro(prixP())})`, "", "", () => {
+        S().ar -= prixP();
+        passe(1);
+        t.ec = -1;
+        return `Tu passes en ${sv[1]}. L’école est petite, et la directrice connaît le nom de tous les parents.`;
+      }]] : []] };
+    } },
+    /* choisir */
+    filiere: { f: () => ({ t: "Choisir ta filière", w: "pr", x: `Tu entres en ${CL[IX(T().c)][1]}. Qu’est-ce que tu veux étudier ?`, ch: Object.keys(FL).map((k) => ["ecf", k, FL[k][0], FL[k][1]]), o: [] }) },
+    apres: { f: () => ({ t: "Et après le bac ?", w: "ma", x: "Tu as le bac. Personne ne peut plus te l’enlever. Et maintenant ?", o: [["Continuer mes études", "fa+6", "", { ch: 1 }], ["Prendre une année pour le foot", "fa-2 mo+4", "Une année sans cartable. Tu pourras reprendre quand tu veux, dans l’onglet Études.", () => {
+      const t = T();
+      t.fini = 1;
+      t.mode = "arret";
+    }], ["Arrêter là, avec le bac", "", "", () => {
+      const t = T(), w = strict();
+      t.fini = 1;
+      t.mode = "arret";
+      Scn.appliquer(`mo+3 fa-${[0, 3, 9, 15][w]}`);
+      return ["« Si tu es heureux, on est heureux. »", "« D’accord. Mais garde bien le papier. »", "« On en reparlera. » Ils en ont reparlé. Trois fois.", "Ton père n’a rien dit. Il a laissé une brochure d’université sur ton lit. Chaque dimanche."][w];
+    }]] }) },
+    /* une grande école te remarque */
+    invit: { f: (d) => {
+      const e = ecoles()[d.i];
+      return { t: "Une lettre avec un blason", w: "pr", x: `${e.n} a vu tes notes. Ils t’ouvrent leurs portes. C’est plus dur là-bas, mais leur nom compte.`, o: [["Accepter", "fa+9 re+1 mo+4", "Le premier jour, tout le monde avait une cravate. Toi, tu avais une cravate et des crampons.", () => {
+        T().ec = d.i;
+        T().mode = "ecole";
+      }], ["Rester avec tes amis", "ve+1 mo+3", "Tu as gardé la lettre. On ne sait jamais."]] };
+    } }
+  };
+  const inviter = () => {
+    const t = T();
+    if (!actif() || t.vi === S().y || t.mode === "arret") return;
+    const L = ecoles().filter((e) => e.i > t.ec && moyA() >= e.s);
+    if (L.length && t.b.length && R() < 0.5) {
+      t.vi = S().y;
+      file("invit", { i: L[L.length - 1].i });
+    }
+  };
+  let cour = null;
+  const premier = () => {
+    const t = S() && S().etu;
+    while (t && t.ev && t.ev.length && (!EV[t.ev[0].k] || t.ev[0].k === "filiere" && (t.c === "sup" || IX(t.c) < 4) || t.ev[0].k === "conseil" && IX(t.c) < 0)) t.ev.shift();
+    return t && t.ev && t.ev[0] || null;
+  }, scene = () => {
+    const x = premier();
+    if (!x) return null;
+    if (!cour || cour.x !== x) {
+      cour = { x, v: EV[x.k].f(x) };
+      if (cour.v.av0 && !x.lu) {
+        x.lu = 1;
+        cour.v.av0();
+      }
+    }
+    return cour.v;
+  };
+  function choisir(i) {
+    const t = T(), x = premier(), v = scene();
+    if (!x || !v) return null;
+    const q = v.o[i];
+    if (!q) return null;
+    const a = q[3];
+    if (a && a.qz) {
+      if (q[1]) Scn.appliquer(q[1]);
+      if (!a.garde) {
+        t.ev.shift();
+        cour = null;
+      } else cour = null;
+      commencer(a.qz);
+      return { qz: 1 };
+    }
+    if (a && a.ch) {
+      Scn.appliquer(q[1]);
+      t.ev.shift();
+      cour = null;
+      return { sup: 1 };
+    }
+    t.ev.shift();
+    cour = null;
+    const o = Scn.appliquer(q[1]), r = typeof a === "function" ? a() : null;
+    t.moy = cl(t.moy, 1.5, 19.8);
+    if (x.k === "bulletin") inviter();
+    return { ti: v.t, b: q[0], t: typeof r === "string" ? r : q[2], o };
+  }
+  const prixProf = () => Math.max(15, Math.round((S().ct ? S().ct.sal : 40) * 0.03)), prixP = () => Math.max(400, Math.round((S().ct ? S().ct.sal * 0.6 : 0) / 10) * 10);
+  const effort = (v) => {
+    T().ef = cl(+v, 0, 3);
+  };
+  function rythme(k) {
+    const t = T(), s = S(), a = C.age(), st = strict();
+    if (k === "arret") {
+      if (a < 16) return { ok: 0, t: "L’école est obligatoire jusqu’à 16 ans. Même pour un futur grand." };
+      if (st > 2 && a < 18 && !t.dip.some((d) => d.n === "Baccalauréat")) return { ok: 0, t: "Tes parents ont dit non. « Le bac d’abord. On en reparlera après. »" };
+      const b = t.dip.some((d) => d.n === "Baccalauréat"), o = Scn.appliquer(`mo+2 fa-${[2, 10, 18, 24][st] * (b ? 0.5 : 1) | 0}`);
+      t.fini = 1;
+      t.mode = "arret";
+      t.ev = [];
+      dire("Tu arrêtes tes études.");
+      return { ok: 1, t: b ? "Tu arrêtes là. Tu pourras reprendre quand tu veux." : "Tu arrêtes sans le bac. Tu pourras le passer plus tard, en ligne. Beaucoup le font.", o };
+    }
+    if (k === "prof" && s.ar < prixProf() * 6) return { ok: 0, t: `Il demande ${C.euro(prixProf())} par semaine. Il faut en avoir au moins six d’avance.` };
+    if (k === "centre" && a > 20) return { ok: 0, t: "La classe du centre est réservée aux moins de 21 ans." };
+    t.mode = k;
+    if (k !== "ecole") t.ec = -1;
+    if (k === "ecole") t.ab = 0;
+    return { ok: 1, t: { ecole: "Tu retournes en classe. La cantine t’attend.", centre: "Les cours se glissent entre deux entraînements. Le tableau blanc sert aussi aux tactiques.", ligne: "Un ordinateur, un casque, et ta volonté. Surtout ta volonté.", prof: "Il s’appelle Monsieur Hyppolite. Il arrive toujours en avance. Toujours." }[k], o: [] };
+  }
+  function ecole(i) {
+    const t = T(), e = ecoles()[+i], s = S();
+    if (+i < 0) {
+      t.ec = -1;
+      return { ok: 1, t: "Tu reviens dans l’école du quartier. On ne t’a pas oublié." };
+    }
+    const a = moyA();
+    if (a < e.s) return { ok: 0, t: `${e.n} demande ${n1(e.s)} de moyenne. Tu es à ${n1(a)}.` };
+    if (t.de === s.y * 100 + t.b.length) return { ok: 0, t: "Tu as déjà envoyé un dossier ce trimestre." };
+    t.de = s.y * 100 + t.b.length;
+    const p = cl(0.45 + (a - e.s) * 0.25 + (s.re > 40 ? 0.1 : 0), 0.2, 0.97);
+    if (R() < p) {
+      t.ec = +i;
+      t.mode = "ecole";
+      s.fa = cl(s.fa + 8, 0, 100);
+      dire(`Tu entres à ${e.n}.`);
+      return { ok: 1, t: `${e.n} t’accepte. C’est plus dur, mais ce nom ouvre des portes.` };
+    }
+    return { ok: 0, t: `${e.n} a gardé ton dossier, sans te prendre. « Revenez au prochain trimestre. »` };
+  }
+  const filiereL = (k) => {
+    const t = T();
+    if (!FL[k]) return "";
+    const av = t.fil;
+    t.fil = k;
+    t.ev = t.ev.filter((x) => x.k !== "filiere");
+    cour = null;
+    if (av && av !== k && IX(t.c) >= 4) t.moy = cl(t.moy - 0.8, 2, 19);
+    return `${FL[k][0]} : ${FL[k][1].charAt(0).toLowerCase() + FL[k][1].slice(1)}.`;
+  };
+  const ouvert = (k) => {
+    const f = FS[k][4], l = T().fil0 || T().fil;
+    return !f || f.includes(l) || FS[l] || !FL[l];
+  };
+  function inscrire(k, n, m, ec) {
+    const t = T(), s = S();
+    if (!FS[k]) return "";
+    if (FL[t.fil]) t.fil0 = t.fil;
+    t.c = "sup";
+    t.fil = k;
+    t.ns = 1;
+    t.obj = +n;
+    t.mode = m || "ligne";
+    t.ec = ec != null ? ec : -1;
+    t.fini = 0;
+    t.b = [];
+    t.bout = 0;
+    t.fa = 0;
+    t.rv = 0;
+    t.rc = 0;
+    t.ab = 0;
+    t.y = s.y;
+    t.moy = cl(11 + (t.q - 0.5) * 5, 8, 15);
+    s.fa = cl(s.fa + 4, 0, 100);
+    dire(`Inscription : ${FS[k][0]}, ${pl(+n, "an")}.`);
+    return `${FS[k][0]}, ${pl(+n, "an")} : ${DIP(k, +n)}. ${m === "ligne" ? "Les cours sont en ligne, le match reste en vrai." : "Rentrée dans quelques jours."}`;
+  }
+  function reprendre() {
+    const t = T();
+    if (t.dip.some((d) => d.n === "Baccalauréat")) return "sup";
+    t.fini = 0;
+    t.mode = "ligne";
+    t.y = S().y;
+    t.b = [];
+    t.bout = 0;
+    t.fa = 0;
+    t.ev = [];
+    dire("Tu reprends tes études, en ligne.");
+    return "ok";
+  }
+  const peutSauter = () => {
+    const t = T(), i = IX(t.c);
+    return actif() && !sup() && i >= 0 && i + 1 < CL.length && !examen() && moyA() >= 14.5 && t.b.length > 0 && t.ds !== S().y;
+  };
+  const devoirs = () => {
+    const t = init();
+    if (t && actif()) {
+      t.dv = Math.min(2.4, (t.dv || 0) + 0.8);
+      t.moy = cl(t.moy + 0.3, 2, 19.8);
+    }
+  };
+  const coulN = (m) => m >= 14 ? "#1c8f50" : m >= 10 ? "#c98514" : "#c93636";
+  const aFaire = () => {
+    const t = S() && S().etu;
+    return !!(t && (t.qz || premier()));
+  };
+  function carte(gb) {
+    const zq = T() && T().qz;
+    if (zq) return `<section class="c fam"><div class="qui"><span class="av">${Scn.perso("pr").svg}</span><div><b>${{ ex: E(examen()), ra: "Rattrapage", in: "Interro surprise", sa: "Sauter une classe", re: "Révisions" }[zq.ty]}</b><small>Épreuve en cours</small></div></div><p class="fx1">Ta copie est restée sur la table. ${zq.i < zq.L.length ? `Question ${zq.i + 1} sur ${zq.L.length}.` : "Il ne reste plus qu’à la rendre."}</p>${gb(zq.i < zq.L.length ? "Reprendre" : "Rendre la copie", zq.i < zq.L.length ? "etn" : "etf")}</section>`;
+    const x = premier(), v = scene();
+    if (!v) return "";
+    const p = Scn.perso(v.w);
+    return `<section class="c fam"><div class="qui"><span class="av">${p.svg}</span><div><b>${E(v.t)}</b><small>${E(p.n)} · ${E(p.t)}</small></div>${v.nt !== void 0 ? `<em class="enote" style="--co:${coulN(v.nt)}">${n1(v.nt)}</em>` : ""}</div><p class="fx1">${E(v.x)}</p>${v.ch ? `<div class="gr deux">${v.ch.map((c) => `<button class="ch" data-a="${c[0]}" data-v="${c[1]}">${E(c[2])}<small>${E(c[3])}</small></button>`).join("")}</div>` : ""}${v.o.map((o, i) => gb(E(o[0]), "etc", i, "al")).join("")}</section>`;
+  }
+  function question(gb, fx) {
+    const z = T() && T().qz;
+    if (!z) return "";
+    const q = z.L[z.i];
+    return `${fx({ ex: examen(), ra: "Rattrapage", in: "Interro surprise", sa: "Sauter une classe", re: "Révisions" }[z.ty])}${z.L.length > 1 ? `<div class="eqp">${z.L.map((_, i) => `<i class="${i < z.i ? z.r[i] ? "ok" : "ko" : i === z.i ? "ici" : ""}"></i>`).join("")}</div>` : ""}<p class="eqq">${E(q.q)}</p>${q.o.map((o, i) => `<button class="gb al" data-a="etq" data-v="${i}">${E(o)}</button>`).join("")}`;
+  }
+  function correction(r, gb, fx) {
+    return `${fx(r.b ? "Juste" : "Faux")}<p class="eqq">${E(r.q)}</p><p class="moi">${E(r.dit)}</p>${r.b ? "" : `<p class="s">La bonne réponse : <b>${E(r.bon)}</b>.</p>`}${gb(r.fin ? "Voir le résultat" : "Question suivante", r.fin ? "etf" : "etn")}`;
+  }
+  function resultat(r, gb, fx, chips) {
+    return `${fx(r.ok ? "Réussi" : r.ra ? "Presque" : "Pas cette fois")}${r.n ? `<p class="enb" style="--co:${r.ok ? "#1c8f50" : r.ra ? "#c98514" : "#c93636"}">${E(r.n)}</p>` : ""}<p>${E(r.t)}</p>${r.o.length ? chips(r.o) : ""}${gb("Continuer", "fermer")}`;
+  }
+  function onglet({ gb, ca, jau }) {
+    const t = init(), s = S(), st = strict(), P = t.fini ? null : ecoles();
+    const et = (n) => n < 0 ? "" : "★".repeat(n + 1);
+    if (t.fini) {
+      const bac = t.dip.some((d) => d.n === "Baccalauréat");
+      return ca("Tes études", classe(), `<p>${t.dip.length ? "Ce que tu as déjà : " + t.dip.map((d) => E(d.n)).join(", ") + "." : "Tu as arrêté sans diplôme. Rien n’est perdu : on peut reprendre à tout âge."}</p>${gb(bac ? "Choisir une formation" : "Reprendre, en ligne", "etr")}`) + parcours(ca);
+    }
+    const ex = examen(), m = moyA(), sp = sup();
+    return ca(E(classe()), t.ec >= 0 ? `${E(P[t.ec].n)} ${et(t.ec)}` : MODE[t.mode][0], `<div class="etm"><b style="color:${coulN(m)}">${n1(m)}</b><span>de moyenne sur 20</span></div><div class="g4 et3">${[0, 1, 2].map((i) => `<div><b>${t.b[i] !== void 0 ? n1(t.b[i]) : i === t.b.length && !t.bout ? n1(t.moy) : "–"}</b><span>${["1er", "2e", "3e"][i]} trim.</span></div>`).join("")}</div>${ex ? `<p class="s">${sp ? "Examens" : ex} en juin${t.fa ? " : c’est fait" : ""}. Révisions : ${t.rv || 0} sur 3.</p>` : t.fa ? '<p class="s">Année terminée. La suite à la rentrée.</p>' : ""}${t.rc ? '<p class="s">Tu refais cette année : tu connais déjà une partie du programme.</p>' : ""}<label>Ton travail</label><div class="gr deux">${[["Rien du tout", "Énergie en plus, notes en chute"], ["Le minimum", "Ça passe, souvent"], ["Sérieux", "Un peu de fatigue"], ["À fond", "De très bonnes notes, et des cernes"]].map((x, i) => `<button class="ch" data-a="ete0" data-v="${i}" aria-pressed="${t.ef === i}">${x[0]}<small>${x[1]}</small></button>`).join("")}</div>${ex && !t.fa && (t.rv || 0) < 3 ? gb("Réviser pour l’examen", "etv", "", "al pt", "5 d’énergie, une question") : ""}${peutSauter() ? gb("Demander à sauter une classe", "ets", "", "al pt", "5 questions, il en faut 4 bonnes") : ""}`) + ca("Comment tu étudies", "", `<div class="gr deux">${Object.keys(MODE).filter((k) => k !== "centre" || C.age() < 21).map((k) => `<button class="ch" data-a="etm" data-v="${k}" aria-pressed="${t.mode === k}">${MODE[k][0]}<small>${k === "prof" ? C.euro(prixProf()) + " par semaine" : MODE[k][1]}</small></button>`).join("")}</div>${sp || IX(t.c) >= 4 ? gb(sp ? "Changer de formation" : "Changer de filière", "etg", "", "al pt") : ""}${gb("Arrêter mes études", "etm", "arret", "al pt")}`) + ca("Les grandes écoles", "Leur nom compte sur un diplôme, mais les notes y sont plus dures.", P.map((e) => `<div class="st"><div><b>${E(e.n)} <span class="ets">${et(e.i)}</span></b><small>${t.ec === e.i ? "Tu étudies ici" : `Il faut ${n1(e.s)} de moyenne, tu es à ${n1(m)}`}</small></div>${t.ec === e.i ? '<span class="et v">ton école</span>' : `<button class="et ${m >= e.s ? "v" : ""}" style="border:0;min-height:.8rem" data-a="eti" data-v="${e.i}">Demander</button>`}</div>`).join("") + (t.ec >= 0 ? gb("Revenir à l’école du quartier", "eti", "-1", "al pt") : "")) + parcours(ca) + ca("À la maison", "", `<p>Tes parents sont <b>${Foyer.STR[st][0].toLowerCase()}</b> avec l’école. ${["Ils veulent surtout que tu dormes bien.", "Ils regardent chaque bulletin, sans crier.", "Sous 10,5, ils peuvent te priver de match.", "Sous 12, ils peuvent te priver de match. Et ils comptent bien."][st]}</p>${gb("Modifier ma famille", "fom", "", "al pt")}`);
+  }
+  function parcours(ca) {
+    const t = T();
+    return (t.dip.length ? ca("Tes diplômes", "", t.dip.map((d) => `<div class="lm"><span class="edi" aria-hidden="true">✓</span><div><b>${E(d.n)}</b><small>${d.y + 1}${d.me ? " · " + d.me : ""}${d.ec ? " · " + E(d.ec) : ""}</small></div><em>${n1(d.m)}</em></div>`).join("")) : "") + (t.his.length ? ca("Ton parcours", "", t.his.slice().reverse().map((h) => `<div class="li"><span>${h.y}-${h.y + 1} · ${E(h.c)}</span><b class="${h.r === "redouble" ? "ero" : h.r === "saute" ? "evt" : ""}">${n1(h.m)}${h.r === "redouble" ? ", refaite" : h.r === "saute" ? ", sautée" : ""}</b></div>`).join("")) : "");
+  }
+  function choixSup(gb, fx, k, n) {
+    if (!k) return `${fx("Quelle formation ?")}<div class="gr deux">${Object.keys(FS).map((q) => `<button class="ch" ${ouvert(q) ? `data-a="etp" data-v="${q}"` : "disabled"}>${FS[q][0]}<small>${ouvert(q) ? FS[q][1] + " · " + FS[q][2].join(", ") + " ans" : "Il fallait une filière scientifique"}</small></button>`).join("")}</div>${gb("Plus tard", "fermer", "", "al pt")}`;
+    if (!n) return `${fx(E(FS[k][0]))}<p>Combien d’années veux-tu étudier ?</p>${FS[k][2].map((a) => gb(pl(a, "an"), "etp", k + ":" + a, "al", DIP(k, a))).join("")}${gb("Changer de formation", "etp", "", "al pt")}`;
+    const t = T(), m = t.dip.length ? t.dip[t.dip.length - 1].m : 11, L = (NOMS[langueP()] || NOMS.fr)[1];
+    return `${fx("Où ?")}<p>${DIP(k, +n)}, en ${pl(+n, "an")}. Tu peux tout faire en ligne, ou aller sur place.</p>${gb("Cours en ligne", "etk", `${k}:${n}:ligne:-1`, "", "Compatible avec tous les matchs")}${L.map((e, i) => `<button class="rai ${m >= SEUIL[i] ? "ok" : "ko"}" ${m >= SEUIL[i] ? `data-a="etk" data-v="${k}:${n}:ecole:${i}"` : "disabled"}><span><b>${E(e)} ${"★".repeat(i + 1)}</b><small>${m >= SEUIL[i] ? "Ta note au bac suffit" : `Il fallait ${n1(SEUIL[i])} au bac, tu as eu ${n1(m)}`}</small></span><i>${m >= SEUIL[i] ? "Admis" : "Non"}</i></button>`).join("")}${gb("Changer la durée", "etp", k, "al pt")}`;
+  }
+  const APRES = { staps: "Tu entraînes les jeunes du quartier, et tu cours encore plus vite qu’eux. Presque.", kine: "Tu ouvres un cabinet. La salle d’attente est pleine de maillots.", med: "On t’appelle docteur. Certains patients viennent surtout parler de tes buts.", droit: "Tu défends des joueurs, avec une robe noire et des arguments très bien placés.", com: "Tu diriges ta marque. Tu négocies comme tu dribblais.", fin: "Tu gères l’argent des autres avec le calme d’un tireur de penalty.", info: "Tu crées des jeux. Dans l’un d’eux, un gamin de 12 ans entre dans un centre.", ing: "Tu construis un stade. Avec une bonne pelouse, cette fois.", arch: "Tu dessines des maisons. Toutes ont un jardin plat.", jour: "Tu commentes les matchs. Tu coupes la parole au bon moment.", lang: "Tu traduis les conférences de presse. Même les silences.", psy: "Tu écoutes les joueurs. Tu sais ce que pèse un tir au but.", coach: "Tu passes sur le banc de touche. Tu comprends enfin tous tes anciens coachs.", cuis: "Tu ouvres un restaurant. Le plat du jour porte le nom de ta mère.", mus: "Tu remplis des salles. Le public chante, comme avant." };
+  const apresCarriere = () => {
+    const t = S() && S().etu;
+    if (!t || !t.dip.length) return "";
+    const f = t.fini && APRES[t.fil] && t.dip.some((d) => d.n === DIP(t.fil, t.obj)) ? APRES[t.fil] : "";
+    return f || (t.dip.some((d) => d.n === "Baccalauréat") ? "Tu as le bac, une carrière derrière toi, et tout le temps pour apprendre autre chose." : "");
+  };
+  return { aFaire, init, semaine, cloture, premier, scene, choisir, carte, question, repondre, correction, finir, resultat, commencer, onglet, choixSup, inscrire, reprendre, effort, rythme, ecole, filiereL, peutSauter, devoirs, classe, moyA, FL, FS, EV, apresCarriere, actif, maths, questions, Q0, Q1, Q2, examen, sup };
+})();
+if (typeof module !== "undefined") module.exports = Etudes;

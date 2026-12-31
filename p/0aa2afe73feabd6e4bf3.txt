@@ -1,0 +1,1072 @@
+"use strict";
+const Video = (() => {
+  const C = Car, M = Monde, S = () => C.S, W = () => M.W, R = () => Math.random(), cl = (v, a, b) => v < a ? a : v > b ? b : v, ri = (a, b) => Math.floor(a + R() * (b - a + 1)), pk = (a) => a[Math.floor(R() * a.length)], lp = (a, b, t) => a + (b - a) * t, PI = Math.PI, E = (t) => Vis.esc(String(t != null ? t : "")), pl = (n, m, p) => n + " " + (n > 1 ? p || m + "s" : m), v1 = (n) => (Math.round(n * 10) / 10).toFixed(1).replace(".", ","), ms = (n) => n > 1 ? n + "e" : "1er";
+  const nb = (n) => n >= 1e6 ? (n / 1e6).toFixed(1).replace(".", ",") + " M" : n >= 1e4 ? Math.round(n / 1e3) + " k" : n >= 1e3 ? (n / 1e3).toFixed(1).replace(".", ",") + " k" : String(Math.round(n));
+  const EDI = [{ k: "e1", n: "mo.edits", d: "Un match, un son", p: "#5a3825", s: "court", c: "#17110f", h: "#111318", f: "#c9ced8", a: 17 }, { k: "e2", n: "funk.do.gol", d: "130 battements par minute", p: "#c68e63", s: "boucle", c: "#17110f", h: "#1f7a4d", f: "#f3e7a6", a: 21 }, { k: "e3", n: "dixeditz", d: "Transitions à la main", p: "#dba987", s: "long", c: "#3b2416", h: "#40407a", f: "#e3d3f3", x: 1, a: 19 }];
+  const inf = (k) => k === "moi" ? { k: "moi", n: S().me.fn + " " + S().me.ln, d: "Toi", moi: 1 } : Vie.INF.find((x) => x.k === k) || EDI.find((x) => x.k === k) || Vie.INF[0];
+  function faits(r) {
+    const s = S(), c = W().c[r && r.k || s.k] || C.club(), me = s.me.fn + " " + s.me.ln, nat = r && r.nat, ad = r ? nat ? M.D.pays[r.o] ? M.D.pays[r.o][0] : "l’adversaire" : (W().c[r.o] || { n: "l’adversaire" }).n : "", L = s.res.filter((x) => x.y === s.y && x.mn && (!r || x.lv === r.lv && !x.nat === !nat)), sb = L.reduce((a, x) => a + (x.b || 0), 0), sp = L.reduce((a, x) => a + (x.p || 0), 0);
+    let se = 0;
+    for (const x of s.res.filter((x2) => x2.mn).slice().reverse()) {
+      if (x.b) se++;
+      else break;
+    }
+    const ev = r && (r.F && r.F.e || (r.bt || []).map((x) => [x[0], "b", x[2], x[1], x[4]])) || [], mi = ev.filter((e) => e[1] === "b" && e[2] === 0 && e[3] === me), tb = r && r.F && r.F.t ? r.F.t.filter((t) => t[1] === 0 && t[4] === 2 && t[5] === me) : [], f = C.fixe();
+    return { ln: s.me.ln, fn: s.me.fn, age: C.age(), club: c.n, dclub: Scn.de(c.n), cat: r ? r.lv : C.etage(), pro: r && r.lv === "pro", ad, dad: r && !nat ? Scn.de(ad) : ad, nat, pays: (M.D.pays[s.me.nat] || [""])[0], sc: r ? r.gf + "-" + r.ga : "", v: r ? r.v : 0, comp: r ? nat ? "match international" : r.c === "L" || r.c === "Y" ? "championnat" : Coupes.nom(r.c, c.L, r.lv) : "", b: r && r.b || 0, p: r && r.p || 0, n: r && r.n || 0, mn: r && r.mn || 0, hm: r && r.hm, st: r && r.st || {}, min: mi.map((e) => e[0]), pas: mi.map((e) => e[4]).filter(Boolean), t: tb.map((t) => [t[2], t[3]]), sb, sp, sm: L.length, se, cel: r && r.cels ? r.cels.filter((x) => x[0]).map((x) => x[1]) : [], nx: f && f.o >= 0 && !f.na ? (W().c[f.o] || {}).n : "", po: C.POS[s.slot || s.pos][0].toLowerCase(), tr: r && r.tn || "", g: C.general(), ty: Object.keys(r && r.st && r.st.ty || {})[0] || "" };
+  }
+  function actus() {
+    const s = S(), o = [], f = Famille.nouvelle(), A = (k, t, sc, w) => o.push({ k, t, sc, w: w || 1 }), nv = (s.nv || []).slice(0, 9).map((x) => [x[0], String(x[1]).replace(/<[^>]+>/g, "")]), rec = (re) => nv.find((x) => re.test(x[1]));
+    let m;
+    if (s.fl.vpri) A("pri", `Il a reçu un prix : ${s.fl.vpri[0]}. Il l’a levé, et la salle s’est levée aussi.`, { k: "gala", f: s.fl.vpri[1] }, 0.4);
+    if (s.bl) A("ble", `Mauvaise nouvelle : il est blessé. ${s.bl.t}, encore ${pl(s.bl.n, "match")} sans jouer.`, { k: "bles" }, 3);
+    if (s.aff) A("aff", `Et puis il y a cette histoire : « ${s.aff.t} ». ${s.aff.b > 60 ? "Tout le monde en parle." : "On en parle encore un peu."}`, { k: "ville", fl: 1 }, 2.6);
+    if (m = rec(/Tu es appelé pour|En sélection/)) A("sel", `Il vient d’être appelé en sélection : ${(M.D.pays[s.me.nat] || [""])[0]}.`, { k: "mur", nat: 1, t: (M.D.pays[s.me.nat] || [""])[0] }, 2.4);
+    if (m = rec(/coach des pros|avec les pros/)) A("pro", `On l’a vu dans le groupe pro ${Scn.de(C.club().n)}, à ${C.age()} ans.`, { k: "entr" }, 2.3);
+    if (m = rec(/^Tu signes|Tu rejoins le centre|Tu rejoins /)) A("club", `Il a changé de maillot : le voilà ${Scn.aC(C.club().n)}.`, { k: "mur", t: C.club().n, ann: 1 }, 3);
+    if (m = rec(/Tu remontes|retrouves/)) A("up", "Il était descendu d’un cran. Il est remonté. Sans faire de bruit.", { k: "entr" }, 1.8);
+    if (m = rec(/rétrogradé|Tu joues maintenant avec|À ta demande/)) A("down", `Il joue plus bas en ce moment, ${Appels.NOM[C.etage()] ? Appels.NOM[C.etage()][2] : "avec une autre équipe"}. Pour mieux revenir.`, { k: "banc" }, 1.6);
+    if (m = rec(/change de système/)) A("sys", `Son coach a changé de système : c’est ${s.tac.f} maintenant.`, { k: "entr" }, 1.2);
+    if (f && f.y >= s.y - 0) {
+      const F = { mar: [`Il s’est marié avec ${f.n ? f.n.split(" ")[0] : "sa compagne"}. Quelqu’un a dansé avec un trophée.`, { k: "ville", cp: 1 }], bebe: [`Il est papa. Bienvenue à ${f.n}.`, { k: "ville", cp: 1 }], gro: ["Il attend un heureux évènement. Et non, je ne parle pas du mercato.", { k: "ville", cp: 1 }], div: ["Il traverse une séparation. On lui souhaite du calme.", { k: "banc" }], ret: [`Il s’est remis avec son ex, ${f.n}. Certaines histoires ont une deuxième mi-temps.`, { k: "ville", cp: 1 }], sep: ["Il est de nouveau célibataire. On lui souhaite du calme.", { k: "banc" }], hom: [`Ce but, il l’a dédié à ${f.n}. Tout le stade a compris.`, { k: "cel", c: "hommage" }], enfpro: [`Son enfant, ${f.n}, vient de passer pro. Deux générations, un seul nom.`, { k: "mur", t: "FAMILLE" }] }[f.k];
+      if (F) A("fam", F[0], F[1], 2.5);
+    }
+    const d = s.etu && s.etu.dip && s.etu.dip.slice(-1)[0];
+    if (d && d.y >= s.y - 1 && s.fl.vdip !== d.n) A("dip", `Il a aussi eu son diplôme : ${d.n}${d.me ? ", " + d.me : ""}. Oui, entre deux matchs.`, { k: "mur", t: "DIPLÔMÉ" }, 1.9);
+    const T = (s.tro || []).filter((t) => t.y === s.y);
+    if (T.length) A("tro", `Et ${T.length > 1 ? `déjà ${T.length} trophées` : "déjà un trophée"} cette saison : ${T[T.length - 1].n}.`, { k: "tro" }, 1.7);
+    try {
+      const x = typeof Rival !== "undefined" && Rival.saison ? Rival.saison() : null;
+      if (s.riv && x && x.m) {
+        const t = C.cumul(s.sea.st);
+        A("riv", t.b === x.b ? `Son rival, ${s.riv.n}, est à ${pl(x.b, "but")}. Lui aussi. Égalité parfaite.` : `Son rival, ${s.riv.n}, est à ${pl(x.b, "but")}. Lui, à ${t.b}. ${t.b > x.b ? "Il est devant." : "Il est derrière, pour l’instant."}`, { k: "riv" }, 1.5);
+      }
+    } catch (e) {
+    }
+    const g = (s.grp || [])[0];
+    if (g && g.s >= s.y * 100 + s.sea.i - 2) A("grp", `Dans son équipe aussi, ça bouge. ${g.x}`, { k: "entr" }, 1.1);
+    const f2 = C.fixe();
+    if (f2 && f2.o >= 0 && !f2.na) A("nx", `Le prochain, c’est ${(W().c[f2.o] || {}).n}. ${f2.h === 1 ? "À la maison." : f2.h === 0 ? "En déplacement." : "Sur terrain neutre."}`, { k: "entr" }, 0.7);
+    return o;
+  }
+  const IN = { kar: ["Arrêtez tout. J’ai sorti le tableau.", "Prenez un cahier. On regarde ça ensemble.", "Trois flèches, une action. Je vous explique."], zo: ["NON MAIS VOUS AVEZ VU ÇA ?", "Je n’ai plus de voix. Je crie quand même.", "OUVREZ LES FENÊTRES, IL FAUT QUE ÇA SORTE !"], lil: ["Soixante secondes. C’est parti.", "Une minute, un joueur. Chrono.", "Je parle vite, accrochez-vous."], bti: ["— Tu as vu le match ? — J’ai vu le match.", "On est sur le canapé. On ne bougera pas.", "— C’est qui, lui ? — Regarde, et tais-toi."], mam: ["Bon. Moi, je dis ce que je pense.", "J’ai laissé le riz sur le feu pour faire cette vidéo.", "Mes enfants dorment. On peut parler."], sta: ["Trois chiffres. Pas un de plus.", "Les chiffres ne mentent pas. Moi non plus.", "J’ai compté. Puis j’ai recompté."], gra: ["Asseyez-vous, les enfants. Mamie parle.", "Soixante ans que je viens au stade. Écoutez-moi bien.", "J’ai mis mes lunettes. Les bonnes."], col: ["Salut, je parle tout bas, ma mère dort.", "J’ai un contrôle demain. Chacun ses priorités.", "Je filme avec le téléphone de ma sœur."], voy: ["Nouveau stade, nouveau cornet de frites.", "J’étais là. Rang 14, place 6.", "J’ai fait neuf heures de bus pour ça."] };
+  const OU = { kar: ["J’efface le tableau. À la prochaine."], zo: ["ABONNEZ-VOUS, JE N’AI PLUS DE VOIX !"], lil: ["Cinquante-neuf. Soixante. Terminé."], bti: ["— On en refait une ? — On en refait une."], mam: ["Et mettez une veste, il fait froid."], sta: ["Fin du calcul."], gra: ["Et maintenant, ma soupe."], col: ["Ma mère arrive. Coupez !"], voy: ["Le bus repart. Je vous raconte la suite."] };
+  const jc = (a) => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " et " + a[a.length - 1];
+  const CN = () => Object.fromEntries(C.CEL);
+  function ecrire(k, r, i) {
+    const f = faits(r), o = [], P = (s, t, x) => o.push({ s, t, ...x }), A = actus().filter((a2) => a2.w > 0.5), mi = f.min.length ? jc(f.min.map((m) => m + "e")) : "", a = { x: f.t[0] ? f.t[0][0] : R() * 0.8 - 0.4, d: f.t[0] ? cl(f.t[0][1], 4, 34) : ri(9, 20), ty: f.ty }, ce = f.cel[0] || S().sty.cel || "course";
+    P("f", pk(IN[i] || IN.lil));
+    const res = f.v > 0 ? pk([`${f.club} gagne ${f.sc} contre ${f.ad}.`, `${f.sc} contre ${f.ad}. Trois points, et du spectacle.`]) : f.v < 0 ? pk([`${f.club} perd ${f.sc} contre ${f.ad}.`, `${f.sc} contre ${f.ad}. Ça pique.`]) : pk([`${f.sc} contre ${f.ad}. Match nul, mais pas nul du tout.`, `${f.club} et ${f.ad} se quittent à ${f.sc}.`]);
+    const but = () => {
+      P("b", f.b > 1 ? `${f.ln} marque ${f.b} fois. À la ${mi}. On commence par le premier.` : mi ? `${mi} minute. ${f.ln}. On la regarde ensemble.` : `Voici le but de ${f.ln}.`, { a, g: 0 });
+      P("b", pk([`${Math.round(a.d)} mètres. Le gardien plonge. Juste un peu tard.`, "Regardez la course avant le ballon. Tout est là.", "Au ralenti, c’est encore plus méchant.", f.pas[0] ? `La passe vient de ${f.pas[0]}. Et le reste, c’est lui.` : "Il ne regarde même pas le but. Il sait où il est."]), { a, g: 1, ral: 1 });
+      P("c", pk([`Et la célébration : ${(CN()[ce] || "la sienne").toLowerCase()}. Toute l’équipe suit.`, `${CN()[ce] || "Sa célébration"}. Je l’ai refaite dans mon salon. Il me manque une lampe.`, "Il court, ils courent, tout le monde court."]), { c: ce });
+    };
+    const stats = (t) => P("s", t || pk(["Les chiffres du match. Je vous laisse lire.", "Et maintenant, les chiffres."]), { l: [["Note", v1(f.n)], f.b || f.p ? ["Buts et passes", f.b + " + " + f.p] : ["Passes justes", f.st.pok || 0], ["Dribbles réussis", f.st.dri || 0], ["Ballons récupérés", (f.st.tac || 0) + (f.st.int || 0)]] });
+    const vie = (n = 1, sauf = []) => {
+      const L = A.filter((x) => !sauf.includes(x.k)).map((x) => [x, x.w * (0.5 + R())]).sort((x, y) => y[1] - x[1]).slice(0, n);
+      for (const [x] of L) {
+        P("d", x.t, { d: x.sc });
+        if (x.k === "dip") S().fl.vdip = S().etu.dip.slice(-1)[0].n;
+      }
+    };
+    if (k === "hat" || k === "but") {
+      P("f", res);
+      but();
+      if (f.se > 2) P("f", `${ms(f.se)} match de suite avec un but. ${ms(f.se)}.`);
+      else if (f.sb > 2) P("f", `Ça fait ${pl(f.sb, "but")} en ${pl(f.sm, "match")} cette saison.`);
+      stats();
+      vie(k === "hat" ? 2 : 1);
+    } else if (k === "pd") {
+      P("f", res);
+      P("b", "On parle toujours du buteur. Regardez plutôt celui qui donne.", { a: { ...a, pd: 1 }, g: 0 });
+      P("b", pk(["Tête levée, ballon dans la course. Merci, au revoir.", "La passe est partie avant que le défenseur y pense."]), { a: { ...a, pd: 1 }, g: 2, ral: 1 });
+      P("f", `${f.p > 1 ? f.p + " passes décisives" : "Une passe décisive"} contre ${f.ad}. ${f.sp > 1 ? `${f.sp} depuis le début de la saison.` : "La première, sûrement pas la dernière."}`);
+      stats();
+      vie(1);
+    } else if (k === "top") {
+      P("f", res);
+      if (f.b) but();
+      stats(`${v1(f.n)} sur 10. J’ai revu ses ${f.mn} minutes. Deux fois.`);
+      P("d", pk([`À ${f.age} ans. Je répète : ${f.age} ans.`, "Même les supporters d’en face ont applaudi. Enfin, un."]), { d: { k: "entr" } });
+      vie(1);
+    } else if (k === "bad") {
+      P("f", res);
+      P("d", `${v1(f.n)} de note. Il a passé un sale moment, et il le sait.`, { d: { k: "banc" } });
+      stats("On regarde les chiffres, sans se moquer.");
+      P("f", f.sb + f.sp > 3 ? `Mais cette saison, c’est ${pl(f.sb, "but")} et ${pl(f.sp, "passe")}. On se calme.` : pk(["Tout le monde rate un match. Moi, j’ai raté mon permis quatre fois.", "La vraie question, c’est la réponse au prochain."]));
+      vie(1);
+    } else if (k === "moy" || k === "jeu") {
+      P("f", res);
+      if (f.b) but();
+      else P("d", pk([`${f.age} ans, ${f.po}, ${f.club}. Retenez ce visage.`, `${f.mn} minutes, ${v1(f.n)} de note. Bon match, ou match moyen ? Débat.`]), { d: { k: "entr" } });
+      stats();
+      vie(2);
+    } else if (k === "banc") {
+      P("d", `Contre ${f.ad}, il a regardé le match assis. Je répète : assis.`, { d: { k: "banc" } });
+      P("f", pk(["Le coach a fait un autre choix. C’est son métier. Le mien, c’est de râler.", "Il y a de la concurrence à son poste. Beaucoup."]));
+      P("f", `Cette saison : ${pl(f.sm, "match")}, ${pl(f.sb, "but")}, ${pl(f.sp, "passe")}.`);
+      vie(2, ["down"]);
+    } else if (k === "tro") {
+      P("f", `${f.tr || "Un trophée"} ! ${res}`);
+      P("d", "Regardez ça. Regardez comme il la tient.", { d: { k: "tro" } });
+      if (f.b) but();
+      P("c", "La fête, avec tout le vestiaire.", { c: "coupeh" });
+      vie(1, ["tro"]);
+    } else if (k === "ble") {
+      P("d", A.find((x) => x.k === "ble") ? A.find((x) => x.k === "ble").t : "Il est sorti en grimaçant. On attend des nouvelles.", { d: { k: "bles" } });
+      P("f", "Je ne suis pas médecin. J’ai demandé à ma cousine, elle est pharmacienne.");
+      P("f", `Il avait ${pl(f.sb, "but")} en ${pl(f.sm, "match")}. Reviens vite.`);
+      vie(1, ["ble"]);
+    } else {
+      const x = A.find((z) => z.k === k) || A.sort((p, q) => q.w - p.w)[0];
+      if (x) P("d", x.t, { d: x.sc });
+      P("f", pk(["Je vous le dis en premier. Enfin, en troisième.", "Voilà. Vous savez tout.", "On en reparle dans deux semaines, vous verrez."]));
+      if (f.sm) P("f", `Pour rappel, cette saison : ${pl(f.sm, "match")}, ${pl(f.sb, "but")}, ${pl(f.sp, "passe")}.`);
+      vie(1, x ? [x.k] : []);
+    }
+    P("f", pk(OU[i] || OU.lil));
+    return o;
+  }
+  const TI = { edit: ["{ln} x funk", "POV : tu défends sur {ln}", "{ln}, mais c’est du funk", "Attends la transition"], hat: ["{b} buts contre {ad} : on arrête la vidéo, c’est fini", "J’ai compté ses pas sur le troisième but"], but: ["Ce but contre {ad}, image par image", "Regardez son regard AVANT de tirer", "Le but de la {m}e minute, sous tous les angles"], pd: ["La passe que personne n’a vue, sauf lui", "{ad} cherche encore d’où vient cette passe"], top: ["{n}/10 contre {ad} : j’ai revu le match deux fois", "{ln}, le match presque parfait"], moy: ["{ln} contre {ad} : bon match ou match moyen ?", "Trois choses que j’ai vues contre {ad}"], bad: ["Il faut qu’on parle de {ln}", "{n} contre {ad} : laissez-le tranquille"], banc: ["Pourquoi {ln} était sur le banc contre {ad} ?", "Libérez {ln}"], tro: ["CHAMPION : j’ai pleuré en direct", "{tr}, il l’a fait"], ble: ["La blessure de {ln}, expliquée simplement"], jeu: ["Il a {age} ans et il fait ÇA", "Retenez ce prénom : {fn}"], club: ["{ln} {aclub} : bonne idée ?"], sel: ["{ln} appelé en sélection : enfin ?"], pro: ["{ln}, {age} ans, avec les pros"], aff: ["Cette histoire autour de {ln}"], fam: ["{ln}, loin du terrain"], dip: ["Il a eu son diplôme ENTRE DEUX MATCHS"], up: ["{ln} est remonté"], down: ["Pourquoi {ln} joue plus bas"], riv: ["{ln} ou son rival ? Je choisis"], sys: ["Le nouveau système change tout pour {ln}"], grp: ["Ça bouge autour de {ln}"], nx: ["Avant {nx} : tout ce qu’il faut savoir"], pri: ["Son discours, sans coupure", "Ils se sont tous levés. Tous."], cel: ["Ma célébration, sous tous les angles", "Demandée par vous. Voilà."] };
+  const PS = ["toto_237", "lea.foot", "mister_corner", "ballonrond", "aminata_92", "le_vrai_9", "papa_de_noah", "tribune_nord", "joel.k", "ginga10", "sofia.goal", "le_poteau_rentrant", "tata_lucie", "kevin_du_44", "cage_vide", "yann_onze"];
+  function commentaires(k, f, n, pos) {
+    const m = f.min[0], L = [...f.b ? [`Le but de la ${m}e, je l’ai mis en fond d’écran`, "Le gardien n’a pas dormi", `${f.ad} n’a toujours pas compris`, "Je l’ai montré à mon chat. Il a miaulé."] : [], ...f.p ? ["La passe est plus belle que le but"] : [], ...f.cel.length ? [`${CN()[f.cel[0]] || "La célébration"}, quel culot`, "J’ai refait la célébration en classe. J’ai été collé."] : [], ...f.n >= 8 ? [`${v1(f.n)}, c’est même pas assez`, "Il court même quand il dort"] : [], `${f.age} ans ??`, "J’étais au stade, j’ai perdu une chaussure", "Qui regarde ça avant le prochain match ?", "Ma grand-mère le suit depuis les U13", "Respect.", "Je le dis depuis le début"], N = [f.v < 0 ? "Et la défense, on en parle ?" : "Contre une vraie équipe, on verra", "Surcoté", "Il lui faut du repos, c’est tout", f.n && f.n < 6.3 ? `${v1(f.n)}… Rendez-moi mes 90 minutes` : "Trop de vidéos sur lui", "Patience, les gens"], o = [], vu = /* @__PURE__ */ new Set();
+    for (let i = 0; i < 40 && o.length < n; i++) {
+      const t = pk(R() < (pos ? 0.82 : 0.42) ? L : N);
+      if (!t || vu.has(t)) continue;
+      vu.add(t);
+      o.push([pk(PS), t]);
+    }
+    return o;
+  }
+  const cible = (k) => Math.round((typeof Staff !== "undefined" ? Staff.vues() : 1) * (V().ab * rd(0.5, 3.2) + rd(120, 900)) * ({ edit: 2.4, hat: 2.2, pri: 2.6, tro: 2.6, top: 1.6, aff: 2.4, club: 1.9, fam: 1.5 }[k] || 1)), rd = (a, b) => a + R() * (b - a), V = () => Vie.V();
+  function creer(k, r, qui) {
+    const s = S();
+    if (!r && /^(edit|hat|but|pd|top|moy|bad|banc|tro|jeu|cel)$/.test(k)) r = s.res.filter((x) => x.mn).slice(-1)[0] || null;
+    const f = faits(r), pr = (s.vid || []).slice(0, 3).map((v) => v.i), L = Vie.INF.filter((x) => !pr.includes(x.k)), i = qui || (k === "edit" ? pk(EDI).k : pk(L.length ? L : Vie.INF).k), pos = !/bad|banc|ble|aff|down/.test(k), T9 = (TI[k] || TI.moy).filter((x) => !/\{m\}/.test(x) || f.min.length).filter((x) => !/\{ad\}/.test(x) || f.ad), t = pk(T9.length ? T9 : ["Il faut qu’on parle de {ln}"]).replace(/\{(\w+)\}/g, (m, q) => {
+      var _a;
+      return (_a = { b: f.b || 3, n: v1(f.n || 9), ln: f.ln, fn: f.fn, ad: f.ad, m: f.min[0], age: f.age, tr: f.tr || "Le titre", aclub: Scn.aC(C.club().n), nx: f.nx || "le prochain match" }[q]) != null ? _a : m;
+    }), mx = cible(k), o = { i, t, k, v: Math.round(mx * rd(0.08, 0.2)), mx, co: k === "edit" ? [...COE].sort(() => R() - 0.5).slice(0, 3).map((t2) => [pk(PS), t2]) : commentaires(k, f, 3, pos), y: s.y, d: s.d, sm: s.y * 100 + s.sea.i, pos, u: Date.now() + ri(1, 9999), ne: 1, sc: k === "edit" ? monter(f) : i === "moi" ? perso(f) : ecrire(k, r, i) };
+    s.vid = s.vid || [];
+    s.vid.unshift(o);
+    s.vid = s.vid.slice(0, 14);
+    return o;
+  }
+  const COE = ["LE SON ???", "J’ai regardé quatorze fois", "La transition à la sixième seconde…", "Mon prof a entendu le son. Il a demandé le titre.", "Quelqu’un a la version 4K ?", "Je défends plus jamais sur lui", "Le funk + lui = interdit", "J’ai mis ça en réveil. Je me lève à 5 h.", "Refais le même avec la célébration", "Ma sœur déteste le foot. Elle l’a mis en boucle."];
+  function monter(f) {
+    const g = (f.t.length ? f.t : [[R() * 0.8 - 0.4, ri(9, 20)], [R() * 0.8 - 0.4, ri(9, 20)]]).slice(0, 3).map((t) => ({ x: t[0], d: cl(t[1], 5, 30), ty: f.ty })), ce = f.cel[0] || S().sty.cel || "course", me = S().me, T = [me.dos.toUpperCase(), "N° " + me.num, f.age + " ANS", ...f.b ? [f.b + (f.b > 1 ? " BUTS" : " BUT")] : [], ...f.p ? [f.p + (f.p > 1 ? " PASSES" : " PASSE")] : [], ...f.n ? [v1(f.n)] : [], ...f.ad ? ["CONTRE " + f.ad.toUpperCase()] : [], f.club.toUpperCase()];
+    return [{ s: "e", t: "", P: [{ s: "d", d: { k: "mur", t: f.club } }, ...g.flatMap((a) => [{ s: "b", a, g: 0 }, { s: "b", a, g: 1, ral: 1 }]), { s: "c", c: ce }, { s: "d", d: { k: "entr" } }, { s: "c", c: ce, g: 1 }], T, g: morceau(), d: 17.7 }];
+  }
+  function morceau() {
+    const s = S(), n = Voix.FK.length, L = s.fl.fkv = (s.fl.fkv || []).slice(0, n - 3), A = [...Array(n).keys()].filter((i) => !L.includes(i)), g = pk(A.length ? A : [0]);
+    L.unshift(g);
+    return g;
+  }
+  function edit(z, cv, tx, fk) {
+    const B = 60 / Voix.funkInfo(z.g).bpm, Q = z.P.map((p) => {
+      const q2 = scene(p);
+      const n = p.s === "c" ? 26 : p.s === "b" ? 16 : 8;
+      const am = Son.actif;
+      Son.actif = 0;
+      for (let i = 0; i < n; i++) q2.pas(0.05);
+      Son.actif = am;
+      return q2;
+    });
+    let t = 0, cu = -1, ph = 0, q = Q[0], nT = 0, mot = -1, att = 0;
+    return { pas(dt) {
+      var _a;
+      if (fk && fk.etat === 0 && att < 2.6) {
+        att += dt;
+        Rendu.cine(q.T, { ...q.o, stade: optR().stade }, 0, q.cams().slice(0, 1));
+        cv.style.filter = "grayscale(1) contrast(1.35) brightness(.82)";
+        return 0;
+      }
+      const ta = fk && fk.t;
+      if (ta != null && ta >= 0) {
+        dt = cl(ta - t, 0, 0.12);
+        t = ta;
+      } else t += dt;
+      const be = t / B, drop = be >= 8, pas0 = drop ? be < 16 || be % 8 >= 4 ? 1 : 2 : 4, c = Math.floor(be / pas0) + (drop ? 100 : 0);
+      if (c !== cu) {
+        cu = c;
+        nT++;
+        q = Q[nT % Q.length];
+        ph = 0;
+        Rendu.vider();
+        const m = drop ? Math.floor(nT / 1) % z.T.length : -1;
+        if (tx) {
+          tx.textContent = drop ? z.T[m] : be < 4 ? "" : "…";
+          tx.className = "ved" + (drop ? " go k" + nT % 4 : "");
+          void tx.offsetWidth;
+          if (drop) tx.classList.add("pop");
+        }
+      }
+      ph += dt;
+      const am = Son.actif;
+      Son.actif = 0;
+      q.pas(dt * (drop ? 1.15 : 0.42));
+      Son.actif = am;
+      const fr = be % 1, pu = drop ? Math.exp(-fr * 5) * 0.2 : 0, se = drop ? Math.exp(-fr * 7) * 0.02 : 0, V2 = q.cams().slice(0, 1).map((k) => ({ ...k, hf: k.hf * (1 + pu + Math.min(0.35, ph * (drop ? 0.12 : 0.05))), v: k.v + (R() - 0.5) * se, x: k.x + (R() - 0.5) * se * 3 }));
+      q.o.stade = (_a = q.o.stade) != null ? _a : optR().stade;
+      const fl = ph < 0.09 ? 0.75 * (1 - ph / 0.09) : 0;
+      Rendu.cine(q.T, { ...q.o, flash: fl }, dt, V2);
+      cv.style.filter = drop ? `contrast(1.28) saturate(${nT % 5 === 4 ? 0.05 : 1.7}) hue-rotate(${nT % 7 === 3 ? -24 : 0}deg)` : "grayscale(1) contrast(1.35) brightness(.82)";
+    }, fin() {
+      cv.style.filter = "";
+    }, get t() {
+      return t;
+    } };
+  }
+  function perso(f) {
+    const ce = f.cel[0] || S().sty.cel || "course", a = { x: f.t[0] ? f.t[0][0] : 0.2, d: f.t[0] ? cl(f.t[0][1], 4, 34) : 13, ty: f.ty };
+    return [{ s: "b", t: "Le but, d’abord.", a, g: 0 }, { s: "c", t: (CN()[ce] || "Ma célébration") + ".", c: ce }, { s: "c", t: "La même, avec toute l’équipe.", c: ce, g: 1 }, { s: "d", t: "Merci à tous ceux qui étaient là.", d: { k: "ville" } }];
+  }
+  function apresMatch(r) {
+    const s = S(), o = [];
+    grandir();
+    const re = s.re || 0;
+    let k = null;
+    if (r.tr) k = "tro";
+    else if (r.mn) k = r.b >= 3 ? "hat" : r.n >= 9 ? "top" : r.b ? "but" : r.p ? "pd" : r.n < 5.9 ? "bad" : C.age() < 18 ? "jeu" : "moy";
+    else if (r.e === "banc" || r.e === "hors") k = "banc";
+    const fort = /^(hat|top|tro|but)$/.test(k || ""), p = fort ? 0.92 : k === "pd" || k === "bad" ? 0.62 : k === "banc" ? 0.3 : 0.42;
+    if (k && R() < p) {
+      const v = creer(k, r);
+      o.push(v);
+      r.vid = v.u;
+    }
+    const A = actus().filter((a) => a.w >= 1.5 && !(s.vid || []).some((v) => v.k === a.k && v.sm > s.y * 100 + s.sea.i - 9 && v.sm <= s.y * 100 + s.sea.i)).sort((a, b) => b.w - a.w);
+    if (A.length && R() < cl(0.3 + re * 6e-3, 0.3, 0.75)) o.push(creer(A[0].k, r));
+    if (fort && re > 40 && R() < 0.5) o.push(creer(k, r));
+    s.fl.edn = (s.fl.edn || 0) + 1;
+    if (r.mn && (r.b || r.p || r.n >= 7.3) && (s.fl.edn > 3 || R() < cl(0.42 + re * 4e-3, 0.42, 0.8))) {
+      s.fl.edn = 0;
+      o.push(creer("edit", r));
+    }
+    return o;
+  }
+  function grandir() {
+    const s = S();
+    for (const v of s.vid || []) {
+      if (!v.mx) v.mx = Math.round(v.v * 1.6);
+      v.v = Math.round(v.v + (v.mx - v.v) * rd(0.18, 0.45));
+      if (v.co.length < 7 && R() < 0.6) {
+        const f = faits(null), c = commentaires(v.k, { ...f, min: [], cel: [], b: 0, p: 0, n: 0, ad: "" }, 1, v.pos)[0];
+        if (c && !v.co.some((x) => x[1] === c[1])) v.co = [c, ...v.co];
+      }
+    }
+  }
+  const moiJ = () => {
+    const s = S();
+    return { nom: s.me.ln, dos: s.me.dos, num: s.me.num, moi: 1, peau: s.me.peau, chev: C.CHEV[s.me.chev] || s.me.chev, sty: s.me.sty, barbe: C.age() >= 17 ? s.me.barbe : "", mas: +s.sty.mas || 0, acc: App._accs(), cel: s.sty.cel };
+  };
+  function amis(n) {
+    const s = S(), c = C.club(), L = C.prem0() ? c.j.slice().sort((a, b) => b.o - a.o).slice(0, 14) : s.jc || [];
+    return Array.from({ length: n }, (_, i) => {
+      const j = L[(i * 3 + 1) % Math.max(1, L.length)] || { u: i, c: "fr", n: "" }, l = C.look({ u: j.u || i }, j.c || "fr");
+      return { nom: j.n || "", dos: (j.n || "").split(" ").slice(-1)[0], num: [6, 8, 9, 11, 4, 7, 10, 3, 14, 5][i % 10], ...l };
+    });
+  }
+  const inconnus = (n, na) => Array.from({ length: n }, (_, i) => ({ num: [1, 4, 5, 3, 2, 6][i % 6], nom: "", dos: "", ...C.look({ u: ri(1, 1e6) }, na || (M.ligue(C.club().L) || { p: "fr" }).p) }));
+  const age = () => C.age() < 13 ? 0.84 : C.age() < 16 ? 0.92 : 1, kits = (nat) => {
+    const c = nat ? App._natC(S().me.nat) : C.club(), k = App._kit(c), x = App._kit({ c1: "#20242e", c2: "#e9ebf1" }, k.m);
+    return [k, x];
+  };
+  const fixeJ = (p, x, y, a) => {
+    p.x = x;
+    p.y = y;
+    p.a = a;
+    p.vx = p.vy = 0;
+  };
+  function scBut(a, g, ral) {
+    const vt = a.vet ? (q) => ({ ...q, chev: Plateau.gris(q.chev, 54 + Math.floor(R() * 18)), barbe: R() < 0.4 ? "courte" : q.barbe }) : (q) => q, m0 = a.qui && a.qui.peau ? { ...a.qui, nom: "", dos: String(a.qui.n || "").split(" ").slice(-1)[0], num: a.qui.num || ri(7, 11) } : moiJ();
+    if (a.vet) m0.chev = Plateau.gris(m0.chev, C.age());
+    const T = Cine.monde([m0, ...amis(3).map(vt), ...inconnus(4).map((q, i) => vt({ ...q, t: 1, gk: !i }))]), L = T.L, rr = a.r || "but", [p, c1, c2, c3, gk, d1, d2, d3] = T.J, X0 = cl(a.x * T.HW, -22, 22), Y0 = L - a.d, cx = rr === "dehors" ? (X0 > 0 ? -1 : 1) * (T.GW / 2 + 1.2) : rr === "arret" ? (X0 > 0 ? -1 : 1) * 1.5 : (X0 > 0 ? -1 : 1) * (T.GW / 2 - 0.55) * (R() < 0.75 ? 1 : -1), haut = /force|tete/.test(a.ty) ? 1.8 : /lob/.test(a.ty) ? 1.5 : /sol/.test(a.ty) ? 0.2 : /volee/.test(a.ty) ? 1.3 : 0.85, arc = /lob/.test(a.ty) ? 3.4 : /place|cf/.test(a.ty) ? 1.1 : 0.35, cb = /place|cf/.test(a.ty) ? cx > 0 ? -1.5 : 1.5 : 0.2;
+    let t = 0, fr = 0, net = 0;
+    const tf = cl(a.d / 23, 0.42, 1.1), T1 = 1.25, F = {}, pd = a.pd, rec = c1;
+    fixeJ(p, X0 + (X0 > 0 ? 3.5 : -3.5), Y0 - 6.4, 0);
+    fixeJ(c1, -X0 * 0.6 + 3, Y0 - (pd ? 1 : 3), 0);
+    fixeJ(c2, X0 * 0.4 - 7, Y0 - 5, 0);
+    fixeJ(c3, -X0 - 4, Y0 - 9, 0);
+    fixeJ(gk, X0 * 0.12, L - 1.2, PI);
+    fixeJ(d1, X0 + 1.8, Y0 + 3.2, PI);
+    fixeJ(d2, -X0 * 0.4, Y0 + 3.6, PI);
+    fixeJ(d3, X0 - 7, Y0 + 2.4, PI);
+    T.S.filet = null;
+    T.B.off = 0;
+    const tir = pd ? rec : p, X1 = pd ? -X0 * 0.6 + 2.2 : X0, Y1 = pd ? Math.min(L - 6, Y0 + 4) : Y0;
+    function pas(dt) {
+      dt *= ral ? 0.5 : 1;
+      t += dt;
+      for (const q of T.J) q.ti += dt;
+      if (pd) {
+        const T0 = 0.95;
+        if (t < T0) {
+          Cine.aller(p, X0, Y0, 5.6, dt);
+          T.B.x = p.x + Math.sin(p.a) * 0.7;
+          T.B.y = p.y + Math.cos(p.a) * 0.7;
+          T.B.z = 0.11;
+        } else if (t < T1 + 0.55) {
+          if (!F.p) {
+            F.p = 1;
+            p.an = "frappe";
+            p.ti = 0;
+            F.bx = T.B.x;
+            F.by = T.B.y;
+          }
+          const u = cl((t - T0) / 0.85, 0, 1);
+          T.B.x = lp(F.bx, X1, u) + Math.sin(u * PI) * 1.1;
+          T.B.y = lp(F.by, Y1, u);
+          T.B.z = 0.11 + Math.sin(u * PI) * 0.35;
+          p.vx *= 0.9;
+          p.vy *= 0.9;
+        }
+      }
+      const TT = rr === "att" ? 99 : pd ? T1 + 0.55 : T1;
+      if (rr === "att" && t > T1) {
+        for (const q of T.J) {
+          q.vx *= 0.8;
+          q.vy *= 0.8;
+        }
+        return;
+      }
+      if (t < TT) {
+        if (!pd) {
+          Cine.aller(p, X1, Y1, 6.2, dt);
+          T.B.x = p.x + Math.sin(p.a) * 0.72;
+          T.B.y = p.y + Math.cos(p.a) * 0.72;
+          T.B.z = 0.11;
+        } else Cine.aller(rec, X1, Y1 - 0.4, 6.4, dt);
+      } else {
+        if (!fr) {
+          fr = 1;
+          tir.an = "frappe";
+          tir.ti = 0;
+          F.x = T.B.x;
+          F.y = T.B.y;
+          Son.frappe(0.8);
+        }
+        tir.vx *= 0.88;
+        tir.vy *= 0.88;
+        const u = cl((t - TT - 0.08) / tf, 0, 1);
+        T.B.x = lp(F.x, cx, u) + Math.sin(u * PI) * cb;
+        T.B.y = lp(F.y, L + 0.2, u);
+        T.B.z = lp(0.11, haut, u) + Math.sin(u * PI) * arc;
+        const w = cl((t - TT - 0.16) / (tf * 0.95), 0, 1);
+        gk.pl = (cx > gk.x ? 1 : -1) * w * 0.92;
+        gk.x = lp(X0 * 0.12, cx * 0.62, w);
+        if (u >= 1 && rr !== "but") {
+          if (!net) {
+            net = 1;
+            Son.oh();
+          }
+          if (rr === "arret") {
+            T.B.x = gk.x + 0.2;
+            T.B.y = L - 1.4;
+            T.B.z = 0.5;
+          } else {
+            T.B.y = L + 0.4 + Math.min(3, (t - TT - 0.08 - tf) * 6);
+          }
+          if (t > TT + tf + 0.4) {
+            Cine.geste(tir, "triste");
+            for (const q of [p, c1, c2, c3]) if (q !== tir) Cine.geste(q, "mains");
+          }
+        } else if (u >= 1) {
+          if (!net) {
+            net = 1;
+            Rendu.fete([kits()[0].m, "#fff", "#ffd54a"]);
+            Son.but && Son.but();
+          }
+          T.B.y = L + 0.2 + Math.min(1.3, (t - TT - 0.08 - tf) * 4);
+          T.B.z = Math.max(0.11, haut - (t - TT - 0.08 - tf) * 2.4);
+          T.S.filet = { g: L, x: cx, z: Math.max(0.3, T.B.z), a: Math.max(0, 0.75 - (t - TT - tf) * 0.7) };
+          if (!F.c && t > TT + tf + 0.35) {
+            F.c = 1;
+          }
+          if (F.c) {
+            Cine.geste(tir, "course");
+            Cine.aller(tir, tir.x + (tir.x > 0 ? 5 : -5), tir.y + 3, 5.4, dt);
+            for (const q of [p, c1, c2, c3]) if (q !== tir) Cine.aller(q, tir.x - 1.4 * (q.k - 2), tir.y - 2.2, 6, dt);
+          }
+        }
+      }
+      for (const q of [d1, d2, d3]) if (t < TT) Cine.aller(q, lp(q.x, X1, 0.02), Math.min(L - 3, q.y + 0.04), 1.6, dt, PI);
+      else {
+        q.vx *= 0.9;
+        q.vy *= 0.9;
+        if (net) Cine.geste(q, "triste");
+      }
+    }
+    const cam = (x, y, h, tx, ty, tz, hf, v) => ({ x, y, h, tx, ty, tz, hf, v });
+    return { T, pas, dur: (T1 + tf + 1.5) * (ral ? 1.7 : 1), o: { kits: a.kits ? a.eux ? [a.kits[1], a.kits[0]] : a.kits : kits(), age: age() }, cams() {
+      const s = Math.sign(X0 || 1), B = T.B, z = cl(t / 2.6, 0, 1);
+      if (g === 0) {
+        const u = cl((t - (pd ? 1.5 : 1)) / 1.1, 0, 1), k = u * u * (3 - 2 * u), q = pd && t > 1.6 ? rec : p, dx = cx * 0.4 - q.x, dy = L - q.y, n = Math.hypot(dx, dy) || 1, ux = dx / n, uy = dy / n, rc = lp(8.2, 6.6, k), h = 3.5 + a.d * 0.05;
+        F.qx = F.qx === void 0 ? q.x : F.qx + (q.x - F.qx) * 0.12;
+        F.qy = F.qy === void 0 ? q.y : F.qy + (q.y - F.qy) * 0.12;
+        const X9 = F.qx - ux * rc + uy * s * 1.5, Y9 = F.qy - uy * rc - ux * s * 1.5, tx = lp(F.qx, cx * 0.4, 0.45 + k * 0.2), ty = lp(F.qy, L, 0.45 + k * 0.2);
+        return [cam(X9, Y9, h, tx, ty, 0.9, lp(0.25, 0.23, k) * rc / Math.hypot(X9 - tx, Y9 - ty), 0.4)];
+      }
+      if (g === 1) return [cam(cx * 0.5, L + 6.4, 2.3, lp(p.x, B.x, 0.35), lp(p.y, B.y, 0.35), 1.1, 0.34, 0.5), cam(p.x - Math.sin(p.a) * 5.4 + 0.8, p.y - 5.4, 2.1, lp(p.x, B.x, 0.3), p.y + 2, 1.05, 0.4, 0.56)];
+      return [cam(X0 - s * 7, Y0 + 4.5, 1.1, tir.x, tir.y, 1.1, 0.4, 0.52), cam(cx, L + 7, 3.4, X1, Y1, 1, 0.26, 0.5)];
+    } };
+  }
+  function scCel(k, g) {
+    const T = Cine.monde([moiJ(), ...amis(g ? 8 : 5), ...inconnus(2).map((q, i) => ({ ...q, t: 1, gk: !i }))]), p = T.J[0], L = T.L;
+    fixeJ(p, 7, L - 13, 0.6);
+    T.J.slice(1).forEach((q, i) => {
+      if (q.t) fixeJ(q, -3 + i, L - 4, PI);
+      else fixeJ(q, 7 - (i % 4 - 1.5) * 3.2, L - 22 - Math.floor(i / 4) * 3, 0);
+    });
+    if (k === "coupeh") {
+      p.tro = 1;
+    }
+    T.B.y = L + 1;
+    const F = Cine.fete(T, p, { cel: k, dur: g ? 9.5 : 8, run: 1.1, mienne: k });
+    return { T, pas: (dt) => {
+      Cine.pas(F, dt);
+      if (k === "coupeh") Cine.geste(p, "coupeh");
+    }, dur: F.dur - 0.4, o: { kits: kits(), age: age() }, fete: F, cams: () => Cine.plans(F) };
+  }
+  const plan = (x, y, d, h, tz, hf, v, a = 0) => ({ x: x + Math.sin(PI + a) * d, y: y + Math.cos(PI + a) * d, h, tx: x, ty: y, tz, hf, v });
+  const mur = (c1, c2, t) => ({ X, W: W2, H, pj, poly, texte }) => {
+    const cl1 = Vis.lum(c1) > 0.55, fd = cl1 ? "#1b2233" : "#f1f2f4", tx = cl1 ? "#ffffff" : c1;
+    const g = X.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#1a1f2b");
+    g.addColorStop(1, "#0d1017");
+    X.fillStyle = g;
+    X.fillRect(0, 0, W2, H);
+    poly([[-14, -9, 0], [14, -9, 0], [14, 3, 0], [-14, 3, 0]], "#2a2f3b");
+    poly([[-7, 2.2, 0], [7, 2.2, 0], [7, 2.2, 4.6], [-7, 2.2, 4.6]], fd);
+    poly([[-7, 2.18, 0], [7, 2.18, 0], [7, 2.18, 0.3], [-7, 2.18, 0.3]], c1);
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+      const q = pj(-3.7 + j * 3.7, 2.1, 1.05 + i * 1.2);
+      if (q[3] > 1 && q[2] > 7) texte(String(t).toUpperCase().slice(0, 16), tx, q[0], q[1], q[2] * 0.34, q[2] * 3.2);
+    }
+  };
+  const rue = (nuit) => ({ X, W: W2, H, pj, poly, t }) => {
+    const g = X.createLinearGradient(0, 0, 0, H * 0.62);
+    g.addColorStop(0, nuit ? "#0a0f1f" : "#8fc3ea");
+    g.addColorStop(1, nuit ? "#3a2f55" : "#e6f1f8");
+    X.fillStyle = g;
+    X.fillRect(0, 0, W2, H);
+    poly([[-20, -10, 0], [20, -10, 0], [20, 16, 0], [-20, 16, 0]], nuit ? "#1f222c" : "#9aa0aa");
+    poly([[-20, 2.4, 0.02], [20, 2.4, 0.02], [20, 4.2, 0.02], [-20, 4.2, 0.02]], nuit ? "#2d313d" : "#c4c8cf");
+    const C0 = nuit ? ["#1b2032", "#232a40", "#171b2a"] : ["#d8b48a", "#b9c7d6", "#c98f78"];
+    for (let i = 0; i < 7; i++) {
+      const x = -15 + i * 5, h = 6 + i * 37 % 5;
+      poly([[x, 6, 0], [x + 4.6, 6, 0], [x + 4.6, 6, h], [x, 6, h]], C0[i % 3]);
+      for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) if ((i + a * b) % 4) poly([[x + 0.5 + a * 1.3, 5.98, 1.3 + b * 1.6], [x + 1.3 + a * 1.3, 5.98, 1.3 + b * 1.6], [x + 1.3 + a * 1.3, 5.98, 2.3 + b * 1.6], [x + 0.5 + a * 1.3, 5.98, 2.3 + b * 1.6]], nuit ? (i + a + b + Math.floor(t * 0.4)) % 5 ? "#f2c667" : "#39415a" : "#eef4f8");
+    }
+  };
+  function scDecor(d) {
+    const s = S(), c = C.club(), a = age();
+    let T, p, o = {}, cams, pas = (dt) => {
+      for (const q of T.J) q.ti += dt;
+    }, dur = 5, t = 0;
+    const base = (dt) => {
+      t += dt;
+      for (const q of T.J) q.ti += dt;
+    };
+    if (d.k === "mur") {
+      const n = d.nat ? App._natC(s.me.nat) : c;
+      T = Cine.monde([{ ...moiJ(), num: s.me.num }]);
+      p = T.J[0];
+      fixeJ(p, 0, 0, PI);
+      Cine.geste(p, d.t === "DIPLÔMÉ" ? "poing" : "mains");
+      pas = (dt) => {
+        base(dt);
+        if (t > 2.4 && p.cel !== "salut") Cine.geste(p, "salut");
+      };
+      o = { kits: kits(d.nat), decor: mur(n.c1, n.c2, d.t), fl: 0 };
+      cams = () => [plan(0, 0, 5.2 - t * 0.18, 1.5, 1.25, 0.62, 0.55, 0.12 * Math.sin(t * 0.6))];
+    } else if (d.k === "ville") {
+      const v = App._ville(), kp = d.cp && Vie.V().cp;
+      T = Cine.monde([{ ...moiJ(), lun: v.lun, cas: v.cas, cha2: v.cha2, t: 0 }, ...kp ? [{ peau: kp.peau, chev: kp.chev, sty: kp.sty === "tresses" ? "tresses" : "long", t: 1, ex: 1, ech: 0.95, nom: "", num: "" }] : []]);
+      p = T.J[0];
+      fixeJ(p, kp ? -0.45 : 0, 0, PI);
+      if (kp) fixeJ(T.J[1], 0.45, 0.05, PI);
+      let f = 0;
+      pas = (dt) => {
+        base(dt);
+        for (const q of T.J) {
+          q.y -= 1.05 * dt;
+          q.vy = -1.05;
+          q.ph = (q.ph || 0) + dt * 5;
+        }
+        if (d.fl) {
+          f -= dt;
+          if (f < 0) f = rd(0.25, 0.8);
+        }
+      };
+      o = { kits: [v, { m: kp ? kp.haut : "#7a1f3d", s: "#22252c", b: "#22252c", pan: 1, ml: kp ? kp.haut : "#7a1f3d", n: "transparent" }], decor: rue(!!d.fl), fl: 0, flash: 0 };
+      cams = () => {
+        o.flash = d.fl && f > 0 && f < 0.08 ? 0.7 : 0;
+        return [plan(0, p.y, 4.8, 1.5, 1.15, 0.6, 0.55, d.fl ? 0.35 : 0.18)];
+      };
+    } else if (d.k === "banc") {
+      T = Cine.monde([moiJ(), ...amis(3)]);
+      T.J.forEach((q, i) => {
+        fixeJ(q, (i - 1) * 0.95 + (i ? 0 : 0), 0, PI);
+        q.a = PI;
+        Cine.geste(q, "banc");
+      });
+      p = T.J[0];
+      pas = (dt) => {
+        base(dt);
+        for (const q of T.J) Cine.geste(q, "banc");
+      };
+      o = { kits: kits(), avant: ({ poly }) => {
+        poly([[-3.4, 0.55, 0], [3.6, 0.55, 0], [3.6, 0.55, 2.3], [-3.4, 0.55, 2.3]], "#1c2230");
+        poly([[-3.4, 0.55, 2.3], [3.6, 0.55, 2.3], [3.6, -0.75, 2.5], [-3.4, -0.75, 2.5]], "#2c3550");
+        poly([[-3.2, -0.22, 0.42], [3.4, -0.22, 0.42], [3.4, 0.4, 0.42], [-3.2, 0.4, 0.42]], c.c1);
+        poly([[-3.2, -0.22, 0.1], [3.4, -0.22, 0.1], [3.4, -0.22, 0.42], [-3.2, -0.22, 0.42]], "#11151f");
+      }, ag: 0.3 };
+      cams = () => [plan(p.x, 0, 4.6 - t * 0.16, 1.15, 0.85, 0.66, 0.55, 0.22)];
+    } else if (d.k === "bles") {
+      T = Cine.monde([moiJ(), { peau: "#c68e63", chev: "#3b2416", sty: "court", t: 1, nom: "", num: "" }, ...amis(1)]);
+      p = T.J[0];
+      fixeJ(p, -0.35, 40, PI * 0.86);
+      fixeJ(T.J[1], 0.75, 39.55, -PI * 0.42);
+      fixeJ(T.J[2], -1.5, 41, PI * 0.86);
+      pas = (dt) => {
+        base(dt);
+        Cine.geste(p, "assis");
+        Cine.geste(T.J[1], "accueil");
+        Cine.geste(T.J[2], "triste");
+      };
+      o = { kits: [kits()[0], { m: "#e9ebf1", s: "#c8102e", b: "#e9ebf1", pan: 1, ml: "#e9ebf1", n: "#c8102e" }], ag: 0.15 };
+      cams = () => [plan(0.1, 40, 4.6 - t * 0.12, 1.9, 0.62, 0.6, 0.55, 0.2)];
+    } else if (d.k === "tro") {
+      T = Cine.monde([{ ...moiJ(), tro: 1 }, ...amis(6)]);
+      p = T.J[0];
+      fixeJ(p, 0, 30, PI);
+      T.J.slice(1).forEach((q, i) => {
+        fixeJ(q, (i - 2.5) * 0.95 + (i < 3 ? -0.45 : 0.45), 30.9 + i % 2 * 0.5, PI);
+        Cine.geste(q, i % 2 ? "saute" : "poing");
+      });
+      let f = 0;
+      pas = (dt) => {
+        base(dt);
+        p.tro = 1;
+        Cine.geste(p, "coupeh");
+        if (!f) {
+          f = 1;
+          Rendu.fete([c.c1, c.c2, "#ffd54a", "#fff"]);
+        }
+      };
+      o = { kits: kits(), ag: 1, fl: 9 };
+      cams = () => [plan(0, 30, 5.6, 1.2, 1.7, 0.44, 0.6, 0.25 * Math.sin(t * 0.7))];
+    } else if (d.k === "riv") {
+      const x = s.riv || { peau: "#7a4c34" };
+      T = Cine.monde([moiJ(), { peau: x.peau || "#7a4c34", chev: "#17110f", sty: "court", t: 1, nom: "", num: 10 }]);
+      p = T.J[0];
+      fixeJ(p, -0.75, 30, PI * 1.03);
+      fixeJ(T.J[1], 0.75, 30, PI * 0.97);
+      pas = (dt) => {
+        base(dt);
+        T.J.forEach((q) => Cine.geste(q, "croise"));
+      };
+      o = { kits: kits(), ag: 0.6 };
+      cams = () => [plan(-0.75, 30, 3.2, 1.5, 1.3, 0.92, 0.52, 0.1), plan(0.75, 30, 3.2, 1.5, 1.3, 0.92, 0.52, -0.1)];
+    } else if (d.k === "gala") return Gala.scene(d.f);
+    else if (d.k === "cel") return scCel(d.c || "hommage", 0);
+    else {
+      T = Cine.monde([moiJ(), ...amis(3)]);
+      T.B.off = 0;
+      p = T.J[0];
+      fixeJ(p, -6, 40, PI * 0.5);
+      T.J.slice(1).forEach((q, i) => {
+        fixeJ(q, -4 + i * 4, 43.5 + i * 0.3, PI);
+        Cine.geste(q, i % 2 ? "applaudit" : "attend");
+      });
+      pas = (dt) => {
+        base(dt);
+        const x = -6 + t * 2.5, y = 40 + Math.sin(t * 3.1) * 0.9;
+        Cine.aller(p, x, y, 3.6, dt);
+        T.B.x = p.x + Math.sin(p.a) * 0.65;
+        T.B.y = p.y + Math.cos(p.a) * 0.65;
+        T.B.z = 0.11;
+      };
+      o = { kits: kits(), ag: 0.1, avant: ({ poly }) => {
+        for (let i = 0; i < 6; i++) {
+          const x = -5 + i * 2.05, y = 40 + (i % 2 ? 0.55 : -0.55);
+          poly([[x - 0.16, y, 0], [x + 0.16, y, 0], [x, y, 0.42]], "#ff7a1a");
+        }
+      } };
+      cams = () => [plan(p.x + 0.6, p.y, 5.6, 1.7, 1, 0.5, 0.54, 0.6)];
+    }
+    return { T, pas, dur, o: { age: a, ...o }, cams };
+  }
+  const scene = (q) => q.s === "b" ? scBut(q.a, q.g || 0, q.ral) : q.s === "c" ? scCel(q.c, q.g) : q.s === "d" ? scDecor(q.d || { k: "entr" }) : null;
+  const optR = () => {
+    const c = C.club(), s = S();
+    return { stade: !C.prem0() && C.cat() < 3 ? 1 : c.r < 50 ? 1 : c.r < 64 ? 2 : c.r < 81 ? 3 : 4, c1: c.c1, c2: c.c2, nuit: s.y % 2, pub: [(s.me.dos + " " + s.me.num).toUpperCase(), c.n.toUpperCase(), "ALLEZ"], tx1: "#fff" };
+  };
+  const DECO = { kar: ["#14323a", '<rect x="14" y="16" width="72" height="44" rx="3" fill="#1f5c4a" stroke="#c9a06a" stroke-width="2.4"/><path d="M24 48l14-18 10 8 20-14" stroke="#fff" stroke-width="1.6" fill="none"/><circle cx="24" cy="48" r="2.4" fill="#ffd54a"/><circle cx="68" cy="24" r="2.4" fill="#ff7a6a"/>'], zo: ["#7a2410", '<path d="M0 0h100v100H0z" fill="#8f2c12"/><path d="M50 40 0 10v24zM50 40l50-34v26zM50 40 14 100h26zM50 40l40 60H62z" fill="#f2a01c" opacity=".55"/>'], lil: ["#4a1f52", '<circle cx="50" cy="44" r="34" fill="none" stroke="#ffd9f2" stroke-width="4"/><circle cx="50" cy="44" r="39" fill="none" stroke="#ff8ad1" stroke-width="1" opacity=".7"/>'], bti: ["#243b4a", '<rect x="0" y="62" width="100" height="38" fill="#8a4a2f"/><rect x="6" y="44" width="88" height="30" rx="7" fill="#b8653f"/><rect x="12" y="12" width="26" height="18" fill="#dfe8ee"/><path d="M15 27l7-8 5 5 4-4 5 7z" fill="#5f9a6a"/>'], mam: ["#5b4a2a", '<rect width="100" height="100" fill="#6f7f5a"/><rect x="0" y="66" width="100" height="34" fill="#c79a62"/><rect x="66" y="40" width="22" height="24" rx="3" fill="#c93636"/><path d="M70 38c0-6 4-4 3-10M78 38c0-6 4-4 3-10" stroke="#fff" stroke-width="1.4" fill="none" opacity=".7"/>'], sta: ["#0f1c36", '<g fill="#4ea1ff"><rect x="12" y="40" width="9" height="30"/><rect x="25" y="28" width="9" height="42"/><rect x="66" y="34" width="9" height="36"/><rect x="79" y="18" width="9" height="52"/></g><path d="M12 24h76" stroke="#ffd54a" stroke-width="1" stroke-dasharray="3 3"/>'], gra: ["#4f3a4a", '<rect width="100" height="100" fill="#6a4f63"/><circle cx="22" cy="24" r="10" fill="#f3e3c3"/><path d="M22 18v6l4 3" stroke="#3a2a12" stroke-width="1.4" fill="none"/><path d="M60 8h34v26H60z" fill="#f3d9a6"/><path d="M63 31l8-12 7 8 5-5 8 9z" fill="#5f9a6a"/>'], col: ["#1c2b57", '<rect x="8" y="10" width="22" height="30" fill="#e5202b"/><circle cx="19" cy="25" r="6" fill="#fff"/><rect x="68" y="14" width="24" height="16" fill="#ffd54a"/><path d="M0 70h100v30H0z" fill="#31457f"/>'], voy: ["#2b5f8a", '<path d="M0 60 26 34l16 14 20-26 38 38v40H0z" fill="#1f7a4d"/><circle cx="80" cy="18" r="8" fill="#ffd54a"/><path d="M0 74h100v26H0z" fill="#6a717c"/>'] };
+  function tete(i) {
+    const b = Vis.face({ peau: i.p, sty: i.s, chev: i.c, barbe: i.b, lun: i.l, fem: i.x, age: i.a || 28, haut: i.h, fond: "transparent" }), pe = i.p || "#a9714b";
+    return b.replace("</svg>", `<g class="vbo"><ellipse cx="30" cy="35.3" rx="4.7" ry="2.5" fill="${pe}"/><ellipse class="vbx" cx="30" cy="35.7" rx="3.3" ry="2.1" fill="#4a1216"/><path d="M27.6 34.5h4.8" stroke="#fff" stroke-width=".8" stroke-linecap="round"/></g></svg>`);
+  }
+  const plateau = (i) => {
+    const d = DECO[i.k] || DECO.lil;
+    return `<svg class="vfd" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="100" height="100" fill="${d[0]}"/>${d[1]}</svg><div class="vft">${tete(i)}</div>`;
+  };
+  let L0 = null;
+  const COEUR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21S3 14.6 3 8.6A4.8 4.8 0 0 1 12 6.300 4.800 4.800 0 0 1 21 8.600C21 14.600 12 21 12 21z"/></svg>', BULLE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a1.600 1.600 0 0 1 1.600 1.600v10a1.600 1.600 0 0 1-1.600 1.600h-8L6.400 21.600v-4.400H4a1.600 1.600 0 0 1-1.600-1.600v-10A1.600 1.600 0 0 1 4 4z"/></svg>', SONI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4.5V4.5L7 9H3z"/><path d="M15.5 8.2a5 5 0 0 1 0 7.6M18.2 5.4a9 9 0 0 1 0 13.2" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>', PART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4.500 21.500 12 13 19.500V15c-5 0-8 1.500-10 4.500 .5-6 3.500-9.500 10-10z"/></svg>';
+  function ouvrir(u, fin) {
+    const s = S(), X = s.vid || [], i0 = X.findIndex((v2) => v2.u === +u);
+    if (i0 < 0) return null;
+    if (L0) L0.sortir(1);
+    const el = document.createElement("div");
+    el.className = "vdo";
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-label", "Vidéo");
+    document.body.append(el);
+    let ix = i0, v, I, raf = 0, q = 0, t = 0, lt = 0, sc = null, dur = 3, pause = 0, mots = [], fl = 0, vues = 0, aime = 0, ouv = 1, bt = 0, cot = 0, liee = 0, mt = null, vm = -1, vfin = 1, vn = 0, dep = 0, att = 0;
+    const son = () => Voix.ouvert(), SOL = { oui: "Son", mus: "Sans voix", non: "Muet" }, $ = (z) => el.querySelector(z), calme = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion:reduce)").matches;
+    function charger(n) {
+      ix = n;
+      v = X[ix];
+      I = inf(v.i);
+      if (!v.sc || !v.sc.length) v.sc = ancienne(v);
+      v.ne = 0;
+      aime = v.li ? 1 : 0;
+      vues = v.v;
+      el.innerHTML = `<canvas class="vdc"></canvas><div class="vdf" hidden></div><div class="vds2" hidden></div><div class="vdb">${v.sc.map(() => "<i><s></s></i>").join("")}</div><div class="vdh"><span class="av">${I.moi ? Vis.face({ peau: s.me.peau, sty: s.me.sty, chev: C.CHEV[s.me.chev] || s.me.chev, barbe: s.me.barbe, age: C.age(), haut: C.club().c1, fond: "#fbe8a6" }) : Vis.face({ peau: I.p, sty: I.s, chev: I.c, barbe: I.b, lun: I.l, fem: I.x, age: I.a || 28, haut: I.h, fond: I.f || "#dfe3ea" })}</span><div><b>${E(I.n)}</b><small>${quand(v)}</small></div><i class="vsl" hidden></i><button class="vdx" aria-label="Fermer">✕</button></div><p class="vdt" aria-live="off"></p><p class="ved" aria-hidden="true"></p><div class="vdl"><button class="vli" aria-pressed="${!!aime}" aria-label="J’aime">${COEUR}<span></span></button><button class="vco" aria-label="Commentaires">${BULLE}<span>${v.co.length * 37 + ri(3, 30)}</span></button><button class="vso" aria-pressed="${son()}" aria-label="Le son de la vidéo">${SONI}<span>${{ oui: "Son", mus: "Sans voix", non: "Muet" }[Voix.etat()] || "Son"}</span></button><button class="vpa" aria-label="Vidéo suivante">${PART}<span>Suivante</span></button></div><div class="vdz">${v.k === "edit" ? `<button class="vmu" aria-label="Changer de musique"><i>♪</i><span>${E(Voix.funkInfo(v.sc[0].g).nom)}</span></button>` : ""}<b>${E(v.t)}</b><small><em class="vvu"></em> vues</small></div><button class="vge" hidden>Touche ici pour entendre la voix</button><div class="vdk"></div><div class="vdp" hidden></div><button class="vd1" aria-label="Séquence précédente"></button><button class="vd2" aria-label="Séquence suivante"></button>`;
+      const cv = $("canvas");
+      Rendu.lier(cv);
+      Rendu.options(optR());
+      Rendu.taille();
+      Rendu.vider();
+      liee = 1;
+      if (!el.dataset.ge) {
+        el.dataset.ge = 1;
+        el.addEventListener("click", (e) => {
+          if (!att || e.target.closest && e.target.closest(".vdx,.vso,.vpa")) return;
+          att = 0;
+          parle(q);
+        }, true);
+      }
+      $(".vdx").onclick = () => sortir();
+      $(".vli").onclick = () => {
+        aime = aime ? 0 : 1;
+        v.li = aime;
+        $(".vli").setAttribute("aria-pressed", !!aime);
+        compteurs();
+        Sauve.garder();
+      };
+      $(".vco").onclick = () => coms();
+      $(".vpa").onclick = () => suivante();
+      $(".vso").onclick = () => {
+        const e = Voix.tourner();
+        $(".vso").setAttribute("aria-pressed", son());
+        $(".vso span").textContent = SOL[e];
+        Sauve.garder();
+        if (e === "oui") {
+          if (v.k === "edit") seq(q);
+          else {
+            Voix.musique(v.i, 0.045);
+            parle(q);
+          }
+        } else if (e === "mus") {
+          Voix.taire();
+          vfin = 1;
+          vm = -1;
+          fl = -1;
+        } else {
+          Voix.taire();
+          Voix.couper();
+          vfin = 1;
+          vm = -1;
+        }
+      };
+      const vmu = $(".vmu");
+      if (vmu) vmu.onclick = (e) => {
+        e.stopPropagation();
+        const z = v.sc[0];
+        z.g = Voix.funkInfo((z.g | 0) + 1).i;
+        vmu.lastElementChild.textContent = Voix.funkInfo(z.g).nom;
+        Sauve.garder();
+        seq(0);
+      };
+      if (son() && v.k !== "edit") Voix.musique(v.i, 0.045);
+      for (const [z, d] of [[".vd1", -1], [".vd2", 1]]) {
+        let a = 0, y0 = 0;
+        const b = $(z);
+        b.onpointerdown = (e) => {
+          a = performance.now();
+          y0 = e.clientY;
+          pause = 1;
+          clearTimeout(dep);
+          dep = setTimeout(() => {
+            dep = 0;
+            Voix.pauser(1);
+          }, 300);
+        };
+        b.onpointerup = (e) => {
+          pause = 0;
+          if (dep) {
+            clearTimeout(dep);
+            dep = 0;
+          } else Voix.pauser(0);
+          const dy = e.clientY - y0;
+          if (Math.abs(dy) > 60) {
+            dy < 0 ? suivante() : precedente();
+            return;
+          }
+          if (performance.now() - a < 280) aller(q + d);
+        };
+        b.onpointercancel = () => {
+          pause = 0;
+          if (dep) {
+            clearTimeout(dep);
+            dep = 0;
+          } else Voix.pauser(0);
+        };
+        b.onclick = (e) => {
+          if (!e.detail) aller(q + d);
+        };
+      }
+      seq(0);
+      compteurs();
+    }
+    const quand = (v2) => {
+      const n = s.y * 100 + s.sea.i - (v2.sm || 0);
+      return v2.i === "moi" ? "Ta chaîne" : n <= 0 ? `il y a ${ri(1, 9)} h` : n < 2 ? "hier" : n < 9 ? `il y a ${n} matchs` : "il y a longtemps";
+    };
+    function compteurs() {
+      const a = Math.round(vues * 0.071) + aime;
+      $(".vli span").textContent = nb(a);
+      $(".vvu").textContent = nb(vues);
+    }
+    function parle(n) {
+      Voix.taire();
+      vm = -1;
+      vfin = 1;
+      att = 0;
+      {
+        const c = $(".vge");
+        if (c) c.hidden = true;
+      }
+      if (!son()) return;
+      const L = v.sc.slice(n).map((z) => ({ t: z.t, q: v.i, l: "fr" })), id = ++vn, tout = Voix.claude;
+      vfin = 0;
+      const X2 = Voix.parler(tout ? L : L.slice(0, 1), { ligne: (i, ms2) => {
+        if (id !== vn || !ouv) return;
+        if (ms2) dur = Math.max(dur, ms2 / 1e3 + 0.3);
+        if (tout && n + i !== q) seq(n + i, 1);
+        vfin = 0;
+      }, mot: (i, w) => {
+        if (id === vn && n + i === q) vm = w;
+      }, fin: () => {
+        if (id === vn) vfin = 1;
+      }, geste: () => {
+        if (!ouv || id !== vn && vn) return;
+        att = 1;
+        const c = $(".vge");
+        if (c) c.hidden = false;
+      } });
+      if (!X2) vfin = 1;
+    }
+    function seq(n, dv) {
+      q = n;
+      t = 0;
+      vm = -1;
+      const z = v.sc[q];
+      if (mt) {
+        mt.fin();
+        mt = null;
+      }
+      $(".ved").textContent = "";
+      if (z.s === "e") {
+        Voix.taire();
+        vfin = 1;
+        $(".vdp").hidden = true;
+        $(".vdf").hidden = true;
+        $(".vds2").hidden = true;
+        $(".vdt").innerHTML = "";
+        sc = null;
+        dur = Voix.funkInfo(z.g).dur - 0.12;
+        mots = [];
+        Rendu.vider();
+        mt = edit(z, $("canvas"), $(".ved"), son() ? Voix.funk(z.g) : null);
+        return;
+      }
+      $(".vdp").hidden = true;
+      $(".vdt").hidden = false;
+      sc = scene(z);
+      Rendu.vider();
+      const f = !sc && z.s === "f", st = z.s === "s";
+      $(".vdf").hidden = !f && !st;
+      $(".vds2").hidden = !st;
+      if (f || st) $(".vdf").innerHTML = plateau(I);
+      $(".vdt").classList.toggle("haut", f);
+      if (st) {
+        $(".vdf").classList.add("petit");
+        $(".vds2").innerHTML = z.l.map((l) => `<div><span>${E(l[0])}</span><b data-n="${E(l[1])}">${E(l[1])}</b></div>`).join("");
+      } else $(".vdf").classList.remove("petit");
+      mots = String(z.t || "").split(/\s+/);
+      dur = Math.max(sc ? Math.min(sc.dur, z.s === "c" ? 8 : 9) : 2, mots.length * 0.31 + 0.9);
+      $(".vdt").innerHTML = "";
+      fl = -1;
+      el.querySelectorAll(".vdb s").forEach((b, i) => b.style.width = i < q ? "100%" : "0");
+      if (sc && !f) Son.actif = son() ? s.opt.snd : 0;
+      if (!dv) parle(n);
+    }
+    function aller(n) {
+      if (n < 0) return seq(0);
+      if (n >= v.sc.length) return bout();
+      seq(n);
+    }
+    function legende() {
+      if (!mots.length) return;
+      const n = Math.min(mots.length - 1, !vfin && son() ? Math.max(0, vm) : vm >= 0 ? mots.length - 1 : Math.floor(t / 0.31)), g = Math.floor(n / 6) * 6;
+      if (n === fl) return;
+      if (Math.floor(fl / 6) !== Math.floor(n / 6) || fl < 0) $(".vdt").innerHTML = mots.slice(g, g + 6).map((m) => `<span>${E(m)}</span>`).join(" ");
+      fl = n;
+      $(".vdt").querySelectorAll("span").forEach((e, i) => e.className = g + i === n ? "von" : g + i < n ? "vdi" : "");
+    }
+    function boucle(n) {
+      var _a;
+      if (!ouv) return;
+      raf = requestAnimationFrame(boucle);
+      const dt = cl((n - lt) / 1e3, 0, 0.05);
+      lt = n;
+      if (pause) return;
+      t += dt;
+      const z = v.sc[q];
+      if (!z || !$(".vdp").hidden) return;
+      legende();
+      const b = el.querySelectorAll(".vdb s")[q];
+      if (b) b.style.width = cl(t / dur * 100, 0, 100) + "%";
+      if (mt) {
+        mt.pas(dt);
+        t = mt.t;
+      } else if (sc) {
+        sc.pas(dt);
+        sc.o.stade = (_a = sc.o.stade) != null ? _a : optR().stade;
+        Rendu.cine(sc.T, sc.o, dt, sc.cams());
+      } else {
+        bt -= dt;
+        const p = son() ? !vfin && vm >= 0 : t < mots.length * 0.31;
+        if (bt < 0) {
+          bt = 0.07 + R() * 0.09;
+          const m = $(".vbx"), g = $(".vbo");
+          if (g) g.style.display = p && R() < 0.72 ? "" : "none";
+          if (m) m.setAttribute("ry", (1.1 + R() * 1.7).toFixed(1));
+        }
+        const f = $(".vft");
+        if (f && !calme) f.style.transform = `translate(${(Math.sin(t * 2.1) * 1.6).toFixed(2)}%,${(Math.abs(Math.sin(t * 4.4)) * -1.3 * (p ? 1 : 0.2)).toFixed(2)}%) rotate(${(Math.sin(t * 1.7) * 1.8).toFixed(2)}deg)`;
+      }
+      vues += Math.max(0.03, v.mx ? (v.mx - v.v) * 45e-5 : 0.2) * (dt * 60) * R();
+      cot -= dt;
+      if (cot < 0) {
+        cot = 0.5;
+        compteurs();
+        if (R() < 0.36) bulle();
+      }
+      if (t >= dur && vfin) aller(q + 1);
+    }
+    function bulle() {
+      const k = $(".vdk"), av = k && k.lastChild && k.lastChild.textContent, c = pk(v.co.filter((x) => x[0] + " " + x[1] !== av));
+      if (!k || !c || k.children.length > 1) return;
+      const d = document.createElement("p");
+      d.innerHTML = `<b>${E(c[0])}</b> ${E(c[1])}`;
+      k.append(d);
+      while (k.children.length > 2) k.firstChild.remove();
+      setTimeout(() => d.remove(), 3600);
+    }
+    function coms() {
+      const p = $(".vdp");
+      Voix.taire();
+      vfin = 1;
+      p.hidden = false;
+      $(".vdt").hidden = true;
+      p.innerHTML = `<div class="vpc"><b>Commentaires</b><div class="vcl">${v.co.map((c) => `<p${c[2] ? ` class="${c[2] === 1 ? "toi" : "rep"}"` : ""}><b>${E(c[0])}</b> ${E(c[1])}</p>`).join("")}</div><form class="vfo"><input id="v-com" type="text" maxlength="160" autocomplete="off" placeholder="Écris un commentaire" aria-label="Ton commentaire"><button class="gb">Envoyer</button></form><button class="gb al" data-z="r">Reprendre la vidéo</button></div>`;
+      p.querySelector("[data-z=r]").onclick = () => {
+        p.hidden = true;
+        $(".vdt").hidden = false;
+        seq(q);
+      };
+      p.querySelector("form").onsubmit = (e) => {
+        e.preventDefault();
+        const r = commenter(v, p.querySelector("input").value);
+        if (!r) return;
+        Sauve.garder();
+        coms();
+        const l = p.querySelector(".vcl");
+        l.scrollTop = 0;
+      };
+    }
+    function bout() {
+      if (mt) {
+        mt.fin();
+        mt = null;
+        $(".ved").textContent = "";
+        Voix.couper();
+      }
+      Voix.taire();
+      vfin = 1;
+      if (vues > v.v) v.v = Math.round(vues);
+      const p = $(".vdp");
+      p.hidden = false;
+      $(".vdt").hidden = true;
+      const n = X[ix + 1];
+      p.innerHTML = `<div class="vpc"><b>${E(v.t)}</b>${v.i === "moi" || v.r ? v.r ? `<p>${Vie.REP[v.r][0]}. ${Vie.REP[v.r][1]}</p>` : "" : `<div class="vpr">${Object.entries(Vie.REP).map(([k, r]) => `<button data-r="${k}">${r[0].replace("Tu ", "").replace(/^./, (m) => m.toUpperCase())}</button>`).join("")}</div>`}<button class="gb al" data-z="e">Revoir</button>${n ? '<button class="gb" data-z="n">Vidéo suivante</button>' : ""}<button class="gb al" data-z="x">Fermer</button></div>`;
+      p.querySelector("[data-z=e]").onclick = () => seq(0);
+      if (n) p.querySelector("[data-z=n]").onclick = suivante;
+      p.querySelector("[data-z=x]").onclick = () => sortir();
+      p.querySelectorAll("[data-r]").forEach((b) => b.onclick = () => {
+        const r = Vie.reagir(v.u, b.dataset.r);
+        if (r) {
+          Sauve.garder();
+          bout();
+        }
+      });
+    }
+    function suivante() {
+      if (vues > v.v) v.v = Math.round(vues);
+      if (ix + 1 < X.length) charger(ix + 1);
+      else sortir();
+    }
+    function precedente() {
+      if (ix > 0) charger(ix - 1);
+      else seq(0);
+    }
+    function sortir(muet) {
+      if (!ouv) return;
+      ouv = 0;
+      cancelAnimationFrame(raf);
+      Voix.taire();
+      Voix.couper();
+      Voix.pauser(0);
+      Voix.surSon = null;
+      Son.actif = s.opt.snd;
+      removeEventListener("resize", rz);
+      removeEventListener("keydown", tk);
+      if (vues > v.v) v.v = Math.round(vues);
+      el.remove();
+      L0 = null;
+      Son.silence && Son.silence();
+      Sauve.garder();
+      if (!muet && fin) fin();
+    }
+    const rz = () => {
+      if (liee) Rendu.taille();
+    }, tk = (e) => {
+      if (e.target && e.target.tagName === "INPUT") return;
+      if (e.key === "Escape") sortir();
+      else if (e.key === "ArrowRight") aller(q + 1);
+      else if (e.key === "ArrowLeft") aller(q - 1);
+      else if (e.key === " ") {
+        e.preventDefault();
+        pause = pause ? 0 : 1;
+      }
+    };
+    addEventListener("resize", rz);
+    addEventListener("keydown", tk);
+    L0 = { el, sortir, seq, aller, suivante, get v() {
+      return v;
+    }, get q() {
+      return q;
+    }, set t(x) {
+      t = x;
+    }, get t() {
+      return t;
+    } };
+    charger(i0);
+    lt = performance.now();
+    raf = requestAnimationFrame(boucle);
+    return L0;
+  }
+  const RC = { mal: [["Eh, on reste polis", "Il a mal dormi ou quoi ?", "Capture d’écran faite. Désolé."], "su-3 di-1"], bien: [["IL A RÉPONDU. Je ne me lave plus les yeux", "Quel gentil", "Même ma mère a mis un cœur"], "su+3 mo+1"], rire: [["Il est drôle en plus", "J’ai ri tout seul dans le bus", "Prenez-lui aussi la médaille de l’humour"], "su+3 mo+2"], quest: [["Il pose des questions, comme nous", "Je réponds oui, au hasard", "Bonne question. Mon cousin sait. Il dort."], "su+2"], but: [["Je note l’heure et la date", "Capture d’écran. On vérifie samedi", "Il l’a dit, donc c’est vrai"], "su+3"], rien: [["Il écrit ses commentaires lui-même ??", "Première fois que je suis dans le même fil que lui", "Ses fautes sont plus belles que les miennes", "Je l’ai lu avec sa voix"], "su+2"] };
+  const RI = { kar: "Je l’ajoute au tableau. Avec une flèche.", zo: "IL A COMMENTÉ. OUVREZ LES FENÊTRES !", lil: "Je te réponds en soixante secondes.", bti: "— C’est lui ? — C’est lui.", mam: "Mange bien, et couvre-toi.", sta: "Un commentaire. C’est cent pour cent de plus qu’hier.", gra: "Tu écris petit, mon grand. Mais merci.", col: "Je l’ai montré à toute la classe !!!", voy: "Je passe te voir au prochain match. J’amène les frites." };
+  function commenter(v, x) {
+    x = String(x || "").replace(/\s+/g, " ").trim().slice(0, 160);
+    if (!x || v.co.filter((c) => c[2] === 1).length >= 5) return null;
+    const t = x.toLowerCase(), k = /\b(nul|nulle|nuls|idiot|débile|bête|moche|ferme|tais|menteur|connard|con|abruti|honte|pourri|merde)\b/.test(t) ? "mal" : /😂|🤣|\b(mdr|ptdr|lol|haha+|hihi)\b/.test(t) ? "rire" : /\?/.test(t) ? "quest" : /\b(but|buts|marquer|marque|promis|promets|prochain|samedi|gagner)\b/.test(t) ? "but" : /❤|💪|🙏|\b(merci|bravo|force|super|top|courage|respect|amour|bisous|génial)\b/.test(t) ? "bien" : "rien", r = RC[k], de = S().me.fn + " " + S().me.ln, L = [[de, x, 1], ...pk([1, 2]) === 2 ? [[pk(PS), pk(r[0]), 2], [pk(PS), pk(r[0]), 2]] : [[pk(PS), pk(r[0]), 2]]];
+    if (L.length > 2 && L[1][1] === L[2][1]) L.pop();
+    if (v.i !== "moi" && R() < 0.55) L.push([inf(v.i).n, RI[v.i] || RI.lil, 2]);
+    v.co = [...L, ...v.co].slice(0, 16);
+    if (!v.cm) {
+      v.cm = 1;
+      Scn.appliquer(r[1]);
+      V().ab = Math.round(V().ab * 1.012 + 6);
+      v.mx = Math.round((v.mx || v.v) * 1.12);
+    }
+    return k;
+  }
+  function ancienne(v) {
+    const f = faits(null), i = v.i;
+    return [{ s: "f", t: pk(IN[i] || IN.lil) }, { s: "f", t: v.t + "." }, { s: "d", t: `${f.ln}, ${f.age} ans, ${f.po}, ${f.club}.`, d: { k: v.k === "ble" ? "bles" : v.k === "banc" || v.k === "bad" ? "banc" : "entr" } }, ...f.sm ? [{ s: "f", t: `Cette saison : ${pl(f.sm, "match")}, ${pl(f.sb, "but")}, ${pl(f.sp, "passe")}.` }] : [], { s: "f", t: pk(OU[i] || OU.lil) }];
+  }
+  const VG = /* @__PURE__ */ new Map();
+  function vignettes() {
+    const L = [...document.querySelectorAll("canvas[data-vg]")].filter((c) => !c.dataset.ok);
+    let i = 0;
+    const un = () => {
+      const c = L[i++];
+      if (!c) return;
+      if (c.isConnected) {
+        const u = +c.dataset.vg, v = (S().vid || []).find((x) => x.u === u);
+        c.dataset.ok = 1;
+        try {
+          if (VG.has(u)) {
+            const im = VG.get(u), x = c.getContext("2d");
+            c.width = im.width;
+            c.height = im.height;
+            x.drawImage(im, 0, 0);
+          } else if (v) {
+            const z = v.k === "edit" && v.sc[0].P.find((q) => q.s === "b") || (v.sc || []).find((q) => q.s === "c") || (v.sc || []).find((q) => q.s === "b") || (v.sc || []).find((q) => q.s === "d") || { s: "d", d: { k: v.k === "ble" ? "bles" : v.k === "banc" || v.k === "bad" ? "banc" : "entr" } }, sc = scene(z), w = c.clientWidth || 320, h = c.clientHeight || 180, op = optR();
+            const am = Son.actif;
+            Son.actif = 0;
+            for (let k = 0; k < (z.s === "c" ? 66 : z.s === "b" ? 40 : 20); k++) sc.pas(0.05);
+            Son.actif = am;
+            Rendu.photo(c, w, h, Math.min(1.6, devicePixelRatio || 1), op, () => Rendu.cine(sc.T, { ...sc.o, stade: op.stade }, 0, sc.cams().slice(0, 1).map((q) => ({ ...q, hf: q.hf * 1.05 }))));
+            const m = document.createElement("canvas");
+            m.width = c.width;
+            m.height = c.height;
+            m.getContext("2d").drawImage(c, 0, 0);
+            if (VG.size > 20) VG.clear();
+            VG.set(u, m);
+          }
+        } catch (e) {
+          if (window.console) console.error("vignette", e);
+        }
+      }
+      setTimeout(un, 16);
+    };
+    setTimeout(un, 30);
+  }
+  const MOTS = { hat: "x3 !", but: "BUT !", pd: "LA PASSE", top: "WOW", moy: "ALORS ?", bad: "AÏE…", banc: "SÉRIEUX ?", tro: "CHAMPION", ble: "OUTCH", club: "OFFICIEL", jeu: "QUOI ?!", sel: "APPELÉ", pro: "AVEC LES PROS", aff: "SCANDALE", fam: "LOIN DU TERRAIN", dip: "DIPLÔMÉ", up: "DE RETOUR", down: "POURQUOI ?", riv: "QUI ?", sys: "NOUVEAU", grp: "ÇA BOUGE", nx: "AVANT-MATCH", cel: "MA CÉLÉBRATION", pri: "LE PRIX", edit: "ÉDIT" };
+  function carte(v) {
+    const i = inf(v.i);
+    return `<div class="vca"><button class="vcv" data-a="vop" data-v="${v.u}" aria-label="Ouvrir la vidéo : ${E(v.t)}"><canvas data-vg="${v.u}"></canvas><b>${MOTS[v.k] || "?!"}</b><i></i>${v.ne ? "<em>nouveau</em>" : ""}</button><div class="vci"><span class="av">${i.moi ? Vis.face({ peau: S().me.peau, sty: S().me.sty, chev: C.CHEV[S().me.chev] || S().me.chev, age: C.age(), haut: C.club().c1, fond: "#fbe8a6" }) : Vis.face({ peau: i.p, sty: i.s, chev: i.c, barbe: i.b, lun: i.l, fem: i.x, age: i.a || 28, haut: i.h, fond: i.f || "#dfe3ea" })}</span><div><b>${E(v.t)}</b><small>${E(i.n)} · ${nb(v.v)} vues</small></div></div>${v.co.slice(0, 2).map((c) => `<p class="s" style="margin-top:.08rem"><b style="color:var(--tx);font-weight:500">${E(c[0])}</b> ${E(c[1])}</p>`).join("")}${v.i === "moi" ? "" : v.r ? `<span class="et" style="margin-top:.12rem">${Vie.REP[v.r][0]}</span>` : `<div class="jx">${Object.entries(Vie.REP).map(([k, r]) => `<button class="et" style="border:0;min-height:.76rem" data-a="vid" data-v="${v.u}:${k}">${r[0].replace("Tu ", "").replace(/^./, (m) => m.toUpperCase())}</button>`).join("")}</div>`}</div>`;
+  }
+  const peutPub = () => {
+    const r = S().res.slice(-1)[0];
+    return r && r.b ? r : null;
+  };
+  function publier() {
+    const r = peutPub(), v = V();
+    if (!r || v.pu) return null;
+    v.pu = 1;
+    v.ab = Math.round(v.ab * 1.06 + ri(10, 60));
+    S().su = cl(S().su + 4, 0, 100);
+    const o = creer("cel", r, "moi");
+    o.mx = Math.round(o.mx * 1.7);
+    return o;
+  }
+  function carteJ() {
+    const v = (S().vid || []).find((v2) => v2.ne && v2.i !== "moi");
+    if (!v) return "";
+    setTimeout(vignettes, 0);
+    return `<section class="c"><h2>Une vidéo parle de toi</h2><button class="vcv" style="margin-top:.16rem" data-a="vop" data-v="${v.u}" aria-label="Ouvrir la vidéo : ${E(v.t)}"><canvas data-vg="${v.u}"></canvas><b>${MOTS[v.k] || "?!"}</b><i></i></button><p style="margin-top:.14rem"><b style="font-weight:500">${E(v.t)}</b></p><p class="s">${E(inf(v.i).n)} · ${nb(v.v)} vues${neuves() > 1 ? " · " + pl(neuves(), "vidéo") + " à voir dans Vie, puis Réseaux" : ""}</p></section>`;
+  }
+  const neuves = () => (S().vid || []).filter((v) => v.ne).length;
+  return { commenter, faits, actus, ecrire, creer, carteJ, apresMatch, grandir, ouvrir, scene, vignettes, carte, publier, peutPub, neuves, optR, nb, get L0() {
+    return L0;
+  } };
+})();
+if (typeof module !== "undefined") module.exports = Video;

@@ -1,0 +1,409 @@
+"use strict";
+const Spectateur = (() => {
+  const C = Car, M = Monde, S = () => C.S, W = () => M.W, R = () => Math.random(), cl = (v, a, b) => v < a ? a : v > b ? b : v, ri = (a, b) => Math.floor(a + R() * (b - a + 1)), pk = (a) => a[Math.floor(R() * a.length)], lp = (a, b, t) => a + (b - a) * t, PI = Math.PI, E = (t) => Vis.esc(String(t != null ? t : "")), sn = Math.sin;
+  const F0 = [[0, -0.94], [0.66, -0.58], [0.24, -0.68], [-0.24, -0.68], [-0.66, -0.58], [0.4, -0.24], [0, -0.34], [-0.4, -0.24], [0.62, 0.16], [0, 0.26], [-0.62, 0.16]];
+  function jeu(k1, k2, na) {
+    const s = S(), A = M.ligue(C.club().L) || { p: "fr" }, J = [];
+    for (let t = 0; t < 2; t++) F0.forEach((b, i) => J.push({ t, gk: !i, num: [1, 2, 4, 5, 3, 8, 6, 10, 7, 9, 11][i], nom: "", dos: "", ...C.look({ u: ri(1, 1e6) }, na || A.p), b }));
+    const T = Cine.monde(J), L = T.L, HL = L / 2, HW = T.HW;
+    T.B.off = 0;
+    const by = (q, z) => {
+      const d = q.t ? -1 : 1;
+      return HL + d * (q.b[1] * HL * 0.86 + (q.gk ? 0 : z * d * 17 + 3));
+    }, bx = (q, x) => q.b[0] * HW * (q.t ? -1 : 1) * 0.92 + (q.gk ? 0 : x * 0.22);
+    for (const q of J) {
+      q.x = bx(q, 0);
+      q.y = by(q, 0);
+      q.a = q.t ? PI : 0;
+    }
+    let h = J[9], v = null, tp = 1, ti = 0;
+    T.B.x = h.x;
+    T.B.y = h.y;
+    function passe(but) {
+      const eq = J.filter((q) => q.t === h.t && q !== h && !q.gk), d = h.t ? -1 : 1, L2 = eq.map((q) => [q, Math.exp(-Math.abs(Math.hypot(q.x - h.x, q.y - h.y) - 14) / 9 + (q.y - h.y) * d * 0.03)]);
+      let z = R() * L2.reduce((a, x) => a + x[1], 0), c = eq[0];
+      for (const [q, w] of L2) if ((z -= w) <= 0) {
+        c = q;
+        break;
+      }
+      if (R() < 0.17) {
+        const o2 = J.filter((q) => q.t !== h.t && !q.gk).sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0];
+        c = o2;
+      }
+      h.an = "frappe";
+      h.ti = 0;
+      v = { x0: T.B.x, y0: T.B.y, q: c, t: 0, d: Math.hypot(c.x - h.x, c.y - h.y) / 19 + 0.12, z: R() < 0.25 ? 2.2 : 0.2 };
+    }
+    const o = { kits: [k1, k2], fl: 0, ag: 0.12 };
+    let sy = HL, sx = 0;
+    return { T, o, get h() {
+      return h;
+    }, pas(dt) {
+      ti += dt;
+      const B = T.B, z = cl((B.y - HL) / HL, -1, 1);
+      for (const q of J) {
+        q.ti += dt;
+        if (q.an === "frappe" && q.ti > 0.4) q.an = null;
+        const bal = q === h && !v, d = q.t ? -1 : 1;
+        if (bal) {
+          Cine.aller(q, cl(q.x + sn(ti + q.k) * 1.4, -HW + 2, HW - 2), cl(q.y + d * 5, 6, L - 6), 3.1, dt);
+        } else {
+          const pr = q.t !== h.t && !q.gk && Math.hypot(q.x - B.x, q.y - B.y) < 9;
+          Cine.aller(q, pr ? B.x : bx(q, B.x) + sn(ti * 0.5 + q.k * 2) * 1.6, pr ? B.y - d * 1.2 : by(q, z) + sn(ti * 0.4 + q.k) * 1.4, pr ? 4.2 : 3.4, dt);
+        }
+      }
+      if (v) {
+        v.t += dt;
+        const u = cl(v.t / v.d, 0, 1);
+        B.x = lp(v.x0, v.q.x, u);
+        B.y = lp(v.y0, v.q.y, u);
+        B.z = 0.11 + sn(u * PI) * v.z;
+        if (u >= 1) {
+          h = v.q;
+          v = null;
+          tp = 0.5 + R() * 1.5;
+        }
+      } else {
+        B.x = h.x + sn(h.a) * 0.6;
+        B.y = h.y + Math.cos(h.a) * 0.6;
+        B.z = 0.11;
+        tp -= dt;
+        if (tp < 0 || h.gk) passe();
+      }
+      sy += (B.y - sy) * Math.min(1, dt * 1.6);
+      sx += (B.x - sx) * Math.min(1, dt * 1.3);
+    }, cams: (hf = 0.074) => [{ x: -HW - 20 + sx * 0.3, y: cl(sy, 20, L - 20), h: 15, tx: sx * 0.55, ty: cl(sy, 20, L - 20), tz: 0, hf, v: 0.5 }] };
+  }
+  function banc(J, c) {
+    const T = Cine.monde(J);
+    J.forEach((q, i) => {
+      q.t = i;
+      Plateau.pos(q, (i - (J.length - 1) / 2) * 0.98, 0, PI);
+    });
+    let t = 0;
+    const Z = { T, fete: 0, geste: "", pas(dt) {
+      t += dt;
+      J.forEach((q, i) => {
+        q.ti += dt;
+        q.vx = q.vy = 0;
+        Cine.geste(q, Z.fete > 0 ? i % 2 ? "saute" : "poing" : Z.fete < 0 ? "triste" : q.moi && Z.geste ? Z.geste : "banc");
+      });
+    }, o: { ag: 0.2, fl: 0, avant: ({ poly }) => {
+      poly([[-3.6, 0.55, 0], [3.6, 0.55, 0], [3.6, 0.55, 2.3], [-3.6, 0.55, 2.3]], "#1c2230");
+      poly([[-3.6, 0.55, 2.3], [3.6, 0.55, 2.3], [3.6, -0.75, 2.5], [-3.6, -0.75, 2.5]], "#2c3550");
+      poly([[-3.4, -0.22, 0.42], [3.4, -0.22, 0.42], [3.4, 0.4, 0.42], [-3.4, 0.4, 0.42]], c.c1);
+      poly([[-3.4, -0.22, 0.1], [3.4, -0.22, 0.1], [3.4, -0.22, 0.42], [-3.4, -0.22, 0.42]], "#11151f");
+    } }, cams: () => [Plateau.plan(0, 0, 4.8, 1.2, 0.9, 0.56, 0.56, 0.14 + 0.05 * sn(t * 0.4))] };
+    return Z;
+  }
+  function place(o) {
+    const s = S(), c = C.club(), moi = Plateau.moi(), V = o.avec || [];
+    if (o.lieu === "banc") {
+      const k = Plateau.surv(c), L = (C.prem0() ? c.j : s.jc || []).slice().sort(() => R() - 0.5).slice(0, 3), J2 = [...L.slice(0, 1).map((p) => am(p, k)), { ...moi, nom: s.me.ln, dos: s.me.dos, num: s.me.num, kit: k, acc: App._accs() }, ...L.slice(1, 2).map((p) => am(p, k))];
+      const z2 = banc(J2, c);
+      z2.kits = J2.map(() => k);
+      z2.moi = J2.find((q) => q.moi);
+      z2.kitMoi = k;
+      z2.no = L.slice(0, 2).map((p) => String(p.n).split(" ").slice(-1)[0]);
+      return z2;
+    }
+    const J = [moi, ...V.map((v) => Plateau.perso(v))].slice(0, 5), z = Plateau.assis(J, o.lieu === "tele" ? "salon" : "tribune", { c1: o.c1, c2: o.c2, nuit: o.nuit });
+    z.no = V.map((v) => v.n);
+    z.moi = moi;
+    z.kitMoi = moi.kit;
+    const f = z.pas;
+    let e = 0;
+    Object.defineProperty(z, "fete", { get: () => Math.max(0, e), set: (v) => {
+      e = v;
+      z.geste = v < 0 ? "triste" : "";
+    } });
+    z.pas = f;
+    return z;
+  }
+  const am = (p, k) => ({ nom: "", dos: "", num: ri(12, 26), t: 0, capu: R() < 0.22 ? 1 : 0, ...C.look({ u: p.u || ri(1, 1e6) }, p.c || "fr"), kit: k });
+  function compagnie(lieu) {
+    const s = S(), o = [], vis = (w, x) => {
+      const p = Scn.perso(w);
+      o.push({ n: String(p.n).split(" ")[0], peau: s.me.peau, chev: Plateau.gris("#17110f", p.a), sty: x ? "chignon" : "court", f: x, c: x ? "#7a1f3d" : "#1f5f4a", ech: Plateau.taille(p.a) });
+    }, mort = (w) => s.dcd && s.dcd[w];
+    const c = Vie.V().cp;
+    if (c && C.age() >= 18) o.push({ n: c.n.split(" ")[0], peau: c.peau, chev: c.chev, sty: c.sty === "chignon" ? "chignon" : "long", f: 1, c: c.haut });
+    else if (!mort("ma") && (lieu === "tele" || R() < 0.5)) vis("ma", 1);
+    if (!mort("pa") && R() < 0.6) vis("pa", 0);
+    if (o.length < 3 && !mort("gm") && R() < 0.35) vis("gm", 1);
+    for (const w of Foyer.ids()) if (o.length < 3 && R() < 0.5) {
+      const p = Scn.perso(w), q = Foyer.de(w) || {};
+      o.push({ n: String(p.n).split(" ")[0], peau: s.me.peau, chev: "#17110f", sty: q.x === "f" ? "tresses" : "ras", f: q.x === "f", c: "#1f5f8a", ech: Plateau.taille(p.a) });
+    }
+    const m = typeof Amie !== "undefined" && Amie.de();
+    if (m && o.length < 3 && R() < 0.55) o.push({ n: m.n.split(" ")[0], peau: m.peau, chev: m.chev, sty: m.sty, f: 1, c: m.haut, ech: Plateau.taille(C.age()) });
+    const bp = typeof Potes !== "undefined" ? Potes.tous().filter((x) => !x.dep && !x.e.dm && !x.e.ml).sort(() => R() - 0.5) : [];
+    for (const x of bp) if (o.length < 3 && R() < 0.6) o.push({ n: x.n.split(" ")[0], peau: x.peau, chev: x.chev, sty: x.sty, f: x.x === "f", c: x.haut, ech: Plateau.taille(Potes.age(x)) });
+    if (!o.length) vis("pa", 0);
+    return o.slice(0, 3);
+  }
+  const MOT = { banc: ["Le coach regarde sa montre. Elle est arrêtée depuis 2031.", "Le gardien remplaçant mange une banane. Il en a une pour toi.", "Quelqu’un a pris ta place pour poser les bouteilles.", "Le quatrième officiel te demande de rentrer ton maillot.", "Tu connais maintenant les 211 trous de ta chaussette.", "Le coach se retourne. Tu te redresses. Il cherchait son stylo.", "Il commence à pleuvoir. Le banc est couvert. C’est déjà ça."], tribune: ["Un monsieur te demande de te pousser. Il ne t’a pas reconnu.", "Le voisin de derrière connaît la tactique. Il la crie.", "Une petite fille te demande ce que tu fais là. Bonne question.", "La mascotte est tombée dans l’escalier. Elle va bien.", "Quelqu’un a renversé du soda sur ta veste. Il s’excuse en chantant.", "Le kop chante ton nom. Tu fais semblant de chercher tes clés."], tele: ["Le commentateur parle de toi pendant un corner.", "L’image s’arrête. Tout le monde se lève. Elle repart.", "Le voisin a la télé en avance. Il crie toujours avant.", "Le chat s’est assis devant l’écran. Il soutient l’autre équipe.", "La pizza arrive à la 40e. Le livreur reste jusqu’à la 60e.", "Quelqu’un demande la règle du hors-jeu. Encore."] };
+  const ACT = { banc: [["enc", "Encourager", "ve+3", "Tu as crié plus fort que le stade. Le latéral t’a fait un signe.", "applaudit"], ["ech", "T’échauffer", "fo-1", "Trois sprints le long de la ligne. Le coach a regardé. Un peu.", "saute"], ["bla", "Plaisanter avec le voisin", "mo+3 ve+1", "Vous avez ri. Le coach, non.", "poing"], ["bou", "Bouder", "co-3 mo-2", "Tu as mis ta capuche, et croisé les bras. La caméra t’a trouvé tout de suite.", "froid"]], tribune: [["cha", "Chanter avec le kop", "su+4 mo+3", "Tu ne connaissais pas les paroles. Maintenant, si.", "saute"], ["com", "Commenter le match", "mo+2", "Tu as annoncé la passe avant la passe. Le rang de devant s’est retourné.", "proteste"], ["sig", "Signer des maillots", "su+4", "Onze signatures, et une sur un sandwich.", "applaudit"], ["fil", "Filmer pour les réseaux", "su+2", "On voit surtout ton pouce.", "selfie"]], tele: [["cri", "Crier sur la télé", "mo+3", "L’arbitre n’a pas répondu.", "proteste"], ["mes", "Écrire au groupe du vestiaire", "ve+3", "Ils liront ça à la mi-temps. Il y a dix-sept cœurs.", "applaudit"], ["mim", "Refaire l’action dans le salon", "mo+4 fo-1", "La lampe n’a pas survécu. L’action était belle.", "poing"], ["dor", "Fermer les yeux cinq minutes", "fo+5", "Tu t’es réveillé à la 74e.", "triste"]] };
+  let L0 = null;
+  function ouvrir(o, fin) {
+    var _a;
+    if (L0) L0.sortir(1);
+    const s = S(), el = document.createElement("div");
+    el.className = "cine gala spc";
+    const dur = o.dur || 90, ev = (o.ev || []).slice().sort((a, b) => a.m - b.m), sc = (o.sc || [0, 0]).slice();
+    el.innerHTML = `<canvas></canvas><div class="sp-s"><span class="ec">${o.ec[0]}</span><b class="sp-n"></b><span class="ec">${o.ec[1]}</span><em></em></div>${o.lieu === "tele" ? '<i class="sp-d">EN DIRECT</i>' : ""}<div class="cin-t" aria-live="polite"></div><div class="sp-l"></div><div class="sp-a"></div><div class="cin-b"><button class="gb al" data-z="v">Plus vite</button><button class="gb al" data-z="f">${o.entrer ? "Passer" : "Aller à la fin"}</button></div>`;
+    document.body.append(el);
+    const q = (z) => el.querySelector(z), ti = q(".cin-t"), li = q(".sp-l"), ac = q(".sp-a");
+    Rendu.lier(q("canvas"));
+    Rendu.options({ stade: (_a = o.stade) != null ? _a : 2, c1: o.c1, c2: o.c2, nuit: o.nuit, pub: o.pub || ["ALLEZ"], tx1: "#fff" });
+    Rendu.taille();
+    Rendu.vider();
+    const cm = o.cmt && typeof Commente !== "undefined" ? Commente.creer(el, { pays: o.cmt.pays, eq: o.eq, dom: o.dom === 0 ? 0 : 1, sc: () => sc, min: () => m, dur, son: () => Car.S.opt.snd !== 0, cls: "tele" }) : null;
+    if (cm) setTimeout(() => cm.dit("deb"), 900);
+    const J = jeu(...o.kits), P = place(o);
+    let m = o.a || 0, ph = "jeu", t = 0, v = 1, raf = 0, lt = performance.now(), ouv = 1, sB = null, eB = null, dits = 0, nb = 0, dem = -99, pret = 0, mt = m >= dur / 2 ? 1 : 0, gT = 0;
+    const ens = /* @__PURE__ */ new Set(), dejaDit = /* @__PURE__ */ new Set();
+    const eq = (t2) => t2 ? o.eq[1] : o.eq[0], dir = (a, b) => {
+      ti.innerHTML = a ? `<b class="pt">${E(a)}</b>${b ? `<small>${E(b)}</small>` : ""}` : "";
+      ti.classList.remove("on");
+      void ti.offsetWidth;
+      ti.classList.add("on");
+    }, ligne = (x, c) => {
+      li.innerHTML = `<p class="${c || ""}"><em>${Math.min(dur, Math.max(1, Math.round(m)))}’</em> ${x}</p>`;
+    };
+    const tab = () => {
+      q(".sp-n").textContent = o.dom === 0 ? sc[1] + " - " + sc[0] : sc[0] + " - " + sc[1];
+      q(".sp-s em").textContent = Math.min(dur, Math.max(1, Math.round(m))) + "’";
+    };
+    if (o.dom === 0) {
+      const a = el.querySelectorAll(".sp-s>.ec");
+      const x = a[0].innerHTML;
+      a[0].innerHTML = a[1].innerHTML;
+      a[1].innerHTML = x;
+    }
+    function boutons() {
+      const L = ACT[o.lieu].filter((a) => !ens.has(a[0]) && (o.entrer || a[0] !== "ech"));
+      ac.innerHTML = (o.entrer ? `<button class="gb" data-d="1" ${m - dem < 11 ? "disabled" : ""}>Demander à entrer</button>` : "") + (nb < 3 ? L.slice(0, 3).map((a) => `<button class="gb al" data-k="${a[0]}">${a[1]}</button>`).join("") : "") + (P.kitMoi && P.kitMoi.cap ? `<button class="gb al" data-cap="1">${P.moi.capu ? "Enlever ta capuche" : "Mettre ta capuche"}</button>` : "");
+      const cb0 = ac.querySelector("[data-cap]");
+      if (cb0) cb0.onclick = () => {
+        P.moi.capu = P.moi.capu ? 0 : 1;
+        s.sty.capu = P.moi.capu;
+        gT = 0;
+        P.geste = "";
+        boutons();
+      };
+      ac.querySelectorAll("[data-k]").forEach((b) => b.onclick = () => agir(b.dataset.k));
+      const d = ac.querySelector("[data-d]");
+      if (d) d.onclick = demander;
+    }
+    function agir(k) {
+      const a = ACT[o.lieu].find((z) => z[0] === k);
+      if (!a || ens.has(k)) return;
+      ens.add(k);
+      nb++;
+      if (k === "bou" && P.kitMoi && P.kitMoi.cap) {
+        P.moi.capu = 1;
+        s.sty.capu = 1;
+      }
+      Scn.appliquer(a[2]);
+      if (k === "ech") pret += 0.22;
+      P.geste = a[4];
+      gT = 2.6;
+      ligne(E(a[3]), "moi");
+      boutons();
+    }
+    const pE = () => cl(0.16 + (s.co - 45) * 85e-4 + (m > dur * 0.5 ? 0.2 : 0) + (m > dur * 0.68 ? 0.15 : 0) + pret + (sc[0] < sc[1] ? 0.12 : 0), 0.04, 0.95);
+    function demander() {
+      dem = m;
+      if (R() < pE()) {
+        ligne("« Va t’échauffer. Tu entres. » Il a dit ça sans se retourner.", "moi");
+        o.b = Math.min(o.b, m + 3);
+        o.dem = 1;
+      } else {
+        s.co = cl(s.co - 1, 0, 100);
+        ligne(pk(["« Assieds-toi. » Il n’a pas tourné la tête.", "« Pas encore. » Il a dit « encore ». Tu as noté.", "Il a fait non avec son stylo. Le stylo aussi avait l’air d’accord."]), "moi");
+      }
+      boutons();
+    }
+    function but(e) {
+      sc[e.t]++;
+      ph = "but";
+      t = 0;
+      eB = e;
+      tab();
+      const y = e.moi ? null : { n: e.n, ...C.look({ u: M.hz ? Math.floor(M.hz(7, (e.n || "").length, (e.n || "a").charCodeAt(0), (e.n || "aa").charCodeAt(1) || 3) * 1e6) : ri(1, 1e6) }, "fr") };
+      sB = Video.scene({ s: "b", a: { x: R() * 0.9 - 0.45, d: ri(6, 22), ty: pk(["place", "force", "", "tete"]), qui: y || { n: e.n }, eux: e.t, kits: o.kits, na: o.na }, g: 0 });
+      dir(e.t ? "But pour " + eq(1) : "BUT !", e.n ? `${e.n}, ${e.m}e${e.p ? ", passe de " + e.p : ""}` : `${e.m}e minute`);
+      if (cm) cm.dit(e.t ? "bc" : "bm", { j: e.n || o.eq[0] });
+      if (e.t) Son.oh();
+      else Son.but();
+      P.fete = e.t ? -1 : 1;
+      li.innerHTML = "";
+      ac.innerHTML = "";
+    }
+    function pas(dt) {
+      t += dt;
+      P.pas(dt);
+      if (gT > 0 && (gT -= dt) <= 0) P.geste = "";
+      if (ph === "but") {
+        sB.pas(dt);
+        if (t > 4.6) {
+          ph = "jeu";
+          P.fete = 0;
+          sB = null;
+          ti.innerHTML = "";
+          Rendu.vider();
+          ligne(eB.t ? pk(["Le stade se tait. Puis il recommence.", "On remet le ballon au centre."]) : pk(["Tout le monde s’est retrouvé debout. Même ceux qui dormaient.", "Quelqu’un t’a serré dans ses bras. Tu ne le connais pas."]));
+          boutons();
+        }
+        return;
+      }
+      if (ph === "fin") return;
+      if (cm) cm.pas();
+      J.pas(dt * Math.min(2, v));
+      const m0 = m;
+      m += dt * 2.3 * v;
+      const e = ev[0];
+      if (e && m >= e.m && e.m <= o.b) {
+        m = Math.max(m0, e.m);
+        ev.shift();
+        return but(e);
+      }
+      if (!mt && m >= dur / 2 && o.b > dur / 2) {
+        mt = 1;
+        if (cm) cm.dit("mt");
+        ligne("C’est la mi-temps. Tout le monde a un avis.");
+      } else if (Math.floor(m / 9) !== Math.floor(m0 / 9) && R() < 0.85) {
+        const L = MOT[o.lieu].filter((x) => !dejaDit.has(x));
+        if (L.length) {
+          const x = pk(L);
+          dejaDit.add(x);
+          ligne(E(x));
+        }
+        boutons();
+      }
+      tab();
+      if (m >= o.b) {
+        m = o.b;
+        tab();
+        terminer();
+      }
+    }
+    function terminer() {
+      while (ev.length && ev[0].m <= o.b) sc[ev.shift().t]++;
+      ph = "fin";
+      t = 0;
+      tab();
+      ac.innerHTML = "";
+      if (o.entrer) {
+        dir("Tu entres !", `${Math.round(m)}e minute, ${sc[0]}-${sc[1]}`);
+        li.innerHTML = "";
+        P.geste = "poing";
+        Son.sifflet();
+      } else {
+        dir("Terminé", `${eq(0)} ${sc[0]}-${sc[1]} ${eq(1)}${o.tab ? ", " + o.tab + " aux tirs au but" : ""}`);
+        P.fete = sc[0] > sc[1] ? 1 : sc[0] < sc[1] ? -1 : 0;
+        Son.sifflet();
+        Son.sifflet(0.35);
+        li.innerHTML = "";
+        if (cm) cm.dit(sc[0] > sc[1] ? "fg" : sc[0] < sc[1] ? "fp" : "fn");
+      }
+      const b = q(".cin-b");
+      b.innerHTML = `<button class="gb" data-z="c">${o.entrer ? "Entrer sur le terrain" : "Continuer"}</button>`;
+      b.firstChild.onclick = () => sortir();
+    }
+    function vues() {
+      const a = ph === "but" ? { ...sB.cams()[0], T: sB.T, o: sB.o } : { ...J.cams(o.lieu === "tele" ? 0.08 : 0.074)[0], T: J.T, o: J.o }, b = { ...P.cams()[0], T: P.T, o: { ...P.o, kits: P.kits, age: 1 } };
+      if (ph === "fin") return [{ ...b, hf: b.hf * 0.9 }];
+      return [a, ph === "but" ? b : { ...b, v: 0.36, hf: b.hf * 0.94 }];
+    }
+    function boucle(n) {
+      if (!ouv) return;
+      raf = requestAnimationFrame(boucle);
+      const dt = cl((n - lt) / 1e3, 0, 0.05);
+      lt = n;
+      pas(dt);
+      if (!ouv) return;
+      const V = vues();
+      Rendu.cine(V[0].T, { kits: o.kits, age: C.age() < 13 ? 0.88 : 1, ag: 0 }, dt, V);
+    }
+    function sortir(muet) {
+      if (!ouv) return;
+      ouv = 0;
+      if (cm) cm.fin();
+      cancelAnimationFrame(raf);
+      removeEventListener("resize", rz);
+      el.remove();
+      Son.silence();
+      L0 = null;
+      if (!muet && fin) fin({ m: Math.round(m), sc, vus: o.a, dem: o.dem || 0 });
+    }
+    const rz = () => Rendu.taille();
+    addEventListener("resize", rz);
+    q("[data-z=v]").onclick = (e) => {
+      v = v === 1 ? 3 : v === 3 ? 8 : 1;
+      e.target.textContent = v === 1 ? "Plus vite" : v === 3 ? "Encore plus vite" : "Vitesse normale";
+    };
+    q("[data-z=f]").onclick = () => {
+      if (ph === "but") {
+        P.fete = 0;
+        ph = "jeu";
+        sB = null;
+        ti.innerHTML = "";
+      }
+      m = o.b;
+      terminer();
+    };
+    tab();
+    boutons();
+    if (o.titre) dir(o.titre[0], o.titre[1]);
+    setTimeout(() => {
+      if (ouv && ph === "jeu") ti.innerHTML = "";
+    }, 2600);
+    Son.ambiance(o.lieu === "tele" ? 0.03 : 0.09);
+    raf = requestAnimationFrame(boucle);
+    return L0 = { el, sortir, pas, vues, agir, demander, terminer, get m() {
+      return m;
+    }, get ph() {
+      return ph;
+    }, get sc() {
+      return sc;
+    }, pE, o };
+  }
+  const buts = (r) => (r.bt || []).map((b) => ({ m: b[0], n: b[1], t: b[2], moi: b[3], p: b[4] }));
+  function tirer(A, B, a, b, l) {
+    const o = [];
+    for (const t of [0, 1]) {
+      const n = (() => {
+        let L = Math.exp(-l[t] * (b - a) / 90), k = 0, p = 1;
+        do {
+          k++;
+          p *= R();
+        } while (p > L);
+        return k - 1;
+      })(), J = (t ? B : A).filter((p) => !p.gk && !p.moi);
+      for (let i = 0; i < n; i++) {
+        const w = J.map((p2) => {
+          var _a;
+          return Math.pow((_a = p2.fy) != null ? _a : 0.5, 2) * ((p2.att && p2.att.tir || 60) + 20);
+        });
+        let z = R() * w.reduce((x, y) => x + y, 0), p = J[0];
+        for (let k = 0; k < J.length; k++) if ((z -= w[k]) < 0) {
+          p = J[k];
+          break;
+        }
+        const q = R() < 0.7 ? pk(J.filter((x) => x !== p)) : null;
+        o.push({ m: ri(a + 1, b), t, n: p ? p.nom : "", p: q ? q.nom : "" });
+      }
+    }
+    L9 = o.sort((x, y) => x.m - y.m);
+    return L9;
+  }
+  let L9 = [];
+  return { get L9() {
+    return L9;
+  }, ouvrir, jeu, compagnie, buts, tirer, ACT, get L0() {
+    return L0;
+  } };
+})();
+if (typeof module !== "undefined") module.exports = Spectateur;

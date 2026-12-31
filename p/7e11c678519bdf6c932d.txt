@@ -1,0 +1,1038 @@
+"use strict";
+const Car = (() => {
+  const cl = (v, a, b) => v < a ? a : v > b ? b : v, R = () => Math.random(), rd = (a, b) => a + R() * (b - a), ri = (a, b) => Math.floor(rd(a, b + 1)), pk = (a) => a[Math.floor(R() * a.length)], lp = (a, b, t) => a + (b - a) * t, M = Monde;
+  const FAM = [
+    ["att", "Attaque", [["fin", "Finition", 1.5], ["pla", "Placement", 1.2], ["pui", "Puissance de tir", 1], ["loi", "Tirs de loin", 0.8], ["tet", "Tête offensive", 0.7], ["vol", "Volées", 0.5], ["pen", "Penalties", 0.3]]],
+    ["pas", "Passe", [["cou", "Passe courte", 1.5], ["lon", "Passe longue", 1], ["cen", "Centres", 0.9], ["eff", "Effet", 0.6], ["cfr", "Coups francs", 0.4]]],
+    ["cre", "Création", [["vis", "Vista", 1.4], ["pro", "Passe en profondeur", 1.1], ["une", "Jeu en une touche", 1], ["app", "Appels de balle", 0.9], ["imp", "Imprévisibilité", 0.7]]],
+    ["dri", "Dribble", [["drb", "Dribbles", 1.4], ["con", "Contrôle", 1.3], ["agi", "Agilité", 0.9], ["equ", "Équilibre", 0.8], ["prt", "Protection du ballon", 0.8]]],
+    ["vit", "Vitesse", [["acc", "Accélération", 1.2], ["vpo", "Vitesse de pointe", 1.2], ["vba", "Vitesse balle au pied", 0.8], ["ryt", "Changement de rythme", 0.7]]],
+    ["phy", "Physique", [["end", "Endurance", 1.2], ["for", "Force", 1.1], ["det", "Détente", 0.8], ["agr", "Agressivité", 0.6], ["res", "Résistance aux blessures", 0.5]]],
+    ["def", "Défense", [["mar", "Marquage", 1.3], ["tac", "Tacle debout", 1.2], ["int", "Interceptions", 1.1], ["gli", "Tacle glissé", 0.7], ["dua", "Duels aériens", 0.8], ["prs", "Pressing", 0.8]]],
+    ["men", "Mental", [["san", "Sang-froid", 1.2], ["rea", "Réactivité", 1.1], ["cnc", "Concentration", 1], ["lea", "Leadership", 0.7], ["reg", "Régularité", 0.8]]]
+  ];
+  const FK = FAM.map((f) => f[0]), AN = {};
+  FAM.forEach((f) => f[2].forEach((a) => AN[a[0]] = a[1]));
+  const POS = { BU: ["Attaquant", { att: 0.36, vit: 0.13, dri: 0.13, phy: 0.12, men: 0.13, cre: 0.07, pas: 0.05, def: 0.01 }], AG: ["Ailier gauche", { dri: 0.25, vit: 0.22, att: 0.18, cre: 0.14, pas: 0.11, men: 0.05, phy: 0.04, def: 0.01 }], AD: ["Ailier droit", { dri: 0.25, vit: 0.22, att: 0.18, cre: 0.14, pas: 0.11, men: 0.05, phy: 0.04, def: 0.01 }], MOC: ["Milieu offensif", { cre: 0.27, pas: 0.2, dri: 0.2, att: 0.14, men: 0.08, vit: 0.07, phy: 0.03, def: 0.01 }], MC: ["Milieu central", { pas: 0.25, cre: 0.18, dri: 0.14, men: 0.13, phy: 0.11, def: 0.11, vit: 0.04, att: 0.04 }], MDC: ["Milieu défensif", { def: 0.3, pas: 0.2, phy: 0.17, men: 0.16, cre: 0.07, dri: 0.06, vit: 0.04 }], MG: ["Milieu gauche", { pas: 0.18, dri: 0.18, vit: 0.17, cre: 0.16, phy: 0.1, men: 0.08, def: 0.07, att: 0.06 }], MD: ["Milieu droit", { pas: 0.18, dri: 0.18, vit: 0.17, cre: 0.16, phy: 0.1, men: 0.08, def: 0.07, att: 0.06 }], DLG: ["Défenseur latéral gauche", { vit: 0.2, def: 0.17, pas: 0.17, dri: 0.15, phy: 0.14, cre: 0.1, men: 0.05, att: 0.02 }], DLD: ["Défenseur latéral droit", { vit: 0.2, def: 0.17, pas: 0.17, dri: 0.15, phy: 0.14, cre: 0.1, men: 0.05, att: 0.02 }], DG: ["Défenseur gauche", { def: 0.28, vit: 0.18, pas: 0.15, phy: 0.14, dri: 0.1, men: 0.09, cre: 0.06 }], DD: ["Défenseur droit", { def: 0.28, vit: 0.18, pas: 0.15, phy: 0.14, dri: 0.1, men: 0.09, cre: 0.06 }], DC: ["Défenseur central", { def: 0.43, phy: 0.22, men: 0.15, pas: 0.1, vit: 0.08, dri: 0.02 }] };
+  const PK = Object.keys(POS), PRO = { BU: { AG: 52, AD: 52, MOC: 46 }, AG: { AD: 74, MG: 72, MOC: 58, DLG: 52, DG: 40, BU: 52 }, AD: { AG: 74, MD: 72, MOC: 58, DLD: 52, DD: 40, BU: 52 }, MOC: { MC: 72, AG: 58, AD: 58, MG: 56, MD: 56, BU: 46, MDC: 40 }, MC: { MDC: 74, MOC: 72, MG: 58, MD: 58, DC: 34, DD: 34, DG: 34 }, MG: { AG: 74, MD: 70, MC: 62, MOC: 62, DLG: 62, DG: 42 }, MD: { AD: 74, MG: 70, MC: 62, MOC: 62, DLD: 62, DD: 42 }, MDC: { MC: 76, DC: 64, DD: 42, DG: 42 }, DLG: { DG: 84, MG: 72, AG: 62, DLD: 62, MC: 40 }, DLD: { DD: 84, MD: 72, AD: 62, DLG: 62, MC: 40 }, DG: { DLG: 80, DC: 52, DD: 62, MDC: 38, AG: 42 }, DD: { DLD: 80, DC: 52, DG: 62, MDC: 38, AD: 42 }, DC: { MDC: 62, DG: 48, DD: 48 } };
+  const BASE = { BU: { att: 5, vit: 3, dri: 1, phy: 1, men: 0, cre: -4, pas: -6, def: -16 }, MG: { dri: 3, vit: 3, pas: 2, cre: 2, men: 0, phy: -1, att: -3, def: -8 }, MD: { dri: 3, vit: 3, pas: 2, cre: 2, men: 0, phy: -1, att: -3, def: -8 }, AG: { dri: 5, vit: 5, att: 0, cre: 1, pas: -1, men: -2, phy: -5, def: -14 }, AD: { dri: 5, vit: 5, att: 0, cre: 1, pas: -1, men: -2, phy: -5, def: -14 }, MOC: { cre: 5, pas: 3, dri: 4, att: 0, men: 0, vit: -2, phy: -6, def: -14 }, MC: { pas: 4, cre: 2, dri: 1, men: 2, phy: 0, def: -1, vit: -3, att: -5 }, MDC: { def: 5, pas: 2, phy: 3, men: 3, cre: -3, dri: -3, vit: -4, att: -10 }, DLG: { vit: 5, def: 1, pas: 2, dri: 2, phy: 2, cre: -2, men: -1, att: -9 }, DLD: { vit: 5, def: 1, pas: 2, dri: 2, phy: 2, cre: -2, men: -1, att: -9 }, DG: { def: 4, vit: 4, pas: 1, phy: 2, dri: -1, men: 0, cre: -5, att: -11 }, DD: { def: 4, vit: 4, pas: 1, phy: 2, dri: -1, men: 0, cre: -5, att: -11 }, DC: { def: 7, phy: 5, men: 3, pas: -3, vit: -3, dri: -7, cre: -8, att: -11 } };
+  const PROF = { ren: ["Renard des surfaces", "Toujours au bon endroit", { fin: 7, pla: 7, san: 3, app: 3 }], spr: ["Sprinteur", "Personne ne te rattrape", { acc: 7, vpo: 8, ryt: 4 }], tec: ["Technicien", "Le ballon colle au pied", { drb: 7, con: 6, agi: 4, imp: 4 }], men: ["Meneur", "Tu vois avant les autres", { vis: 8, pro: 6, cou: 5 }], ath: ["Athlète", "Plus fort que ton âge", { for: 7, det: 6, end: 6, dua: 3 }], mur: ["Mur", "On ne passe pas", { mar: 7, tac: 6, int: 6, cnc: 3 }], fra: ["Frappeur", "Une frappe de grand", { pui: 8, loi: 7, cfr: 5 }], cap: ["Capitaine né", "Le groupe te suit", { lea: 9, reg: 6, san: 5, cnc: 4 }] };
+  const STY = [
+    ["sol", "Ras de terre", "A", "Tes tirs au sol partent plus vite et plus juste", "b_sol", [4, 18, 60]],
+    ["place", "Enroulé", "A", "Tes tirs placés tournent et trouvent mieux le coin", "b_place", [5, 26, 85]],
+    ["force", "Canonnier", "A", "Tes frappes puissantes sont plus précises", "b_force", [4, 18, 60]],
+    ["lob", "Lob parfait", "A", "Tes lobs passent au-dessus du gardien", "b_lob", [2, 8, 22]],
+    ["tete", "Coup de casque", "A", "Tes têtes sont plus précises", "b_tete", [4, 18, 55]],
+    ["volee", "Acrobate", "A", "Tes volées sont plus précises", "b_volee", [2, 9, 26]],
+    ["renard", "Renard", "A", "Dans la surface, tu cadres mieux", "b_surf", [12, 70, 240]],
+    ["loin", "Artilleur", "A", "De loin, tu cadres mieux", "b_loin", [4, 20, 65]],
+    ["cf", "Spécialiste", "A", "Tes coups francs passent mieux le mur", "b_cf", [2, 9, 28]],
+    ["drib", "Dribbleur", "A", "Tes feintes mettent plus de défenseurs dans le vent", "dri", [80, 450, 2e3]],
+    ["rapide", "Fusée", "A", "Tu sprintes plus vite", "km", [110, 650, 3200]],
+    ["garde", "Protection", "A", "On te prend moins facilement le ballon", "duo", [80, 450, 2e3]],
+    ["passe", "Passe laser", "P", "Tes passes au sol sont plus précises", "pok", [600, 4500, 18e3]],
+    ["long", "Longue distance", "P", "Tes longs ballons arrivent mieux", "lon", [40, 260, 1200]],
+    ["prof", "Dernière passe", "P", "Tes passes dans le dos sont mieux dosées", "prof", [25, 150, 700]],
+    ["centre", "Centreur", "P", "Tes centres trouvent un coéquipier", "cen", [20, 120, 560]],
+    ["une", "Une touche", "P", "Tu joues vite sans perdre en précision", "une", [80, 500, 2200]],
+    ["vista", "Vista", "P", "Tes coéquipiers se démarquent mieux pour toi", "pd", [12, 70, 230]],
+    ["tacle", "Tacle propre", "D", "Tu gagnes plus de duels debout", "tac", [80, 450, 1900]],
+    ["glisse", "Tacle glissé", "D", "Tu touches le ballon, pas la jambe", "gli", [15, 90, 380]],
+    ["inter", "Anticipation", "D", "Tu coupes plus de passes", "int", [80, 450, 1800]],
+    ["mur", "Mur", "D", "Tu contres plus de tirs", "blo", [15, 90, 340]],
+    ["aer", "Maître des airs", "D", "Tu gagnes plus de duels de la tête", "aer", [50, 300, 1200]],
+    ["press", "Harceleur", "D", "Tu récupères plus haut", "pre", [25, 170, 800]],
+    ["verrou", "Verrou", "D", "L’adversaire hésite face à toi", "cs", [8, 55, 220]],
+    ["souffle", "Infatigable", "M", "Tu te fatigues moins vite", "m90", [25, 170, 620]],
+    ["lead", "Leader", "M", "Le vestiaire progresse avec toi", "cap", [10, 80, 330]],
+    ["froid", "Sang-froid", "M", "Tu ne trembles pas devant le but", "dec", [6, 35, 120]],
+    ["ride", "Sans rides", "M", "Ton corps résiste mieux après 42 ans", "v32", [25, 110, 300]]
+  ];
+  for (const s of STY) s[5] = [Math.round(s[5][0] * 2), Math.round(s[5][1] * 1.7), Math.round(s[5][2] * 1.35)];
+  const PAL = ["", "Bronze", "Argent", "Or"], CAMP = { A: "Offensif", P: "Création", D: "Défensif", M: "Physique et mental" };
+  let S = null;
+  const W = () => M.W, club = () => W().c[S.k], age = () => S.y - S.me.an;
+  const famV = (f, at) => {
+    const q = FAM[FK.indexOf(f)][2];
+    let s = 0, w = 0;
+    for (const a of q) {
+      s += (at || S.at)[a[0]] * a[2];
+      w += a[2];
+    }
+    return s / w;
+  };
+  const gen = (p, at) => {
+    p = p || S.pos;
+    const w = POS[p][1];
+    let s = 0;
+    for (const f in w) s += w[f] * famV(f, at);
+    return s;
+  };
+  const mait = (p) => {
+    var _a;
+    return (_a = S.ps[p]) != null ? _a : 12;
+  }, geff = (p) => gen(p) * (0.84 + 0.16 * mait(p) / 100), general = () => Math.round(Math.max(...PK.filter((p) => mait(p) >= 70).map((p) => geff(p)), geff(S.pos)));
+  const plafond = () => 99, VIEUX = 42;
+  const cout = (v) => v < 40 ? 1 : v < 50 ? 2 : v < 60 ? 3 : v < 68 ? 4 : v < 74 ? 6 : v < 80 ? 9 : v < 85 ? 13 : v < 90 ? 19 : v < 95 ? 28 : 42;
+  const nivS = (k) => {
+    const q = STY.find((s) => s[0] === k), v = S.cn[q[4]] || 0;
+    return v >= q[5][2] ? 3 : v >= q[5][1] ? 2 : v >= q[5][0] ? 1 : 0;
+  };
+  const DER = { GB: [-12, -40, -15, -30, 0, 0], DC: [-6, -32, -10, -16, 4, 6], DG: [6, -22, -2, -4, 0, -2], DD: [6, -22, -2, -4, 0, -2], DLG: [8, -14, 2, 0, -8, -2], DLD: [8, -14, 2, 0, -8, -2], MG: [5, -6, 3, 3, -18, -4], MD: [5, -6, 3, 3, -18, -4], MDC: [-6, -14, 2, -2, 3, 4], MC: [-4, -6, 4, 2, -6, 0], MOC: [-2, 0, 4, 4, -26, -10], AG: [8, -2, -2, 5, -34, -10], AD: [8, -2, -2, 5, -34, -10], BU: [3, 5, -10, 1, -38, 2] };
+  const deriver = (s, o, u = 0) => {
+    const m = DER[s] || DER.MC, h = (i) => ((u * 7919 + i * 104729) % 100 / 100 - 0.5) * 7;
+    return { vit: cl(o + m[0] + h(1), 12, 97), tir: cl(o + m[1] + h(2), 8, 97), pas: cl(o + m[2] + h(3), 10, 97), dri: cl(o + m[3] + h(4), 10, 97), def: cl(o + m[4] + h(5), 8, 97), phy: cl(o + m[5] + h(6), 12, 97) };
+  };
+  const moiAtt = () => {
+    const a = S.at, k = (0.84 + 0.16 * mait(S.slot) / 100) * (0.93 + 0.07 * S.fo / 100) * (0.97 + 0.03 * S.mo / 50 * 1) * (typeof Famille !== "undefined" ? Famille.forme() : 1), o = {};
+    for (const i in a) o[i] = a[i] * k;
+    const f = (x) => famV(x, o);
+    return { ...o, vit: f("vit"), tir: f("att"), pas: f("pas") * 0.6 + f("cre") * 0.4, dri: f("dri"), def: f("def") * 0.8 + o.prs * 0.2, phy: f("phy") };
+  };
+  const moiSty = () => {
+    const o = {};
+    for (const s of STY) {
+      const n = nivS(s[0]);
+      if (n) o[s[0]] = n;
+    }
+    return o;
+  };
+  const PEAUX = ["#4a2c1e", "#5a3825", "#7a4c34", "#8a5a3a", "#a9714b", "#c68e63", "#dba987", "#e8b894", "#f1c9a5"], CHEV = { noir: "#17110f", brun: "#3b2416", chatain: "#7a4a22", blond: "#d8b25a", roux: "#a8501f", gris: "#9a9aa0" };
+  function creer(o) {
+    const born = o.mo > 6 ? 2013 : 2014;
+    S = { v: 1, id: Date.now().toString(36), t: Date.now(), y: 2026, me: { fn: o.fn, ln: o.ln, dos: o.dos || o.ln, nat: o.nat, pied: o.pied, num: o.num, jo: o.jo, mo: o.mo, an: 2014, bn: born, peau: o.peau, sty: o.sty, chev: o.chev, barbe: "non", ta: o.ta }, pos: o.pos, slot: o.pos, ps: {}, prof: o.prof, at: {}, pot: Math.round(rd(84, 91)), tal: rd(0.9, 1.12), pts: 3, cn: {}, k: o.k, ka: o.k, pret: null, ct: null, co: 50, ve: 50, su: 30, mo: 70, fo: 92, di: 50, fa: 70, re: 3, ar: 0, am: [], his: [], res: [], tot: {}, tro: [], aw: [], sc: { q: [], f: {}, rec: [] }, fl: {}, mk: { iv: [], of: [], n: 0, jr: [] }, ent: { f: "eq", i: 2, ps: null }, tac: { f: null, es: null }, sv: {}, bl: null, su2: 0, cap: 0, opt: { ctl: "moi", mode: "temps", dif: 1, sec: 150, snd: 1, aide: 1 }, sel: {}, gens: {}, riv: null, sea: null, t0: Date.now(), nv: [], sty: { band: "", bandc: "#ffffff", poi: "", poic: "#ffffff", sous: "", sousc: "#ffffff", gan: 0, cha: "norm", bo: "#ffffff", cel: "course", ten: "surv", lun: 0, cas: "", cha2: 0, bou: 0, tat: 0 }, vie: { ab: 120, mai: 0, voi: 0, ani: "", cp: null, enf: [], cau: [], pos: 0 }, vid: [] };
+    for (const f of FAM) for (const a of f[2]) S.at[a[0]] = cl(28 + BASE[o.pos][f[0]] * 0.62 + rd(-2.6, 2.6), 12, 46);
+    const p = PROF[o.prof][2];
+    for (const k in p) S.at[k] += p[k] * 0.8;
+    S.ps = {};
+    PK.forEach((q) => S.ps[q] = q === o.pos ? 100 : PRO[o.pos][q] || ri(8, 20));
+    if (o.pied === "Droitier") ["AG", "DG", "DLG", "MG"].forEach((q) => {
+      if (q !== o.pos) S.ps[q] -= 6;
+    });
+    if (o.pied === "Gaucher") ["AD", "DD", "DLD", "MD"].forEach((q) => {
+      if (q !== o.pos) S.ps[q] -= 6;
+    });
+    qualifies(1);
+    copains(1);
+    S.riv = { n: M.nomAlea(o.nat), k: R() < 0.5 ? o.k : pk(M.equipes(club().L, club().d).filter((i) => i !== o.k)), o: 0, peau: pk(PEAUX) };
+    saison();
+    return S;
+  }
+  const NOMC = { pl: "FA Cup", ch: "FA Cup", l1: "FA Cup", l2: "FA Cup", es2: "Copa del Rey", de2: "DFB-Pokal", de3: "DFB-Pokal", it2: "Coppa Italia", fr2: "Coupe de France", ie: "Coupe d’Irlande", gr: "Coupe de Grèce", at: "Coupe d’Autriche", cz: "Coupe de Tchéquie", no: "Coupe de Norvège", ua: "Coupe d’Ukraine", sk: "Coupe de Slovaquie", az: "Coupe d’Azerbaïdjan", es: "Copa del Rey", de: "DFB-Pokal", it: "Coppa Italia", fr: "Coupe de France", nl: "KNVB Beker", pt: "Taça de Portugal", tr: "Coupe de Turquie", be: "Coupe de Belgique", sc: "Scottish Cup", su: "Coupe de Suisse", sa: "Coupe du Roi", br: "Copa do Brasil", us: "US Open Cup", in: "Super Cup indienne", cm: "Coupe du Cameroun", ci: "Coupe de Côte d’Ivoire", sn: "Coupe du Sénégal", ng: "Coupe du Nigeria", ma: "Coupe du Trône", dz: "Coupe d’Algérie", tn: "Coupe de Tunisie", eg: "Coupe d’Égypte", za: "Nedbank Cup", se: "Svenska Cupen", dk: "DBU Pokalen", pl2: "Coupe de Pologne", ro: "Coupe de Roumanie", ar: "Copa Argentina", mx: "Coupe du Mexique", kr: "Korea Cup", cn: "Coupe de Chine", au: "Australia Cup" };
+  const CONT = { E1: ["Ligue des champions", 8, 11, 4], E2: ["Ligue Europa", 8, 11, 4], E3: ["Ligue Conférence", 6, 8, 4], A1: ["Ligue des champions CAF", 6, 9, 3], A2: ["Coupe de la Confédération", 6, 9, 3], S1: ["Copa Libertadores", 6, 9, 4], S2: ["Copa Sudamericana", 6, 9, 4], I1: ["Ligue des champions d’Asie", 8, 11, 4], I2: ["Ligue des champions d’Asie 2", 6, 9, 4], N1: ["Coupe des champions CONCACAF", 0, 0, 4], YE: ["Ligue des champions des jeunes", 6, 9, 4], CM: ["Coupe du monde des clubs", 3, 4, 4] };
+  const PLACE = { pl: [5, 2, 1], es: [5, 2, 1], it: [4, 2, 1], de: [4, 2, 1], fr: [3, 2, 1], nl: [2, 2, 1], pt: [2, 2, 1], be: [2, 1, 1], tr: [2, 1, 1], sc: [1, 1, 1], su: [1, 1, 1], gr: [2, 1, 1], at: [2, 1, 1], cz: [2, 1, 1], no: [2, 1, 1], ua: [1, 1, 1], sk: [1, 0, 1], ie: [0, 0, 1], az: [1, 1, 1], se: [1, 1, 1], dk: [2, 1, 1], pl2: [2, 1, 2], ro: [1, 1, 1] };
+  const memeP = (a, b) => M.racine(a) === M.racine(b);
+  const TOURS = ["Finale", "Demi-finale", "Quart de finale", "8e de finale", "16e de finale", "32e de finale", "64e de finale", "128e de finale"];
+  const tourN = (x) => {
+    const k = x.k !== void 0 && W().c[x.k] ? W().c[x.k].L : x.L;
+    return typeof Tableau !== "undefined" ? Tableau.tour(x.c, x.r, k) : TOURS[x.r] || "";
+  };
+  const comp = (c, L) => c === "L" && L.d ? "Division 2" : Coupes.nom(c, L.id, L.y);
+  function qualifies(init, B) {
+    const q = {};
+    for (const l of M.D.ligues) {
+      if (M.sup(l.id) && l.z !== "E") continue;
+      const o = init ? M.equipes(l.id).sort((a, b) => W().c[b].r - W().c[a].r) : B.cl[l.id] || [], z = l.z, p = PLACE[l.id];
+      o.forEach((i, k) => {
+        let c = null;
+        if (z === "E" && p) c = k < p[0] ? "E1" : k < p[0] + p[1] ? "E2" : k < p[0] + p[1] + p[2] ? "E3" : null;
+        else if (z === "A") c = k < 2 ? "A1" : k < 4 ? "A2" : null;
+        else if (z === "S") c = k < 6 ? "S1" : k < 12 ? "S2" : null;
+        else if (z === "I") c = l.id === "in" ? k < 1 ? "I2" : null : k < 4 ? "I1" : k < 6 ? "I2" : null;
+        else if (z === "N") c = k < 8 ? "N1" : null;
+        if (c) q[i] = c;
+      });
+    }
+    S ? S.ql = q : 0;
+    return q;
+  }
+  const jour = (y, m, d) => `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`, plus = (d, n) => {
+    const x = /* @__PURE__ */ new Date(d + "T12:00:00");
+    x.setDate(x.getDate() + n);
+    return jour(x.getFullYear(), x.getMonth() + 1, x.getDate());
+  };
+  const CATS = ["U13", "U15", "U17", "U19", "U21", "U23", "C", "B"], ACAT = [12, 14, 16, 18, 20, 22, 30, 31];
+  const dispo = (c) => c.r >= 72 ? [4, 5, 6, 7] : c.r >= 55 ? [4, 7] : [7], catBase = () => {
+    var _a;
+    const a = age();
+    if (a < 20) return a < 14 ? 0 : a < 16 ? 1 : a < 18 ? 2 : 3;
+    const b = a < 22 ? 4 : a < 24 ? 5 : 6;
+    return (_a = dispo(club()).find((i) => i >= b)) != null ? _a : 7;
+  }, cat = () => S.pro && S.eqi ? CATS.indexOf(S.eqi) : !S.pro && S.catr >= 0 && S.catr !== null ? S.catr : Math.max(catBase(), Math.min(CATS.length - 1, S.cat || 0)), etage = () => S.pro && !S.eqi ? "pro" : CATS[cat()];
+  const prem0 = () => !!S.pro && !S.eqi, prem = () => prem0() || !!(S.sea && (S.sea.cal[S.sea.i] || {}).ap);
+  const perfs = (n = 6) => {
+    const e = prem() ? "pro" : S.sea ? S.sea.e : "pro", L = (S.res || []).filter((r) => r.mn >= 15 && r.c !== "AM").slice(-n);
+    if (!L.length) return { n: 6.7, k: 0, kn: 0 };
+    let s = 0, w = 0, kn = 0;
+    for (const r of L) {
+      if (r.lv === e || r.nat) kn++;
+      const f = r.mn / 90 * 0.5 + 0.5, v = r.nat || r.lv === e || e !== "pro" ? r.n : 6.7 + (r.n - 6.7) * 0.62;
+      s += v * f;
+      w += f;
+    }
+    return { n: s / w, k: L.length, kn };
+  };
+  const surclasse = () => S.pro ? 0 : Math.max(0, cat() - catBase()), ageJ = () => Math.max(age(), ACAT[cat()]);
+  const seconde = () => S.pro ? Appels.NOM[CATS[Appels.pour()]] : ["l’équipe 2", "de l’équipe 2", "avec l’équipe 2 des " + etage()];
+  const nivJ = (a, r) => {
+    const v = [29, 34, 40, 46, 52, 57, 61, 64, 66, 68, 70][cl(a - 12, 0, 10)] + (r - 70) * 0.2;
+    return a >= 30 ? Math.min(v + (a > 30 ? 4 : 2), M.niv(r) - (a > 30 ? 2.5 : 4)) : a >= 20 ? Math.min(v, M.niv(r) - (a >= 22 ? 5.5 : 7)) : v;
+  };
+  function saison() {
+    const c = club(), e = etage(), y = S.y, cal = [];
+    let L;
+    const TB = typeof Tableau !== "undefined", avS = S.sea, ouvre = () => {
+      if (TB) S.sea = { e, L, cal, i: 0, k0: S.k, tb: 1, vie: {}, st: {}, rl: {} };
+    };
+    if (M.leger(c) && e === "pro") {
+      for (const i of M.equipes(c.L, 0)) if (W().c[i].j.length < 18) M.peupler(W().c[i], y);
+      M.forces();
+    } else if (c.j.length < 14) M.peupler(c, y);
+    const sam = jour(y, 8, 15);
+    if (e === "pro") {
+      L = { id: c.L, d: c.d };
+      if (c.d) {
+        for (const i of M.equipes(c.L, 1)) if (W().c[i].j.length < 18) M.peupler(W().c[i], y);
+      }
+      const ids = M.equipes(c.L, c.d), C = M.calendrier(ids, M.tours(ids.length)), n = C.length, pas = n > 40 ? 6.4 : n > 36 ? 7 : n > 30 ? 8.2 : n > 24 ? 10 : 13;
+      C.forEach((q2, r) => {
+        const m = q2.find((x) => x[0] === c.i || x[1] === c.i);
+        if (m) cal.push({ d: plus(sam, Math.round(r * Math.min(pas, 282 / n))), c: "L", o: m[0] === c.i ? m[1] : m[0], h: m[0] === c.i ? 1 : 0, j: r + 1 });
+      });
+      ouvre();
+      const nat = TB ? Tableau.calendrier("C", c.i) : [];
+      if (nat.length) cal.push(...nat);
+      else if (!TB) {
+        const tc = c.r > 60 && c.d === 0 ? 5 : 6;
+        for (let i = 0; i < tc; i++) cal.push({ d: plus(jour(y, 10, 28), Math.round(i * 197 / (tc - 1))), c: "C", r: tc - 1 - i, o: -1, h: 2 });
+      }
+      const q = S.ql && S.ql[c.i];
+      if (q && c.d === 0) {
+        const K = CONT[q], PT = TB && Tableau.PH[q], nm = PT ? PT[1] : K[1], pt0 = PT ? Tableau.poule(q, c.i) : [], pot = pt0.length ? pt0 : adversaires(q, c.i);
+        if (q === "N1" && TB) cal.push(...Tableau.calendrier("N1", c.i));
+        for (let i = 0; i < nm; i++) cal.push({ d: plus(jour(y, 9, 16), Math.round(i * 134 / Math.max(1, nm - 1))), c: q, o: pot[i % pot.length], h: i % 2 ? 0 : 1, j: i + 1 });
+        if (PT) {
+          const R2 = Tableau.KO[q], dk = Tableau.spec(q, { me: c.i, p: Tableau.pays(c), z: Tableau.zone(c) }).dt;
+          for (let i = 0; i < R2.length; i++) cal.push({ d: dk[i], c: q, r: R2.length - 1 - i, o: -1, h: 2 });
+        } else if (q !== "N1" || !TB) for (let i = 0; i < K[3]; i++) cal.push({ d: plus(jour(y + 1, 2, 17), Math.round(i * 98 / (K[3] - 1))), c: q, r: K[3] - 1 - i, o: -1, h: 2 });
+      }
+    } else {
+      L = { id: c.L, d: c.d, y: e };
+      ouvre();
+      const nb = /U1[35]/.test(e) ? 16 : 18, au = (x, z) => M.hz(y, x, 5) - M.hz(y, z, 5);
+      let a = M.equipes(c.L, c.d).filter((i) => i !== c.i).sort(au);
+      if (a.length < nb - 1) a = a.concat(W().c.filter((q) => q.i !== c.i && !a.includes(q.i) && M.racine(q.L) === M.racine(c.L)).map((q) => q.i).sort(au));
+      const ids = [c.i, ...a.slice(0, nb - 1)], tr = ids.length < 10 ? 2 : 1, C = M.calendrier(ids, tr);
+      L.ids = ids;
+      L.tr = tr;
+      const pas = Math.min(17, Math.round(224 / C.length));
+      C.forEach((q, r) => {
+        const m = q.find((x) => x[0] === c.i || x[1] === c.i);
+        if (m) cal.push({ d: plus(jour(y, 9, 12), r * pas), c: "Y", o: m[0] === c.i ? m[1] : m[0], h: m[0] === c.i ? 1 : 0, j: r + 1 });
+      });
+      for (let i = 0; i < 3; i++) cal.push({ d: plus(jour(y + 1, 5, 20), i * 2), c: "YC", r: 2 - i, o: -1, h: 2 });
+    }
+    Coupes.ajouter(cal, c, e, L);
+    for (const [m, j] of [[9, 5], [10, 10], [11, 14]]) cal.push({ d: jour(y, m, j), c: "N", o: -1, h: pk([0, 1]) });
+    cal.push({ d: jour(y + 1, 3, 26), c: "N", o: -1, h: pk([0, 1]) });
+    cal.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+    const vu = {};
+    for (const f of cal) {
+      while (vu[f.d]) f.d = plus(f.d, 2);
+      vu[f.d] = 1;
+    }
+    cal.sort((a, b) => a.d < b.d ? -1 : 1);
+    S.sea = { e, L, cal, i: 0, rl: {}, st: {}, tb: TB ? 1 : 0, vie: { C: 1, E: 1, YC: 1, JC: 1, CL: 1, C3: 1, TP: 1, SC: 1, SE: 1, CI: 1, CM: 1 }, pts: 0, ht: null, hiv: 0, fin: 0, k0: S.k, deb: { g: general() } };
+    if (e !== "pro" && y > 2026) copains();
+    S.tac.f = c.k ? c.k.f : "4-3-3";
+    S.tac.es = null;
+    slotAuto();
+    date();
+  }
+  function adversaires(q, moi) {
+    let L = Object.keys(S.ql).map(Number).filter((i) => S.ql[i] === q && i !== moi);
+    const x = { E: "xeu", A: "xaf", S: "xsu" }[q[0]];
+    if (x) {
+      const b = q[1] === "1" ? [77, 99] : q[1] === "2" ? [73, 82] : [60, 78];
+      const p = W().c.filter((c) => c.L === x && (q[0] !== "E" || c.r >= b[0] && c.r <= b[1])).map((c) => c.i);
+      L = L.concat(p);
+    }
+    if (L.length < 4) L = L.concat(W().c.filter((c) => c.d === 0 && c.i !== moi && Math.abs(c.r - club().r) < 8).map((c) => c.i));
+    return L.sort(() => R() - 0.5);
+  }
+  const fixe = () => S.sea && S.sea.cal[S.sea.i], date = () => {
+    const f = fixe();
+    S.d = f ? f.d : jour(S.y + 1, 6, 28);
+    return S.d;
+  };
+  function preparer() {
+    if (!S.vu && typeof Numero !== "undefined") Numero.verifier();
+    const f = fixe();
+    if (!f) return null;
+    if (f.o >= 0 || f.na) {
+      if (typeof Place !== "undefined") Place.systeme(f);
+      return f;
+    }
+    const c = club(), y = S.y;
+    if (f.r !== void 0 && f.c !== "T" && typeof Tableau !== "undefined") {
+      let o = -1;
+      try {
+        o = Tableau.adversaire(f);
+      } catch (e) {
+      }
+      if (o >= 0 && o !== c.i) {
+        f.o = o;
+        f.h = f.r === 0 || /^(TP|YC|CM|SC|SE|CI)$/.test(f.c) || f.c === "C" && f.r === 1 && c.L[0] !== "x" && ["en", "it", "de"].includes(Tableau.pays(c)) && Tableau.pays(c) === "en" ? 2 : ri(0, 1);
+        if (typeof Place !== "undefined") Place.systeme(f);
+        return f;
+      }
+    }
+    if (f.c === "C") {
+      const p = W().c.filter((q) => memeP(q.L, c.L)).filter((q) => q.i !== c.i && !(S.sea.vuC || []).includes(q.i)), v = p.sort((a, b) => a.r - b.r), k = f.r;
+      const z = k >= 4 ? v.slice(0, Math.ceil(v.length * 0.7)) : k >= 2 ? v.slice(Math.floor(v.length * 0.2)) : v.slice(Math.floor(v.length * 0.45));
+      f.o = pk(z.length ? z : v).i;
+      f.h = f.r === 0 ? 2 : ri(0, 1);
+      (S.sea.vuC = S.sea.vuC || []).push(f.o);
+    } else if (f.c === "YC" || f.c === "YE" || f.c === "CM" || f.c === "AM" || f.c !== "C" && Coupes.KO[f.c]) Coupes.adversaire(f);
+    else if (CONT[f.c]) {
+      const a = adversaires(f.c, c.i).filter((i) => !(S.sea.vuE || []).includes(i)).sort((x, z) => W().f[z] - W().f[x]);
+      f.o = pk(a.slice(0, Math.max(4, Math.ceil(a.length * (f.r === 0 ? 0.3 : f.r === 1 ? 0.45 : 0.8)))));
+      f.h = f.r === 0 ? 2 : ri(0, 1);
+      (S.sea.vuE = S.sea.vuE || []).push(f.o);
+    } else if (f.c === "N") {
+      const na = S.selb > 0 ? (S.selb--, null) : appel();
+      if (!na) {
+        sauter();
+        return preparer();
+      }
+      const z = (M.D.pays[S.me.nat] || [])[3], l = Object.keys(M.D.pays).filter((k) => k !== S.me.nat && M.D.pays[k][3] === z && Math.abs(M.D.pays[k][4] - M.D.pays[S.me.nat][4]) < 14);
+      const X = typeof Nation !== "undefined" && Nation.rdv(na, y, +f.d.slice(5, 7));
+      f.na = X && X.na || pk(l);
+      f.eq = na;
+      f.nc = X ? X.nc : Coupes.eliminatoires(na, y, +f.d.slice(5, 7));
+      if (X && X.ti) {
+        f.ti = 1;
+        f.r = 0;
+        f.h = 2;
+      }
+    }
+    if (typeof Place !== "undefined") Place.systeme(f);
+    return f;
+  }
+  function appel() {
+    if (typeof Nation !== "undefined") try {
+      return Nation.appel();
+    } catch (e) {
+    }
+    if (S.bl) return null;
+    const a = age(), f = M.D.pays[S.me.nat][4], g = general();
+    if (a >= 15 && g >= f - 5 + (S.sel.A ? -2 : 0) && S.re >= 18) return "A";
+    {
+      const eu = M.D.pays[S.me.nat][3] === "E";
+      if (a >= 19 && a <= (eu ? 21 : 23) && g >= f - 13) return eu ? "U21" : "U23";
+    }
+    if (a >= 16 && a <= 20 && g >= f - 19) return "U20";
+    if (a >= 14 && a <= 17 && g >= f - 32) return "U17";
+    if (a >= 13 && a <= 15 && g >= f - 39) return "U15";
+    return null;
+  }
+  function sauter() {
+    const f = fixe();
+    f.nul = 1;
+    S.sea.i++;
+    date();
+  }
+  const slots = (f) => (Terrain.FORM[11][f] || Terrain.FORM[8][f] || Terrain.FORM[11]["4-3-3"]).map((q) => q[0]);
+  function rival(p) {
+    const c = club();
+    if (!prem()) return nivJ(ageJ(), c.r);
+    let b = 0;
+    for (const j of c.j) {
+      const v = j.o - M.APT[p][j.p];
+      if (v > b) b = v;
+    }
+    return b;
+  }
+  const sysJ = () => {
+    const f = fixe();
+    return f && f.sy || S.tac.f;
+  };
+  function concurrence(p, f) {
+    var _a;
+    const c = club(), n = slots(f || sysJ()).filter((s) => s === p).length;
+    if (!n) return 99;
+    if (!prem()) return nivJ(ageJ(), c.r);
+    const v = c.j.map((j) => j.o - M.APT[p][j.p]).sort((a, b) => b - a);
+    return (_a = v[n - 1]) != null ? _a : 60;
+  }
+  function chance(p, f) {
+    const q = prem(), du = typeof Place !== "undefined" && etage() !== "U13" ? Place.pese(p, f) : null, g = geff(p) - (du ? du.o : concurrence(p, f)), x = perfs(), k = Math.min(1, x.k / 4), pf = cl((x.n - 6.7) * 0.36, -0.4, 0.46) * k, ni = cl(g * 0.02, -0.3, 0.16) + Math.min(0, mait(p) - 80) * 4e-3, v = cl(0.52 + pf + ni + (S.co - 50) * 6e-3 + (q ? 0 : 0.06) - (S.fl.eq2 ? 0.34 : 0) + (q && S.role === "star" ? 0.16 : q && S.role === "tit" ? 0.09 : 0) + (S.fo < 55 ? -0.15 : 0) + (S.dem === p ? 0.06 : 0) + (du ? du.k : 0), q ? 0.04 : S.fl.eq2 ? 0.12 : 0.3, 0.98) * (du && du.ta ? 0.3 : 1);
+    return (x.n >= 7.2 && x.kn >= 3 || g >= 1 && x.n >= 6.5) && mait(p) >= 60 && S.fo >= 55 && S.co >= 40 && !S.fl.eq2 && !(du && (du.ta || du.f > x.n + 0.45)) ? Math.max(v, x.n >= 7.6 || g >= 2 ? 0.94 : 0.86) : v;
+  }
+  function choixCoach(f) {
+    slotAuto();
+    const p = chance(S.slot), n = Math.round(geff(S.slot)), k = Math.round(concurrence(S.slot)), ec = n - k, ou = seconde(), x = perfs(), nt = x.n.toFixed(1).replace(".", ",");
+    if (S.fo < 26) return [R() < 0.6 ? "hors" : "banc", "Tu es épuisé (énergie " + Math.round(S.fo) + ") : le coach te laisse récupérer."];
+    if (S.fl.eq2) return ["tit", "Tu joues avec " + ou[0] + " pour l’instant : quelques bons matchs, et tu remontes."];
+    if (S.co < 20 && R() < 0.6) return ["hors", "Le coach est fâché contre toi. Parle-lui dans tes contacts."];
+    if (ec < -15 && x.n < 6.9 && R() < 0.6) return ["hors", "Tu n’as pas encore montré assez : " + (x.k ? "note " + nt + " sur tes derniers matchs" : "le coach attend de te voir jouer") + ", et le titulaire à ton poste est à " + k + "."];
+    if (S.fl.puni) return ["banc", "Le coach n’a pas digéré tes mots."];
+    {
+      const t = typeof Place !== "undefined" && Place.tour(f);
+      if (t) return t;
+    }
+    const am = Coupes.AMI[f.c], L = S.res.slice(-5), suite = L.length >= 5 && L.every((r) => r.mn >= 60), bon = (x.n >= 7.2 && x.kn >= 3 || ec >= 1 && x.n >= 6.5) && S.fo >= 55 && S.co >= 40 && !S.fl.eq2;
+    if (bon && R() < 0.96 || R() < p) {
+      if (!S.cap && am && R() < 0.22) return ["banc", "Match de préparation : le coach fait jouer tout le monde. Tu entreras en cours de match."];
+      if (!S.cap && suite && f.r !== 0 && R() < 0.14) return ["banc", "Tu viens d’enchaîner 5 matchs : le coach te garde en forme pour le suivant."];
+      return ["tit", ""];
+    }
+    {
+      const w = typeof Place !== "undefined" && etage() !== "U13" && S.fo >= 55 && S.co >= 40 && !S.fl.eq2 ? Place.banc(f) : "";
+      if (w) return ["banc", w];
+    }
+    return ["banc", S.fo < 55 ? "Tu es fatigué (énergie " + Math.round(S.fo) + ") : le coach te garde pour la fin du match." : S.fl.eq2 ? "Tu reviens " + ou[1] + " : le coach te relance petit à petit." : S.co < 40 ? "Le coach hésite encore à te faire confiance." : x.k >= 2 && x.n < 6.7 ? "Tes derniers matchs : note " + nt + ". Le coach attend mieux." : ec < -3 && x.n < 7 ? "L’autre joueur à ton poste est plus fort (niveau " + k + ") : fais de grands matchs pour passer devant." : typeof Rival !== "undefined" && Rival.ensemble() && R() < 0.7 ? "Ton rival, " + S.riv.n + ", a mieux travaillé que toi cette semaine. Tu entreras en cours de match." : "Un autre joueur a mieux travaillé que toi cette semaine à ton poste. Tu entreras en cours de match."];
+  }
+  function slotAuto() {
+    if (typeof Place !== "undefined" && etage() !== "U13" && S.jc) {
+      const b2 = Place.choisir(sysJ());
+      if (b2) {
+        S.slot = b2.p;
+        return b2.p;
+      }
+    }
+    const s = [...new Set(slots(sysJ()).filter((p) => p !== "GB"))];
+    let b = null;
+    for (const p of s) {
+      const v = chance(p) + (p === S.pos ? 0.12 : 0) + (S.dem === p ? 0.1 : 0) + geff(p) * 4e-3;
+      if (!b || v > b.v) b = { v, p };
+    }
+    S.slot = b.p;
+    return b.p;
+  }
+  function etatMatch() {
+    const f = preparer();
+    if (!f) return null;
+    if (S.fl.puni && f.dc === "tit" && f.c !== "N" && f.c !== "T") {
+      f.dc = "banc";
+      f.wy = "Le coach n’a pas digéré tes mots.";
+    }
+    if (S.fl.promis && f.dc && !f.prm) {
+      f.prm = 1;
+      S.fl.promis = 0;
+      f.dc = f.dc === "banc" ? "tit" : f.dc === "hors" ? "banc" : f.dc;
+      f.wy = "Le coach t’a écouté et te donne ta chance.";
+    }
+    const ec = typeof Presence !== "undefined" && Presence.ecarte(f);
+    if (f.dc === "hors" && !f.wy) f.dc = null;
+    if (f.dc === "abs" && !S.bl) return "abs";
+    if (f.dc && f.dc === "bl" === !!S.bl && f.dc === "su" === (!S.bl && S.su2 > 0) && f.dc === "ec" === (ec && !S.bl && !(S.su2 > 0))) {
+      if (ec && f.dc === "ec") f.wy = Presence.motif();
+      return f.dc;
+    }
+    let e;
+    if (S.bl) e = "bl";
+    else if (S.su2 > 0) e = "su";
+    else if (ec) {
+      e = "ec";
+      f.wy = Presence.motif();
+    } else if (f.c === "N") {
+      slotAuto();
+      e = R() < (f.eq === "A" ? cl(0.45 + (general() - M.D.pays[S.me.nat][4] + 4) * 0.08, 0.2, 0.97) : 0.88) ? "tit" : "banc";
+    } else {
+      const x = f.ap && typeof Appels !== "undefined" ? Appels.choix(f) : choixCoach(f);
+      e = x[0];
+      f.wy = x[1];
+    }
+    f.dc = e;
+    return e;
+  }
+  const statut = () => {
+    if (!prem0()) return S.pro ? "Pro, joue " + Appels.NOM[S.eqi][2] : "Formation " + (cat() > 5 ? cat() === 6 ? "équipe C" : "équipe B" : etage()) + (S.bas ? S.bas.vol ? ", à ta demande" : ", rétrogradé" : surclasse() ? ", surclassé" : "");
+    const p = chance(S.slot);
+    return p > 0.86 ? "Titulaire indiscutable" : p > 0.66 ? "Titulaire" : p > 0.44 ? "Rotation" : p > 0.22 ? "Remplaçant" : "Espoir";
+  };
+  const coul = ["#17110f", "#17110f", "#3b2416", "#7a4a22", "#d8b25a"], TEINT = { A: [0, 1, 2, 3], mg: [4, 5, 6], E: [6, 7, 8, 7], S: [3, 5, 6, 2], I: [5, 6], N: [2, 6, 7], O: [6, 7] };
+  function look(p, na) {
+    const z = M.D.pays[na] || [, , , "E", , "fr"], h = (k) => M.hz(p.u || 1, k, 77), t = z[5] === "mg" || z[5] === "eg" ? TEINT.mg : TEINT[z[3]] || TEINT.E;
+    const pe = PEAUX[t[Math.floor(h(1) * t.length)]], no = z[3] === "A";
+    return { peau: pe, chev: no ? coul[0] : coul[Math.floor(h(2) * (z[5] === "no" || z[5] === "en" || z[5] === "de" ? 5 : 4))], sty: ["ras", "court", "court", no ? "afro" : "court", no ? "locks" : "long"][Math.floor(h(3) * 5)] };
+  }
+  function equipe(c, f, o = {}) {
+    const pris = [], sl = slots(f), AB = c.i === S.k && S.abl ? c.j.filter((p) => S.abl["p" + p.u]) : [], z = M.onze(c, f, { moi: o.moi, slot: o.slot, abs: (o.abs || []).concat(AB), ...c.i === S.k && !o.jn && prem() && typeof Place !== "undefined" ? { fb: Place.bonus, ta: c.j.filter((p) => Place.taulier(p) && !AB.includes(p)) } : {} }), num = [1, 3, 4, 5, 2, 6, 8, 10, 11, 9, 7];
+    const vus = /* @__PURE__ */ new Set(), mn = o.num || S.me.num, F = z.map((q, i) => {
+      const s = sl[i];
+      if (q.moi) return { moi: 1, nom: S.me.fn + " " + S.me.ln, dos: S.me.dos, num: o.num || S.me.num, po: s, id: 0, o: geff(S.slot), att: moiAtt(), st: moiSty(), acc: S.sty, cel: S.sty.cel, cap: S.cap, peau: S.me.peau, chev: CHEV[S.me.chev] || CHEV.noir, sty: S.me.sty };
+      let p = q.p, oo = o.jn ? nivJ(ageJ(), c.r) + M.hz(p ? p.u : i, S.y, 9) * 9 - 4.5 : q.o, n = p && !o.jn ? p.n : M.nomAlea(c.p || (M.ligue(c.L) || { p: "fr" }).p);
+      if (o.jn && (o.moi || o.mien) && S.jc) {
+        const w = S.jc.filter((j) => !pris.includes(j) && j.n !== o.absn && !(S.abl && S.abl["j" + j.u])).sort((a, b) => M.APT[s][a.p] * 2 - a.d - (c.i === S.k && typeof Place !== "undefined" ? Place.bonus(a) : 0) - (M.APT[s][b.p] * 2 - b.d - (c.i === S.k && typeof Place !== "undefined" ? Place.bonus(b) : 0)))[0];
+        if (w) {
+          pris.push(w);
+          n = w.n;
+          p = w;
+          oo = nivJ(ageJ(), c.r) + w.d;
+        }
+      }
+      for (let g = 0; g < 20 && vus.has(n) && o.jn && !pris.includes(p); g++) n = M.nomAlea(c.p || (M.ligue(c.L) || { p: "fr" }).p);
+      vus.add(n);
+      if (o.moi || o.mien) oo += nivS("lead") * 0.5;
+      let nu = num[i];
+      const nd = (o.moi || o.mien) && c.i === S.k && p && typeof Numero !== "undefined" ? Numero.de(p.u) : 0;
+      if (nd) nu = nd;
+      else if ((o.moi || o.mien) && nu === mn) nu = 21;
+      return { nom: n, dos: n.split(" ").slice(-1)[0], num: nu, po: s, id: p && !o.jn ? p.u : 0, f: p && !o.jn ? p.f : "", c: p ? p.c : "", o: oo, att: deriver(s, oo, p ? p.u : i), st: {}, ...look(p || { u: i * 31 + c.i }, p ? p.c : (M.ligue(c.L) || { p: c.p || "fr" }).p) };
+    });
+    const vn = new Set(o.moi || o.mien ? [mn] : []);
+    for (const p of F) {
+      if (p.moi) continue;
+      while (vn.has(p.num)) p.num = p.num < 12 ? 12 : p.num + 1;
+      vn.add(p.num);
+    }
+    return F;
+  }
+  function copains(neuf) {
+    if (!S.jc || neuf) S.jc = [];
+    const na = () => {
+      const l = M.ligue(club().L);
+      return R() < 0.8 ? l.p : pk(Object.keys(M.D.pays));
+    };
+    S.jc = S.jc.filter(() => R() > 0.22);
+    const z = [0, 0, 1, 1, 1, 2, 3, 4, 5, 5, 6, 7, 8, 9, 9, 1, 5, 0, 2, 3, 4, 7, 8, 9, 1, 6], nz = etage() === "U13" ? 17 : 26;
+    while (S.jc.length < nz) {
+      const c = na(), p = z[S.jc.length];
+      let nm = M.nomNeuf(c);
+      S.jc.push({ n: nm, p, c, u: ri(1, 1e6), d: Math.round(rd(-5, 6)) });
+    }
+    S.jc.forEach((j, i) => j.p = z[i]);
+    return S.jc;
+  }
+  function vestiaire(e0, j0) {
+    if (!S.eqj || S.eqj.k !== S.k || S.eqj.y !== S.y) S.eqj = { k: S.k, y: S.y, g: {} };
+    const g = S.eqj.g, e = etage();
+    if (j0 && j0.length && e0 !== "pro") g[e0] = j0;
+    if (e === "pro") return;
+    if (g[e]) {
+      S.jc = g[e];
+      delete g[e];
+    } else copains(1);
+  }
+  function etoffer() {
+    if (!S || !S.jc || prem0() || etage() === "U13" || S.jc.length >= 26 || S.jc.length < 10) return 0;
+    const z = [0, 2, 3, 4, 7, 8, 9, 1, 6, 5], l = M.ligue(club().L), n0 = S.jc.length;
+    for (let i = 0; S.jc.length < 26; i++) {
+      const c = l && R() < 0.8 ? l.p : pk(Object.keys(M.D.pays));
+      S.jc.push({ n: M.nomNeuf(c), p: z[i % z.length], c, u: ri(1, 1e6), d: Math.round(rd(-6, 2)) });
+    }
+    return S.jc.length - n0;
+  }
+  function placeMoi(f) {
+    const s = slots(f);
+    const L = s.map((q, i) => [q, i]).filter((q) => q[0] === S.slot);
+    return L.length ? pk(L)[1] : s.map((q, i) => [i, geff(q === "GB" ? "DC" : q) * (q === "GB" ? 0 : 1)]).sort((a, b) => b[1] - a[1])[0][0];
+  }
+  function affiche(f) {
+    const c = club(), n = f.c === "N" || f.c === "T";
+    let a, b, na;
+    if (n) {
+      const ta = { U15: 18, U17: 18, U20: 21, U21: 22, U23: 24 }[f.eq] || 0;
+      a = M.selection(S.me.nat, ta);
+      b = M.selection(f.na, ta);
+      if (f.eq !== "A") for (const t of [a, b]) for (const j of t.j) j.o = Math.min(j.o, { U15: 56, U17: 66, U20: 75, U21: 78, U23: 80 }[f.eq] || 75) - (f.eq === "U15" ? R() * 6 : 0);
+    } else {
+      a = c;
+      b = W().c[f.o];
+      if (prem()) {
+        for (const t of [a, b]) if (t.j.length < 14) M.peupler(t, S.y);
+      }
+    }
+    return { a, b, nat: n };
+  }
+  function force(eq) {
+    return eq.reduce((s, p) => s + p.o, 0) / eq.length;
+  }
+  function noter(s, pos, gf, ga, mn) {
+    const k = mn / 90, de = /^(DC|DG|DD|DLG|DLD|MDC)$/.test(pos), mi = /^(MC|MDC|MOC|MG|MD|DLG|DLD)$/.test(pos), pp = s.pas ? s.pok / s.pas : 0.75;
+    let n = 6.05;
+    n += s.but * (de ? 1.25 : mi ? 1.1 : 0.98) + s.pd * 0.72 + s.cle * 0.11 + (s.cad - s.but) * 0.07 - (s.tir - s.cad) * 0.05 + Math.min(0.7, s.dri * 0.055) + Math.min(1, s.tac * (de ? 0.13 : 0.08)) + Math.min(0.9, s.int * (de ? 0.12 : 0.07)) + s.blo * 0.12 + s.aer * 0.03 - s.per * 0.05 - s.fau * 0.05 - s.cj * 0.3 - s.cr * 1.6 + (pp - 0.76) * 1.5 * Math.min(1, s.pas / 14) + (gf > ga ? 0.22 : gf < ga ? -0.22 : 0);
+    if (de) n += ga === 0 ? 0.55 * k : ga > 2 ? -0.4 : 0;
+    if (s.but >= 3) n += 0.25;
+    if (n > 8.6) n = 8.6 + (n - 8.6) * 0.55;
+    return Math.round(cl(n + (R() - 0.5) * 0.2, 3.2, 10) * 10) / 10;
+  }
+  const vide = () => ({ tir: 0, cad: 0, but: 0, pd: 0, pas: 0, pok: 0, dri: 0, tac: 0, gli: 0, int: 0, per: 0, cle: 0, dis: 0, fau: 0, cj: 0, cr: 0, aer: 0, blo: 0, pre: 0, lon: 0, cen: 0, prof: 0, une: 0, xg: 0, ty: {} });
+  const poi = (l) => M.poi(l, R());
+  const VOL = { BU: [2.9, 20, 2.2, 0.5, 0.4, 0.95], MG: [1.6, 42, 3, 1.5, 1.1, 1.5], MD: [1.6, 42, 3, 1.5, 1.1, 1.5], AG: [2.3, 31, 4.2, 0.9, 0.7, 1.5], AD: [2.3, 31, 4.2, 0.9, 0.7, 1.5], MOC: [2, 44, 2.8, 1, 0.8, 1.9], MC: [1.1, 58, 1.6, 1.7, 1.3, 1.2], MDC: [0.7, 56, 0.9, 2.5, 2, 0.7], DLG: [0.8, 40, 2, 2, 1.4, 1.2], DLD: [0.8, 40, 2, 2, 1.4, 1.2], DG: [0.6, 44, 1.4, 2.2, 1.6, 0.9], DD: [0.6, 44, 1.4, 2.2, 1.6, 0.9], DC: [0.5, 50, 0.3, 1.7, 1.9, 0.3] };
+  function simStats(p, mn, eg, ea, ec) {
+    const s = vide(), k = mn / 90, V = VOL[p], a = S.at, d = cl((general() - ec) / 18, -1, 1.1), m = 0.75 + 0.25 * S.mo / 60;
+    const pg = { BU: 0.34, MG: 0.11, MD: 0.11, AG: 0.2, AD: 0.2, MOC: 0.15, MC: 0.08, MDC: 0.035, DLG: 0.04, DLD: 0.04, DG: 0.025, DD: 0.025, DC: 0.035 }[p] * (1 + d * 0.45) * m * (1 + (typeof Proches !== "undefined" ? Proches.aide() : 0)), pa = { BU: 0.1, MG: 0.17, MD: 0.17, AG: 0.2, AD: 0.2, MOC: 0.24, MC: 0.13, MDC: 0.06, DLG: 0.13, DLD: 0.13, DG: 0.1, DD: 0.1, DC: 0.02 }[p] * (1 + d * 0.5) * m;
+    for (let i = 0; i < eg; i++) {
+      const r = R();
+      if (r < pg * k) s.but++;
+      else if (r < (pg + pa) * k) s.pd++;
+    }
+    s.tir = Math.max(s.but, poi(V[0] * k * (1 + d * 0.25)));
+    s.cad = Math.max(s.but, Math.round(s.tir * (0.3 + a.fin / 260)));
+    s.pas = Math.round(V[1] * k * rd(0.8, 1.2));
+    s.pok = Math.round(s.pas * cl(0.62 + a.cou / 330 + d * 0.03, 0.5, 0.95));
+    s.dri = poi(V[2] * k * (0.5 + a.drb / 110));
+    s.tac = poi(V[3] * k * (0.5 + a.tac / 110));
+    s.int = poi(V[4] * k * (0.5 + a.int / 110));
+    s.cle = Math.max(s.pd, poi(V[5] * k * (0.5 + a.vis / 110)));
+    s.per = poi(5 * k);
+    s.dis = mn * rd(100, 125);
+    s.fau = poi(0.9 * k);
+    s.cj = R() < 0.1 * k ? 1 : 0;
+    s.cr = R() < 4e-3 ? 1 : 0;
+    s.aer = poi((p === "DC" || p === "BU" ? 2.6 : 0.8) * k);
+    s.blo = poi((p === "DC" ? 0.9 : 0.25) * k);
+    s.gli = poi(s.tac * 0.25);
+    s.pre = poi(0.7 * k);
+    s.lon = poi(1.6 * k);
+    s.cen = poi((/^(AG|AD|MG|MD|DG|DD|DLG|DLD)$/.test(p) ? 1 : 0.2) * k);
+    s.prof = poi(0.6 * k);
+    s.une = poi(3 * k);
+    const T = [["sol", 0.24], ["place", 0.34], ["force", 0.2], ["tete", 0.12 + (a.tet - 50) * 2e-3], ["volee", 0.05], ["lob", 0.03]];
+    for (let i = 0; i < s.but; i++) {
+      let r = R() * T.reduce((x, q) => x + q[1], 0);
+      for (const q of T) if ((r -= q[1]) < 0) {
+        s.ty[q[0]] = (s.ty[q[0]] || 0) + 1;
+        break;
+      }
+      const z = R() < 0.8 ? "surf" : "loin";
+      s.ty[z] = (s.ty[z] || 0) + 1;
+      if (R() < 0.05) s.ty.cf = (s.ty.cf || 0) + 1;
+    }
+    return s;
+  }
+  function simuler() {
+    var _a;
+    const f = preparer();
+    if (!f) return null;
+    const e = etatMatch(), A = affiche(f);
+    if (A.nat) S.slot = S.pos;
+    const jn = !prem() && !A.nat, joue = e === "tit" || e === "banc" && R() < ((_a = f.pe) != null ? _a : 0.88), mn = e === "tit" ? R() < 0.7 ? 90 : ri(62, 88) : joue ? f.ap ? ri(5, 26) : ri(12, 34) : 0;
+    let fa, fb;
+    if (jn) {
+      fa = nivJ(ageJ(), A.a.r);
+      fb = nivJ(ageJ(), A.b.r);
+    } else if (A.nat) {
+      fa = A.a.f;
+      fb = A.b.f;
+    } else {
+      fa = W().f[A.a.i];
+      fb = W().f[A.b.i];
+    }
+    if (mn) fa += (geff(S.slot) - fa) * mn / 90 * (jn ? 0.2 : 0.085);
+    fa += (S.ve - 50) * 0.012;
+    const l = M.lam(fa, fb, f.h === 1), l2 = f.h === 0 ? M.lam(fb, fa, true).reverse() : l, g = [poi(l2[0]), poi(l2[1])];
+    const s = mn ? simStats(S.slot, mn, g[0], g[1], jn ? nivJ(ageJ(), A.b.r) : fb) : null;
+    return finir({ f, A, e, mn, sc: g, s, sim: 1, bt: marqueurs(A, g, s) });
+  }
+  function marqueurs(A, g, s) {
+    const o = [], mm = () => ri(3, 90);
+    for (const t of [0, 1]) {
+      const c = t ? A.b : A.a, L = (c.j || []).filter((p) => p.p >= 4), mo = L.length && typeof Stats !== "undefined" ? Stats.moyenne(c) : 0, w = L.map((p) => {
+        if (!mo) return [0, 0, 0, 0, 0.4, 0.8, 1.4, 2, 2, 4][p.p] * (p.o - 40);
+        const rg = L.filter((q) => q.p === p.p && (q.o > p.o || q.o === p.o && (q.u || 0) < (p.u || 0))).length;
+        return Stats.taux(p, mo)[0] * (rg < (p.p === 5 ? 2 : 1) ? 1 : rg < 2 ? 0.42 : 0.12) * 100;
+      });
+      let u = t ? 0 : s ? s.but : 0;
+      for (let i = 0; i < g[t]; i++) {
+        if (u > 0) {
+          u--;
+          o.push([mm(), S.me.fn + " " + S.me.ln, t, 1]);
+          continue;
+        }
+        if (!prem() && !A.nat) {
+          o.push([mm(), t ? "" : pk(S.jc || [{ n: "" }]).n, t, 0]);
+          continue;
+        }
+        let x = R() * w.reduce((a, b) => a + b, 0), p = L[0];
+        for (let k = 0; k < L.length; k++) if ((x -= w[k]) < 0) {
+          p = L[k];
+          break;
+        }
+        o.push([mm(), p ? p.n : "", t, 0]);
+      }
+    }
+    return o.sort((a, b) => a[0] - b[0]);
+  }
+  function completer(s, mn, k) {
+    const v = simStats(S.slot, mn, 0, 0, general());
+    for (const q of ["pas", "pok", "tac", "int", "cle", "dri", "aer", "lon", "une", "blo"]) s[q] = Math.round((s[q] || 0) + v[q] * k);
+    s.dis = Math.max(s.dis, mn * rd(100, 122));
+    return s;
+  }
+  const multi = () => 1 + Math.max(0, general() - 45) / 24;
+  function finir(q) {
+    const { f, A, e, mn, s } = q, g = q.sc.slice(), ko = f.r !== void 0, se = S.sea, an = S.sc, PR = prem(), ap = f.ap ? 1 : 0, r = { d: f.d, c: f.c, y: S.y, h: f.h, o: A.nat ? f.na : f.o, nat: A.nat ? f.eq : 0, k: S.k, gf: g[0], ga: g[1], mn, sim: q.sim ? 1 : 0, sl: S.slot, r: f.r, j: f.j, lv: ap ? "pro" : se.e, nc: f.nt || f.nc };
+    if (ap) r.ap = 1;
+    if (ko && g[0] === g[1]) {
+      const w = R() < 0.5 + (S.at.san - 50) * 2e-3;
+      r.tab = w ? pk(["4-3", "5-4", "4-2"]) : pk(["3-4", "4-5", "2-4"]);
+      r.v = w ? 1 : -1;
+    } else r.v = Math.sign(g[0] - g[1]);
+    if (ap && f.c === "L") (se.rlp = se.rlp || {})[f.j - 1] = [g[0], g[1]];
+    else if (f.c === "L" || f.c === "Y") se.rl[f.j - 1] = [g[0], g[1]];
+    const eff = [];
+    if (mn) {
+      if (f.ev) r.ev = f.ev;
+      r.b = s.but;
+      r.p = s.pd;
+      r.n = q.n || noter(s, S.slot, g[0], g[1], mn);
+      r.cj = s.cj;
+      r.cr = s.cr;
+      r.hm = r.n >= 8 && r.v >= 0 && R() < cl((r.n - 7.4) * 0.6, 0, 1) || r.n >= 9 ? 1 : 0;
+      r.st = { tir: s.tir, cad: s.cad, pas: s.pas, pok: s.pok, dri: s.dri, tac: s.tac, int: s.int, cle: s.cle, per: s.per, dis: Math.round(s.dis), aer: s.aer, blo: s.blo };
+      const SB = ap ? se.sp = se.sp || {} : se.st, t = SB[f.c] = SB[f.c] || { m: 0, mn: 0, b: 0, p: 0, n: 0, hm: 0, tir: 0, cad: 0, pas: 0, pok: 0, dri: 0, tac: 0, int: 0, cle: 0, cj: 0, cr: 0 };
+      if (A.nat && typeof Palma !== "undefined") Palma.selection(f, r);
+      t.m++;
+      t.mn += mn;
+      t.b += r.b;
+      t.p += r.p;
+      t.n += r.n;
+      t.hm += r.hm;
+      for (const k of ["tir", "cad", "pas", "pok", "dri", "tac", "int", "cle", "cj", "cr"]) t[k] += s[k];
+      const c = S.cn, ad = (k, v) => {
+        if (v) c[k] = (c[k] || 0) + v;
+      };
+      for (const k in s.ty) ad("b_" + k, s.ty[k]);
+      for (const k of ["dri", "pok", "lon", "prof", "cen", "une", "pd", "tac", "gli", "int", "blo", "aer", "pre"]) ad(k, s[k]);
+      ad("km", s.dis / 1e3 * 0.55);
+      ad("duo", s.dri * 0.5 + Math.max(0, 8 - s.per) * 0.35);
+      if (mn >= 60 && g[1] === 0 && /^(DC|DG|DD|DLG|DLD|MDC)$/.test(S.slot)) ad("cs", 1);
+      if (mn >= 88) ad("m90", 1);
+      if (S.cap) ad("cap", 1);
+      if (age() >= 32) ad("v32", 1);
+      if (r.b && (g[0] - g[1] === 1 || ko && r.v > 0)) ad("dec", 1);
+      const pt = r.n >= 9.4 ? 4 : r.n >= 8.4 ? 3 : r.n >= 7.4 ? 2 : r.n >= 6.6 ? 1 : 0, pf = Math.round((mn < 30 || Coupes.AMI[f.c] ? Math.min(1, pt) : pt) * multi());
+      S.pts += pf;
+      r.pts = pf;
+      S.ps[S.slot] = Math.min(100, mait(S.slot) + (mn >= 45 ? 1.6 : 0.6) * (mait(S.slot) < 70 ? 1.3 : 1));
+      const dc = r.n >= 8 ? 4 : r.n >= 7.3 ? 2 : r.n >= 6.6 ? 1 : r.n < 5.8 ? -4 : r.n < 6.2 ? -2 : 0;
+      if (!ap) eff.push(["co", dc]);
+      eff.push(["su", r.b * 2 + (r.n >= 8 ? 2 : 0) + (r.v > 0 ? 1 : r.v < 0 ? -1 : 0)]);
+      eff.push(["mo", (r.v > 0 ? 4 : r.v < 0 ? -4 : 0) + (r.n >= 7.5 ? 2 : r.n < 6 ? -3 : 0)]);
+      eff.push(["ve", r.v > 0 ? 1 : r.v < 0 ? -1 : 0]);
+      S.fo = cl(S.fo - mn / 90 * rd(15, 21) * (1.25 - S.at.end / 260) * [1, 0.92, 0.88, 0.84][nivS("souffle")], 5, 100);
+      const w = f.c === "L" ? 1 : f.c === "C" || f.c === "CL" || f.c === "SC" ? 1.1 : f.c === "SE" || f.c === "CI" ? 1.6 : CONT[f.c] ? 1.6 : f.c === "N" ? 1.5 : f.c === "T" ? 2.4 : 0.18, pr = (W().c[S.k].r - 40) / 45;
+      if (typeof Renom === "undefined") S.re = cl(S.re + ((r.n - 6.7) * 0.35 + r.b * 0.18 + r.p * 0.12) * w * (PR ? cl(pr, 0.25, 1.25) : 0.35) * (1 - S.re / 115), 0, 100);
+      if (!S.bl && S.opt.bl !== "non") {
+        const ris = 0.0125 * (mn / 90) * (S.fo < 40 ? 2.4 : S.fo < 60 ? 1.4 : 1) * (1.5 - S.at.res / 100) * (age() >= VIEUX ? 1.5 : 1) * (S.sv.kine ? 0.65 : 1) * (typeof Staff !== "undefined" ? Staff.bles() : 1) * (S.ent.i === 3 ? 1.35 : 1);
+        if (R() < ris) blesser();
+      }
+      if (s.cr) S.su2 = typeof Staff !== "undefined" ? Staff.susp(2) : 2;
+      else if (s.cj) {
+        se.cj = (se.cj || 0) + 1;
+        if (se.cj % 5 === 0) S.su2 = 1;
+      }
+    } else {
+      r.n = 0;
+      r.b = r.p = 0;
+      r.e = e;
+      if (e === "abs") r.ab = f.ab;
+      if (e === "abs" || e === "ec") r.wy = f.wy;
+      if (!S.vu && typeof Presence !== "undefined") Presence.passe(e);
+      if (!S.vu) eff.push(["mo", ap ? 2 : e === "hors" || e === "banc" ? -2 : 0]);
+      if (S.su2 > 0 && e === "su" && !S.vu) S.su2--;
+    }
+    if (!A.nat) S.fl.puni = 0;
+    for (const [k, v] of eff) S[k] = cl(S[k] + v, 0, 100);
+    S.res.push(r);
+    if (!S.vu && typeof Numero !== "undefined") Numero.apres(f, A.nat);
+    if (q.bt) r.bt = q.bt;
+    if (typeof Feuille !== "undefined") Feuille.attacher(r, q);
+    if (!S.vu && typeof Stats !== "undefined") Stats.apres(r);
+    if (S.res.length > 90) S.res.splice(0, S.res.length - 90);
+    const E = CONT[f.c], kv = f.c === "CM" ? "CM" : "E", kp = f.c === "CM" ? "pm" : "pe";
+    if (Coupes.KO[f.c]) {
+      if (r.v < 0) {
+        se.vie[f.c] = 0;
+        couper(f.c);
+      } else if (f.r === 0) trophee(comp(f.c, se.L), f.c);
+    } else if (E) {
+      if (f.r === void 0) {
+        se[kp] = (se[kp] || 0) + (r.v > 0 ? 3 : r.v === 0 ? 1 : 0);
+        const PT = se.tb && typeof Tableau !== "undefined" && Tableau.PH[f.c];
+        if (f.j === (PT ? PT[1] : E[1])) {
+          const v = PT ? Tableau.verdict(f.c) : se[kp] < E[2] ? "non" : "ok";
+          r.ph = v;
+          if (v === "non") {
+            se.vie[kv] = 0;
+            couper(f.c);
+            r.el = 1;
+          } else if (v === "ok" && PT && Tableau.KO[f.c][0] === "Barrages") {
+            for (let i = se.cal.length - 1; i > se.i; i--) if (se.cal[i].c === f.c && se.cal[i].r === 4) se.cal.splice(i, 1);
+          }
+        }
+      } else if (r.v < 0) {
+        se.vie[kv] = 0;
+        couper(f.c);
+      } else if (f.r === 0) trophee(E[0], f.c);
+    } else if (f.c === "T") suiteTournoi(f, r);
+    else if (f.c === "N" && f.ti && r.v > 0) {
+      trophee(f.nc.replace(/^Finale de la /, ""), "N");
+      S.tro[S.tro.length - 1].nat = 1;
+    }
+    if (S.tac.es && !A.nat && (prem0() || typeof Conseils !== "undefined" && Conseils.peut())) {
+      const x = S.tac.es;
+      x.n--;
+      x.p += r.v > 0 ? 3 : r.v === 0 ? 1 : 0;
+      if (x.n <= 0) {
+        const ok = x.p >= x.t * 1.55;
+        if (ok) {
+          if (prem0()) club().k.f = x.f;
+          S.co = cl(S.co + 6, 0, 100);
+          r.tac = ["ok", x.f];
+        } else {
+          S.tac.f = x.av;
+          S.co = cl(S.co - 3, 0, 100);
+          r.tac = ["non", x.f];
+        }
+        S.tac.es = null;
+      }
+    }
+    if (!S.vu) semaine(f);
+    se.i++;
+    date();
+    S.t = Date.now();
+    if (se.i >= se.cal.length) se.fin = 1;
+    r.i = S.res.length;
+    if (!S.vu && typeof Favori !== "undefined") Favori.annoncer();
+    return r;
+  }
+  function couper(c) {
+    const se = S.sea;
+    for (let i = se.cal.length - 1; i > se.i; i--) if (se.cal[i].c === c) se.cal.splice(i, 1);
+  }
+  const BLE = [["Contracture à la cuisse", 1, 2], ["Entorse de la cheville", 2, 5], ["Déchirure aux ischio-jambiers", 4, 8], ["Coup sur le genou", 1, 3], ["Fracture d’un orteil", 4, 7], ["Lésion du ménisque", 7, 13], ["Rupture du ligament croisé", 18, 30]];
+  function blesser(k) {
+    if (S.opt.bl === "non") return null;
+    const r = R(), b = BLE[k != null ? k : r < 0.32 ? 0 : r < 0.56 ? 1 : r < 0.7 ? 2 : r < 0.86 ? 3 : r < 0.92 ? 4 : r < 0.975 ? 5 : 6];
+    S.bl = { t: b[0], n: typeof Staff !== "undefined" ? Staff.duree(ri(b[1], b[2])) : ri(b[1], b[2]) };
+    S.bl.n0 = S.bl.n;
+    if (b[1] >= 18) {
+      S.at.acc -= 1.5;
+      S.at.vpo -= 1.5;
+    }
+    return S.bl;
+  }
+  function apprend() {
+    const E = S.ent;
+    if (E.ps) {
+      E.pl = [E.ps];
+    }
+    E.ps = null;
+    return E.pl = (E.pl || []).filter((p) => mait(p) < 100).slice(0, 3);
+  }
+  const CR = [5.2, 5.6, 5.8, 5.6, 5.2, 4.6, 3.8, 3, 2.3, 1.8, 1.3, 1, 0.8, 0.6, 0.5, 0.35, 0.25, 0.2, 0.18, 0.16, 0.14, 0.12, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, -1.5, -1.8, -2.1, -2.4, -2.7, -3, -3.2, -3.4, -3.5];
+  function semaine(f) {
+    var _a;
+    const se = S.sea, n = Math.max(16, se.cal.length), a = age(), g = (_a = CR[a - 12]) != null ? _a : -2, E = S.ent, jeu = se.st, pl = Math.max(S.pot, general()), L = S.res.slice(-6).filter((r) => r.mn), nt = L.length ? L.reduce((s, r) => s + r.n, 0) / L.length : 6.3;
+    const ePro = etage() === "pro" || S.fl.epro > 0;
+    if (S.fl.epro > 0 && etage() !== "pro") S.fl.epro--;
+    let k;
+    if (g > 0) {
+      k = (ePro ? etage() === "pro" ? 1.18 : 1.5 : 1) * g / n * S.tal * (0.86 + (club().r - 40) / 330) * cl(0.72 + (nt - 6.2) * 0.24 + (L.length >= 4 ? 0.12 : 0), 0.6, 1.3) * [0.75, 1, 1.18][E.i - 1] * (S.bl ? 0.35 : 1) * (S.sv.prep ? 1.06 : 1);
+    } else k = g / n * (nivS("ride") ? 1 - nivS("ride") * 0.12 : 1) * (S.sv.prep ? 0.9 : 1) * (E.i === 3 ? 1.05 : 0.95);
+    const w = POS[S.pos][1];
+    for (const F of FAM) {
+      const foc = E.f === F[0] ? 2.1 : E.f === "eq" ? 1.12 : E.f === "repos" ? 0.45 : 0.86, pw = (0.55 + (w[F[0]] || 0) * 2.9) * (g > 0 && typeof Staff !== "undefined" ? Staff.prog(F[0]) : 1);
+      for (const q of F[2]) {
+        let v = S.at[q[0]];
+        if (g > 0) {
+          const mg = cl((pl + 8 - v) / 16, 0, 1.25);
+          v += k * foc * pw * mg * rd(0.7, 1.3);
+        } else {
+          const t = F[0] === "vit" ? 1.25 : F[0] === "phy" ? 1.1 : 0;
+          v += k * t * rd(0.7, 1.3);
+        }
+        S.at[q[0]] = cl(v, 8, 99);
+      }
+    }
+    const pl2 = apprend(), par = [1, 1, 0.64, 0.48][pl2.length];
+    for (const p of pl2) S.ps[p] = Math.min(100, mait(p) + rd(1.5, 2.6) * (a < 20 ? 1.25 : 1) * [0.75, 1, 1.2][E.i - 1] * par);
+    if (pl2.length) {
+      E.pl = pl2.filter((p) => {
+        if (S.ps[p] < 100) return true;
+        S.fl.app = (S.fl.app || []).concat(p);
+        return false;
+      });
+    }
+    S.fo = cl(S.fo + Math.max(0, (64 - S.fo) * 0.2) + rd(13, 18) * [1.25, 1, 0.78][E.i - 1] * (E.f === "repos" ? 1.35 : 1) * (S.sv.nutri ? 1.15 : 1) * (typeof Staff !== "undefined" ? Staff.ener() : 1) * (a >= VIEUX ? 0.88 : 1) * (ePro ? etage() === "pro" ? 0.9 : 0.72 : 1), 0, 100);
+    S.mo = cl(S.mo + (60 - S.mo) * 0.03 + (S.sv.mental ? 0.8 : 0), 0, 100);
+    if (S.bl) {
+      S.bl.n--;
+      if (S.bl.n <= 0) {
+        S.fl.rn = S.bl.n0 || 0;
+        S.bl = null;
+        S.fl.retour = 1;
+      }
+    }
+    if (typeof Argent !== "undefined") Argent.semaine();
+    if (R() < 0.12) W().f[S.k] = Math.round(M.force(club()) * 10) / 10;
+  }
+  const SERV = { prep: ["Préparateur personnel", "Tu progresses un peu plus vite", 0.05], nutri: ["Cuisinier et nutrition", "Tu récupères mieux", 0.03], kine: ["Kiné à domicile", "Un tiers de blessures en moins", 0.05], mental: ["Préparateur mental", "Ton moral reste haut", 0.03], video: ["Analyste vidéo", "Tu gagnes 1 point de plus après un bon match", 0.04] };
+  const cumul = (st, cs) => {
+    const o = { m: 0, mn: 0, b: 0, p: 0, n: 0, hm: 0, tir: 0, cad: 0, pas: 0, pok: 0, dri: 0, tac: 0, int: 0, cle: 0, cj: 0, cr: 0 };
+    for (const c in st) if (cs ? cs.includes(c) : c !== "AM" && c !== "TP") for (const k in o) o[k] += st[c][k] || 0;
+    return o;
+  };
+  function trophee(n, c) {
+    S.tro.push({ y: S.y, n, c, k: c === "T" || c === "N" ? -1 : S.k, e: c === "T" || c === "N" ? S.sea.t && S.sea.t.eq || "A" : S.sea.e });
+    S.fl.tro = (S.fl.tro || []).concat(n);
+    if (typeof Renom !== "undefined") Renom.bosse(c === "TP" ? 0.3 : /^(JC|YC|YE|Y)$/.test(c) ? 1 : c === "SC" || c === "CL" ? 1.2 : 2.4);
+    else S.re = cl(S.re + (c === "TP" ? 0.4 : /^(JC|YC|YE|Y)$/.test(c) ? 1.6 : c === "SC" || c === "CL" ? 2 : 3), 0, 100);
+    S.mo = cl(S.mo + (c === "TP" ? 5 : 12), 0, 100);
+  }
+  function tableau() {
+    const se = S.sea, L = se.L;
+    if (se.e === "pro" && L.d === 1 && !M.equipes(L.id, 1).length && M.ligue(L.id + "2")) {
+      L.id += "2";
+      L.d = 0;
+    }
+    return se.e === "pro" ? M.classement(L.id, L.d, journee(), S.sea.k0, se.rl) : M.classement(L.id, L.d + 7, journee(), S.sea.k0, se.rl, L.ids, L.tr);
+  }
+  const journee = () => {
+    const se = S.sea;
+    let j = 0;
+    for (let i = 0; i < se.i; i++) {
+      const c = se.cal[i];
+      if ((c.c === "L" || c.c === "Y") && !c.ap && c.j > j) j = c.j;
+    }
+    return j;
+  };
+  function tournoiPossible() {
+    const y = S.y + 1, z = M.D.pays[S.me.nat][3];
+    const t = Nation.TOU(z, y);
+    if (t && t[0] === "Ligue des nations") return Nation.ptsLN() >= 6 ? [t[0], t[1], 1] : null;
+    return t;
+  }
+  function lancerTournoi() {
+    if (S.selb > 0) {
+      S.selb--;
+      return null;
+    }
+    const eq = appel(), jn = /^U/.test(eq || "");
+    if (S.sea.cal.some((f2) => f2.c === "T")) return null;
+    const t = jn ? Coupes.tournoiJeune(eq) : tournoiPossible();
+    if (!t || !eq) return null;
+    const f = M.D.pays[S.me.nat][4], z = t[1], P = Object.keys(M.D.pays).filter((k) => k !== S.me.nat && (z === "M" || M.D.pays[k][3] === z)).sort((a, b) => M.D.pays[b][4] - M.D.pays[a][4]).slice(0, z === "M" ? 40 : 22);
+    if (!t[2] && R() > cl(0.55 + (f - 72) * 0.05, 0.3, 1)) return { non: t[0] };
+    if (t[2]) {
+      const se2 = S.sea;
+      se2.cal.push({ d: jour(S.y + 1, 6, 10), c: "T", na: pk(P.slice(0, 8)), o: -1, h: 2, eq, nt: t[0], r: 1, ko: 1, z });
+      se2.fin = 0;
+      se2.t = { n: t[0], pts: 0, z, eq, vu: [] };
+      date();
+      return { oui: t[0] };
+    }
+    const g = P.sort(() => R() - 0.5).slice(0, 3), se = S.sea, d0 = jour(S.y + 1, 6, 14);
+    g.forEach((n, i) => se.cal.push({ d: plus(d0, i * 4), c: "T", na: n, o: -1, h: 2, eq, nt: t[0], g: i + 1, z }));
+    se.fin = 0;
+    se.t = { n: t[0], pts: 0, z, eq };
+    date();
+    return { oui: t[0] };
+  }
+  function suiteTournoi(f, r) {
+    const se = S.sea, t = se.t, add = (k) => {
+      const P = Object.keys(M.D.pays).filter((n2) => n2 !== S.me.nat && (t.z === "M" || M.D.pays[n2][3] === t.z) && !(t.vu || []).includes(n2)).sort((a, b) => M.D.pays[b][4] - M.D.pays[a][4]).slice(0, k < 2 ? 7 : 14), n = pk(P);
+      (t.vu = t.vu || []).push(n);
+      se.cal.push({ d: plus(f.d, 4), c: "T", na: n, o: -1, h: 2, eq: t.eq || "A", nt: t.n, r: k, ko: 1, z: t.z });
+    };
+    if (f.g) {
+      t.pts += r.v > 0 ? 3 : r.v === 0 ? 1 : 0;
+      if (f.g === 3) {
+        if (t.pts >= 4) add(t.z === "M" ? 4 : 3);
+        else r.el = 1;
+      }
+    } else if (r.v < 0) r.el = 1;
+    else if (f.r === 0) {
+      trophee(t.n, "T");
+      S.tro[S.tro.length - 1].nat = 1;
+    } else add(f.r - 1);
+  }
+  function cloturer() {
+    if (typeof Base !== "undefined") Base.fermer();
+    if (typeof Tableau !== "undefined") try {
+      Tableau.garder();
+    } catch (e) {
+    }
+    const se = S.sea, c = W().c[se.k0], tab = tableau(), rg = tab.findIndex((t) => t.i === se.k0) + 1, to = cumul(se.st), lg = cumul(se.st, ["L"]), a = age(), nt = to.m ? to.n / to.m : 0, B = { rg, to, aw: [], tab: tab.slice(0, 6) };
+    if (rg === 1) trophee(se.e === "pro" ? comp("L", se.L) : Coupes.nom("Y", se.L.id, se.e), "L");
+    if (typeof Appels !== "undefined") {
+      Appels.titre();
+      Appels.fermer();
+    }
+    const g = general(), win = (n) => {
+      S.aw.push({ y: S.y, n, e: se.e });
+      B.aw.push(n);
+      S.re = cl(S.re + 2.5, 0, 100);
+    };
+    if (typeof Favori !== "undefined") B.aw = Favori.clore();
+    else if (se.e === "pro" && lg.m >= 12) {
+      const bt = M.buteurs(tab, 3, 7, { [se.k0]: lg.b });
+      if (lg.b >= (bt[0] ? bt[0].g : 99) && lg.b > 8) win("Meilleur buteur · " + comp("L", se.L));
+      const nl = lg.n / lg.m;
+      if (nl >= 7.75 && rg <= 5 && R() < cl((nl - 7.55) * 1.8, 0, 0.95)) win("Joueur de la saison · " + comp("L", se.L));
+      else if (nl >= 7.35) win("Équipe type · " + comp("L", se.L));
+      if (a <= 21 && nl >= 7.2 && R() < 0.6) win("Meilleur espoir · " + comp("L", se.L));
+      if (!se.L.d) {
+        const z = M.ligue(c.L).z, big = c.r >= 82;
+        if (big && g >= 87 && nt >= 7.7 && R() < cl((g - 86) * 0.12 + (nt - 7.6) * 0.5 + (S.tro.some((t) => t.y === S.y && (t.c === "E1" || t.n === "Coupe du monde")) ? 0.3 : 0), 0, 0.9)) win("Ballon d’or");
+        else if (big && g >= 85 && nt >= 7.5) win("Nommé au Ballon d’or");
+        if (a <= 21 && g >= 78 && nt >= 7.3 && c.r > 76 && R() < 0.35) win("Golden Boy");
+        if (M.D.pays[S.me.nat][3] === "A" && g >= 82 && nt >= 7.4 && R() < cl((g - 80) * 0.09, 0, 0.8)) win("Ballon d’or africain");
+      }
+    } else if (se.e !== "pro" && to.m >= 8 && nt >= 7.4) win("Meilleur joueur · Championnat " + se.e);
+    const p = S.pot;
+    if (to.m >= (se.e === "pro" ? 18 : 8)) {
+      if (nt >= 7.6) S.pot = Math.min(96, S.pot + (R() < 0.7 ? 1 : 2));
+      else if (nt < 6.5) S.pot = Math.max(general() + 1, S.pot - 1);
+    } else if (a < 24) S.pot = Math.max(general() + 1, S.pot - (R() < 0.5 ? 1 : 0));
+    S.his.push({ y: S.y, k: se.k0, e: se.e, L: se.L.id, d: se.L.d, pr: S.pret ? 1 : 0, rg, nb: tab.length, m: to.m, mn: to.mn, b: to.b, p: to.p, n: to.m ? Math.round(nt * 100) / 100 : 0, hm: to.hm, cj: to.cj, cr: to.cr, st: { tir: to.tir, cad: to.cad, pas: to.pas, pok: to.pok, dri: to.dri, tac: to.tac, int: to.int, cle: to.cle }, nat: cumul(se.st, ["N", "T"]), ac: Object.fromEntries(Object.entries(se.st).map(([q, v]) => [q === "T" ? "T" : q, [v.m, v.b, v.p, Math.round(v.n * 10) / 10]])), nt: se.t && se.t.n, nu: S.me.num, g, g0: se.deb.g, val: Math.round(valeur() * 10) / 10 });
+    se.clos = 1;
+    B.g = g;
+    B.g0 = se.deb.g;
+    B.pot = [p, S.pot];
+    return B;
+  }
+  const valeur = () => M.val(general(), age(), Math.max(S.pot, general()), M.lfv(club().L)) * (S.pro ? 1 : 0.35) * (1 + S.re / 260);
+  function suivante() {
+    const se = S.sea, c0 = W().c[se.k0], mes = se.e === "pro" ? { L: se.L.id, d: se.L.d, tab: tableau() } : S.mesB ? S.mesB : se.rlp ? { L: c0.L, d: c0.d, tab: M.classement(c0.L, c0.d, 99, c0.i, se.rlp) } : null, B = M.bouclerSaison(mes);
+    S.mesB = null;
+    qualifies(0, B);
+    const N = M.nouvelleSaison(S.pro || S.apl && S.apl.m ? club().L : null, !S.pro);
+    if (typeof Nation !== "undefined") try {
+      Nation.ete(S.sea && S.sea.t && S.tro.some((t) => t.nat && t.y === S.y && t.n === S.sea.t.n && S.sea.t.eq === "A") ? S.sea.t.n : "");
+    } catch (e) {
+    }
+    S.y++;
+    S.pts += 2;
+    S.fl.tro = null;
+    S.fl.srk = 0;
+    S.lastB = { mo: B.mo, de: B.de, ch: B.ch };
+    return N;
+  }
+  function devenirPro(ct) {
+    S.pro = 1;
+    S.ct = ct;
+    S.role = ct.role || "esp";
+  }
+  const CEL = [["course", "Course bras ouverts"], ["genoux", "Glissade sur les genoux"], ["ciel", "Doigts vers le ciel"], ["croise", "Bras croisés"], ["avion", "L’avion"], ["salto", "Salto arrière"], ["danse", "Danse au poteau de corner"], ["coeur", "Cœur avec les mains"], ["chut", "Silence"], ["archer", "L’archer"], ["berceau", "Le berceau"], ["salut", "Salut au public"], ["dort", "La sieste"], ["tambour", "Le tambour"], ["sprint", "Course folle vers la tribune"], ["train", "Le petit train"], ["ventre", "Glissade sur le ventre"], ["roue", "La roue"], ["poing", "Poing levé"], ["saute", "Grand saut de joie"], ["muscles", "Les muscles"], ["maillot", "Montrer son nom"], ["telephone", "Allô, c’est le but"], ["selfie", "Selfie avec le public"], ["lunettes", "Les lunettes"], ["robot", "Le robot"], ["micro", "Le chanteur"], ["guitare", "Solo de guitare"], ["boxe", "Le boxeur"], ["pompes", "Série de pompes"], ["moonwalk", "Marche glissée"], ["makossa", "Pas de makossa"], ["bikutsi", "Pas de bikutsi"], ["ndombolo", "Pas de ndombolo"], ["coupe", "Coupé-décalé"], ["azonto", "Pas d’azonto"], ["vague", "La vague"], ["rame", "La pirogue"], ["peche", "Le pêcheur"], ["chaise", "Assis, tranquille"], ["froid", "Il fait froid"], ["aigle", "L’aigle"], ["fleche", "La flèche"], ["respect", "Main sur le cœur"], ["hommage", "Hommage, en larmes"]];
+  const CELG = [["En courant", ["course", "avion", "sprint", "train", "genoux", "ventre"]], ["Danser", ["danse", "robot", "makossa", "bikutsi", "ndombolo", "coupe", "azonto", "moonwalk", "boxe"]], ["Avec toute l’équipe", ["vague", "rame", "peche", "guitare", "micro", "pompes", "tambour", "archer"]], ["Tranquille", ["croise", "chaise", "dort", "froid", "lunettes", "telephone", "chut", "selfie"]], ["Pour le public", ["coeur", "salut", "maillot", "muscles", "poing", "saute", "aigle", "fleche"]], ["Acrobatique", ["salto", "roue"]], ["Pour quelqu’un", ["berceau", "ciel", "respect", "hommage"]]];
+  const TEN = [["surv", "Survêtement"], ["jean", "Jean et tee-shirt"], ["street", "Streetwear"], ["cost", "Costume"], ["pagne", "Tenue en pagne"], ["cuir", "Blouson en cuir"], ["boubou", "Grand boubou"], ["luxe", "Haute couture"], ["sport", "Tenue d’entraînement"], ["sweat", "Sweat à capuche"], ["teddy", "Veste d’université"], ["doud", "Doudoune"], ["hawai", "Chemise à fleurs"], ["basket", "Maillot de basket"], ["wax", "Ensemble en wax"], ["ndop", "Tissu ndop"], ["toghu", "Toghu brodé"], ["gand", "Gandoura"], ["sape", "La sape"], ["smok", "Smoking blanc"]];
+  const euro = (n) => {
+    n = Math.round(n);
+    const a = Math.abs(n);
+    if (a >= 1e6) return (n / 1e6).toFixed(a >= 1e8 || n % 1e6 === 0 ? 0 : 1).replace(".", ",") + " M €";
+    if (a >= 1e4) return Math.round(n / 1e3).toLocaleString("fr-FR").replace(/\u202f/g, " ") + " 000 €";
+    return n.toLocaleString("fr-FR").replace(/\u202f/g, " ") + " €";
+  }, mio = (m) => euro(m * 1e6);
+  return { sysJ, vestiaire, etoffer, prem, prem0, perfs, dispo, multi, CEL, CELG, TEN, completer, marqueurs, simStats, copains, FAM, FK, AN, POS, PK, PRO, PROF, STY, PAL, CAMP, PEAUX, CHEV, CONT, NOMC, TOURS, tourN, SERV, CR, CATS, ACAT, seconde, VIEUX, cat, catBase, surclasse, ageJ, apprend, creer, saison, qualifies, preparer, etatMatch, affiche, equipe, placeMoi, noter, simuler, finir, semaine, cloturer, suivante, lancerTournoi, tournoiPossible, devenirPro, tableau, journee, cumul, comp, slots, slotAuto, chance, concurrence, statut, famV, gen, geff, general, mait, plafond, cout, nivS, club, age, etage, nivJ, fixe, date, appel, blesser, valeur, trophee, euro, mio, plus, jour, look, force, deriver, moiAtt, vide, rival, sauter, couper, get S() {
+    return S;
+  }, set S(s) {
+    S = s;
+  } };
+})();
+if (typeof module !== "undefined") module.exports = Car;

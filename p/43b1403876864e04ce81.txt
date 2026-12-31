@@ -1,0 +1,704 @@
+"use strict";
+const Fiche = (() => {
+  const EC = (t) => Vis.esc(t), fr = (n, d = 0) => Number(n).toLocaleString("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d }), img = (p) => Vis.img(p);
+  const rep = (n, f) => Array.from({ length: n }, (_, k) => f(k)).join("");
+  const BALL = () => `<img class="ic" src="${img("q/ball.webp")}" alt="" width="26" height="26">`, PASS = () => `<span class="ic pz"><img src="${img("q/boot.webp")}" alt="" width="20" height="20"></span>`, CARD = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="13" height="18" rx="2.4" fill="#ffd21f" stroke="#7a6200" stroke-width="1" transform="rotate(8 12 12)"/></svg>', ROUGE = CARD.replace("#ffd21f", "#e23b3b").replace("#7a6200", "#7a1212"), SWAP = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20V5m0 0L3 9m4-4 4 4" stroke="#1d9a57"/><path d="M17 4v15m0 0 4-4m-4 4-4-4" stroke="#d3392f"/></svg>', STAR = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5L2.5 9.5l6.6-.9z" fill="currentColor"/></svg>';
+  const G_ = {
+    get ball() {
+      return `<img src="${img("q/ball.webp")}" alt="" width="34" height="34" decoding="async">`;
+    },
+    get boot() {
+      return `<img src="${img("q/boot.webp")}" alt="" width="34" height="34" decoding="async">`;
+    },
+    card: '<svg viewBox="0 0 36 36"><rect x="6" y="1.500" width="24" height="33" rx="5.500" fill="#ffcc2b"/></svg>',
+    red: '<svg viewBox="0 0 36 36"><rect x="6" y="1.500" width="24" height="33" rx="5.500" fill="#e23b3b"/></svg>',
+    out: '<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="17" fill="#e25757"/><path d="M27 18H10m0 0 6.600-6.600M10 18l6.600 6.600" fill="none" stroke="#fff" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    in: '<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="17" fill="#07935c"/><path d="M9 18h17m0 0-6.600-6.600M26 18l-6.600 6.600" fill="none" stroke="#fff" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    star: '<svg viewBox="0 0 24 24"><path d="m12 1.800 3.100 6.700 7.300.9-5.400 5 1.400 7.200L12 18l-6.400 3.600L7 14.400l-5.400-5 7.300-.9z" fill="#fff"/></svg>',
+    net: '<svg viewBox="0 0 38 32" fill="none" stroke="currentColor" stroke-width="3"><circle cx="5.500" cy="6" r="3.600"/><circle cx="32.500" cy="6" r="3.600"/><circle cx="19" cy="26" r="3.600"/><path d="M12 6h14M8 9.500l8 12.500M30 9.500 22 22" stroke-dasharray="4 3"/></svg>'
+  };
+  const LIG = '<svg viewBox="0 0 1080 2680" fill="none" stroke="#0c9f68" stroke-width="10" aria-hidden="true"><path d="M0 1397h1080"/><circle cx="540" cy="1397" r="142"/><path d="M244-8V268q0 14 14 14H822q14 0 14-14V-8M405-8V99q0 14 14 14H661q14 0 14-14V-8M438 284q102 92 204 0M244 2688V2412q0-14 14-14H822q14 0 14 14V2688M405 2688V2581q0-14 14-14H661q14 0 14 14V2688M438 2396q102-92 204 0"/></svg>';
+  const LIG1 = LIG.replace("0 0 1080 2680", "0 1260 1080 1420"), LVID = LIG;
+  const CH = '<svg viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 2 8 8-8 8"/></svg>', FLE = '<svg viewBox="0 0 72 40" aria-hidden="true"><path d="M2 3h30l12 17-12 17H2l11-17z" fill="#8b93a1"/><path d="M40 3h10l12 17-12 17H40l12-17z" fill="#5d6675"/></svg>', CLIP = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><clipPath id="cl"><path d="M16 3 4 9 1 20l9 2v22h28V22l9-2-3-11-12-6q-8 6-16 0Z"/></clipPath></defs></svg>', CROIX = '<i><svg width="13" height="13" viewBox="0 0 20 20" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M3 3l14 14M17 3 3 17"/></svg></i>';
+  const NC = (r) => r >= 7 ? "nv" : r >= 5 ? "nm2" : "nr";
+  const PLUS = `.av svg,.av>i,.fa svg,.fa>i{display:block;width:100%;height:100%}.av>i,.fa>i{display:grid;place-items:center;font:700 calc(46*var(--u))/1 Roboto,Arial,sans-serif;font-style:normal;background:#eef0f3}.fa>i{font-size:calc(32*var(--u));border-radius:50%}.fa svg:not(.sh){border-radius:50%}
+.pk .dr>svg{display:block;width:calc(50*var(--u));height:calc(50*var(--u));border-radius:50%}svg.fg{overflow:hidden}.fg svg{display:block;width:100%;height:100%;border-radius:50%}.lb .ec{overflow:visible}.lb .ec .ec{width:100%;height:100%}.ec svg,.ec img{display:block;width:100%;height:100%;object-fit:contain}
+.rz,dialog{--cm:var(--k1);--cb2:var(--k2)}.sh2.m{--tc:var(--k1)}.sh2.b{--tc:var(--k2)}.side.b{background:var(--bfond)}
+.lb>b+.ec+b,.lb b.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}.lb span{white-space:nowrap}.pk .na.l1{font-size:calc(31*var(--u))}.pk .na.l2{font-size:calc(27*var(--u))}
+.ferme{position:absolute;right:10px;top:max(8px,env(safe-area-inset-top,0px));width:44px;height:44px;border-radius:50%;display:grid;place-items:center;z-index:4}.ferme i{width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.45);display:grid;place-items:center}
+.tabs{display:flex;align-items:stretch}.tabs>div{flex:1}.tabs>.fx2{flex:none;width:0;min-height:0;padding:0;overflow:hidden;visibility:hidden;border-left:0 solid var(--line)}.colle .tabs>.fx2{width:46px;visibility:visible;border-left-width:1px;display:grid;place-items:center}.fx2 i{width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.5);display:grid;place-items:center}.tabs button.fx2::after{display:none}
+.ph canvas{width:100%;height:100%;display:block}.ph p{text-shadow:0 1px 3px rgba(0,0,0,.5)}.ph p{padding-right:64px}.side h2{overflow-wrap:break-word}.side h2.lg{font-size:clamp(17px,5vw,34px)}.sc strong.pt{font-size:clamp(84px,25vw,150px)}
+.rj figure{position:relative}.rj svg{display:block;width:100%;border-radius:14px;aspect-ratio:16/9}.rj p{margin-top:8px;font-weight:600}.rj small{display:block;color:var(--mut);font-size:14px;font-weight:400}@media(prefers-reduced-motion:no-preference){.rj .bl{animation:vol 3.4s linear infinite}.rj .tr{animation:tra 3.4s linear infinite}}@keyframes vol{0%,8%{offset-distance:0}70%,100%{offset-distance:100%}}@keyframes tra{0%,8%{stroke-dashoffset:1}70%,100%{stroke-dashoffset:0}}
+.cc4{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:max(12px,calc(31*var(--u)));color:var(--t2);margin-top:12px}.cc4 span{display:inline-flex;align-items:center;gap:6px}.cc4 i{width:12px;height:12px;border-radius:50%;box-sizing:border-box}.ca4{display:block;width:100%;border-radius:calc(26*var(--u));margin-top:14px}
+.tm4{margin-top:calc(14*var(--u))}.tm4 div{display:flex;justify-content:space-between;gap:16px;padding:calc(20*var(--u)) 0;border-top:1px solid var(--hr);font-size:max(13px,calc(36*var(--u)))}.tm4 div:first-child{border-top:0}.tm4 dd{font-weight:500;font-variant-numeric:tabular-nums}button.lien{border:0;color:inherit}.lu.un .lp{height:calc(1420*var(--u))}.lu.un{padding-bottom:0;background:none;border-radius:.5rem;overflow:hidden}.pk .no.nw{min-width:calc(66*var(--u))}`;
+  function monter(D, racine, o = {}) {
+    const sc = racine.querySelector(".fen"), corps = racine.querySelector(".corps"), $ = (s, r = racine) => r.querySelector(s), $$ = (s, r = racine) => [...r.querySelectorAll(s)];
+    const P = D.P, by = Object.fromEntries(P.map((p) => [p.id, p])), E = D.E, XY = D.XY, SUBS = D.SUBS, OUT = Object.fromEntries(Object.entries(SUBS).filter(([, v]) => v[0]).map(([a, [b, m]]) => [b, [a, m]])), BIO = D.BIO, EQ = D.eq, DU = D.du, FIN = D.fin, NCOL = FIN + 1, MI = DU / 2;
+    const nm = (id) => by[id] ? by[id].sn : "", de = (id) => /^[AEIOUYÉÈÀ]/.test(nm(id)) ? "d’" : "de ";
+    const goals = E.filter((e) => e[3] === "g");
+    const shirt = (p, w = 44) => {
+      const g = p.pos === "GB", t = EQ[p.c].mail, base = g ? t.g : t.b, ink = g ? t.gi : t.i, n = p.no === "" ? p.fn.split(" ").map((s) => s[0]).join("") : p.no;
+      return `<svg class="sh" viewBox="0 0 48 46" width="${w}" height="${Math.round(w * 46 / 48)}" aria-hidden="true"><g clip-path="url(#cl)"><rect width="48" height="46" fill="${base}"/>${!g && t.r ? `<path d="M10 0h7v46h-7zM24 0h7v46h-7zM38 0h7v46h-7z" fill="${t.r}"/>` : ""}${!g && t.e ? `<path d="M4 8 15 3l2 2L6 11zM44 8 33 3l-2 2 11 6z" fill="${t.e}" opacity=".92"/>` : ""}<path d="M16 3q8 6 16 0l-2-3H18z" fill="${t.c}"/></g><text x="24" y="${p.no === "" ? 31 : 33}" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="${p.no === "" ? 14 : 19}" fill="${ink}"${!g && t.o ? ` stroke="${t.o}" stroke-width="2.4" paint-order="stroke"` : ""}>${EC(n)}</text></svg>`;
+    };
+    const FACE = (x, lz) => D.face(x, lz);
+    const sum = (c, k) => P.filter((p) => p.c === c).reduce((s, p) => s + p[k], 0);
+    if ($("#sm")) for (const [s, c] of [["#sm", "m"], ["#sb", "b"]]) {
+      const q = {};
+      goals.filter((e) => e[2] === c).forEach((e) => (q[e[4]] = q[e[4]] || []).push(e[0] + (e[10] ? " (" + e[10] + ")" : "")));
+      $(s).innerHTML = Object.entries(q).map(([k, v]) => `<li><b>${EC(nm(k))}</b> ${v.join(", ")}</li>`).join("");
+    }
+    const MO = D.MO, mo = $("#mo");
+    const draw = () => {
+      if (!mo) return;
+      const W = mo.clientWidth;
+      if (!W) return;
+      const H = 178, mid = 89, A = 62, step = W / NCOL, bw = Math.max(2, step - 1.4);
+      let s = "";
+      MO.forEach((v, m) => {
+        const h = Math.max(2, Math.abs(v) / 99 * A), x = m * step + (step - bw) / 2;
+        s += `<rect data-m="${m}" x="${x.toFixed(1)}" y="${(v > 0 ? mid - 1 - h : mid + 1).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="1.2" fill="${v > 0 ? "var(--mu)" : "var(--ba)"}"/>`;
+      });
+      s += `<line x1="${(MI + 0.9) * step}" x2="${(MI + 0.9) * step}" y1="14" y2="${H - 14}" stroke="var(--mut)" stroke-width="1"/><text x="${(MI + 0.9) * step}" y="${H - 3}" font-size="12.5" text-anchor="middle" fill="var(--mut)">Pause</text>`;
+      (DU === 90 ? [0, 20, 70, 90] : [0, 12, 48, 60]).forEach((t) => s += `<text x="${Math.min(W - 14, t * step + (t ? 0 : 1))}" y="${H - 3}" font-size="12.5" fill="var(--mut)" text-anchor="${t ? "middle" : "start"}">${t}'</text>`);
+      let last = { m: -99, b: -99 }, lv = { m: 0, b: 0 };
+      goals.forEach((e) => {
+        const m = Math.min(FIN, Math.round(e[1] - 0.01)), x = (m + 0.5) * step, c = e[2];
+        lv[c] = x - last[c] < 17 ? (lv[c] + 1) % 2 : 0;
+        last[c] = x;
+        const yy = c === "m" ? 12 + lv[c] * 13 : H - 24 - lv[c] * 13;
+        s += `<g transform="translate(${x.toFixed(1)} ${yy})"><circle r="8.500" fill="#fff"/><image href="${img("q/ball.webp")}" x="-7.4" y="-7.4" width="14.8" height="14.8"/></g>`;
+      });
+      s += `<line id="cur" x1="-9" x2="-9" y1="6" y2="${H - 18}" stroke="var(--ink)" stroke-width="1.5"/>`;
+      mo.innerHTML = s;
+      mo.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    };
+    if (mo) {
+      new ResizeObserver(draw).observe(mo);
+      const lire = (ev) => {
+        const b = mo.getBoundingClientRect(), st = b.width / NCOL, m = Math.max(0, Math.min(FIN, Math.floor((ev.clientX - b.left) / st))), v = MO[m], q = Math.abs(v), c = $("#cur");
+        if (c) {
+          c.setAttribute("x1", (m + 0.5) * st);
+          c.setAttribute("x2", (m + 0.5) * st);
+        }
+        const g = goals.filter((e) => Math.abs(Math.round(e[1] - 0.01) - m) <= 0), who = v > 0 ? EQ.m.court : EQ.b.court;
+        $("#rd").innerHTML = `<b>${m}'</b> ${g.length ? `But ${de(g[0][4])}${EC(nm(g[0][4]))}, ${g[0][6]}.` : q > 70 ? `${EC(who)} écrase tout.` : q > 40 ? `${EC(who)} domine.` : q > 18 ? `${EC(who)} a le ballon.` : "Ça se neutralise."}`;
+      };
+      mo.addEventListener("pointermove", lire);
+      mo.addEventListener("pointerdown", lire);
+    }
+    const FL = [["Tout", () => 1], ["Buts", (e) => e[3] === "g"], ["Cartons", (e) => e[3] === "c"], ["Changements", (e) => e[3] === "r"], ["Temps forts", (e) => "gs".includes(e[3])]];
+    let ff = 0;
+    const pb = (id) => `<button data-pl="${id}">${EC(nm(id))}</button>`;
+    const fil = () => {
+      $("#ef").innerHTML = FL.map((f, i) => `<button aria-pressed="${i === ff}" data-f="${i}">${f[0]}</button>`).join("");
+      $("#ev").innerHTML = E.filter((e) => FL[ff][1](e) || !ff && 1).map((e) => e[3] === "k" ? `<li class="t-k">${EC(e[7])}</li>` : `<li class="t-${e[3]}"><span class="m">${e[0]}</span>${e[3] === "g" ? BALL() : e[3] === "c" ? e[10] === "r" ? ROUGE : CARD : e[3] === "r" ? SWAP : STAR}<div><h3>${e[3] === "g" ? `But ${de(e[4])}${pb(e[4])}` : e[3] === "c" ? `Carton ${e[10] === "r" ? "rouge" : "jaune"} pour ${pb(e[4])}` : e[3] === "r" ? e[5] ? `${pb(e[4])} remplace ${pb(e[5])}` : `${pb(e[4])} entre en jeu` : EC(e[8])}</h3><p>${e[3] === "g" && e[5] ? `Passe ${de(e[5])}${EC(nm(e[5]))}. ` : ""}${EC(e[7])}</p></div>${e[3] === "g" ? `<span class="s">${e[6]}</span>` : shirt(by[e[4]], 30)}</li>`).join("") || '<li class="t-k">Rien de ce genre dans ce match</li>';
+    };
+    if ($("#ef")) {
+      fil();
+      $("#ef").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-f]");
+        if (b) {
+          ff = +b.dataset.f;
+          fil();
+          $(`#ef [data-f="${ff}"]`).focus({ preventScroll: true });
+        }
+      });
+    }
+    const FANT = (() => {
+      const q = {}, b = [];
+      P.forEach((p) => {
+        const c = { Gardien: "G", Défenseur: "D", "Milieu de terrain": "M", Attaquant: "A" }[D.LARGE[p.pos]], gd = c === "G" || c === "D", enc = p.enc, def = p.tok + (p.bon ? 3 : 0) + (gd ? 0 : p.rec);
+        q[p.id] = [(p.min >= 60 ? 2 : 1) + p.g * { G: 10, D: 6, M: 5, A: 4 }[c] + p.a * 3 - (p.yc ? 1 : 0) - (p.rc ? 3 : 0) + (c === "G" ? Math.floor(p.sv / 3) : def >= (gd ? 10 : 12) ? 2 : 0) - (gd ? Math.floor(enc / 2) : 0), 0];
+        b.push([(p.min > 60 ? 6 : 3) + p.g * { G: 12, D: 12, M: 18, A: 24 }[c] + p.a * 9 + p.tok * 2 + p.dok + p.sot * 2 - (p.sh - p.sot) + (p.pa < 30 ? 0 : p.pap >= 90 ? 6 : p.pap >= 80 ? 4 : p.pap >= 70 ? 2 : 0) + Math.floor(p.rec / 3) - p.f - p.hj - (p.yc ? 3 : 0) - (p.rc ? 9 : 0) + (c === "G" ? p.sv * 2 : 0) - (gd ? enc * 4 : 0) + (p.bon ? 5 : 0), p.id]);
+      });
+      b.sort((x, y) => y[0] - x[0]).slice(0, 3).forEach((x, i) => q[x[1]][1] = 3 - i);
+      return q;
+    })();
+    const onze = (c) => P.filter((p) => p.c === c && XY[p.id]);
+    const MET = D.MET ? D.MET(by, BIO, onze, sum) : [{ k: "km", l: "Distance", f: (p) => fr(p.km, 1) + " km", t: (c) => fr(sum(c, "km"), 0) + " km" }, { k: "v", l: "Vitesse maximale", f: (p) => fr(p.v, 1) + " km/h" }, { k: "val", l: "Valeur de transfert", i: (x) => D.val(x), t: (c) => D.valT(onze(c)) }, { k: "age", l: "Âge", i: (x) => BIO[x] ? BIO[x][1] + " ans" : "", t: (c) => fr(onze(c).reduce((s, p) => s + BIO[p.id][1], 0) / Math.max(1, onze(c).length), 1) + " ans" }, { k: "pays", l: "Pays" }, { k: "fpl", l: "Fantasy" }, { k: "dok", l: "Dribbles", f: (p) => p.dok, t: (c) => sum(c, "dok") }, { k: "tch", l: "Ballons touchés", f: (p) => p.tch, t: (c) => sum(c, "tch") }, { k: "tok", l: "Tacles", f: (p) => p.tok, t: (c) => sum(c, "tok") }], MPAS = { k: "pok", l: "Passes", f: (p) => p.pok, t: (c) => sum(c, "pok") };
+    let met = null;
+    const note = (p) => p.niv !== void 0 ? `<span class="no nw">${p.niv}</span>` : p.id === D.hdm ? `<span class="no nb">${fr(p.r, p.r >= 10 ? 0 : 1)}${G_.star}</span>` : `<span class="no ${NC(p.r)}">${fr(p.r, p.r >= 10 ? 0 : 1)}</span>`;
+    const plus = (x) => `<span class="vl" data-vl="${x}" hidden></span><span class="dr">${BIO[x] ? D.flag(BIO[x][0]) : ""}</span>${FANT[x] && !D.av ? `<span class="fp">${FANT[x][0]}${FANT[x][1] ? "+" + FANT[x][1] : ""}</span>` : ""}`;
+    const lon = (n) => n.length > 15 ? " l2" : n.length > 11 ? " l1" : "";
+    const jeton = (p, bench) => {
+      const q = OUT[p.id], s = SUBS[p.id], xy = XY[p.id];
+      const lb = [p.fn, p.niv !== void 0 ? `niveau ${p.niv}` : `note ${fr(p.r, 1)}`, p.id === D.hdm && "homme du match", p.g && `${p.g} but${p.g > 1 ? "s" : ""}`, p.a && `${p.a} passe${p.a > 1 ? "s" : ""} décisive${p.a > 1 ? "s" : ""}`, p.yc && `averti à la ${p.yc}e`, p.rc && `exclu à la ${p.rc}e`, q && `remplacé à la ${q[1]}e`, s && `entré à la ${s[1]}e`].filter(Boolean).join(", "), na = D.DN(p);
+      return `<button class="pk" data-pl="${p.id}" aria-label="${EC(lb)}"${bench ? "" : ` style="left:calc(${xy[0]}*var(--u));top:calc(${xy[1]}*var(--u))"`}><span class="av">${FACE(p.id)}</span>${q || s ? `<span class="mi">${(q || s)[1]}'</span><span class="ib io">${q ? G_.out : G_.in}</span>` : ""}${p.yc || p.rc ? `<span class="ib ic2">${p.rc ? G_.red : G_.card}</span>` : ""}${rep(Math.min(5, p.a), (k) => `<span class="ib ip" style="--k:${Math.min(5, p.a) - 1 - k}">${G_.boot}</span>`)}${rep(Math.min(6, p.g), (k) => `<span class="ib ig" style="--k:${k}">${G_.ball}</span>`)}${note(p)}${plus(p.id)}<span class="na${lon(na)}">${D.CAPT[p.id] ? '<b class="cc">C</b>' : ""}${p.no !== "" ? `<i>${p.no}</i> ` : ""}${EC(na)}</span>${bench ? `<span class="po">${D.LARGE[p.pos]}</span>` : ""}</button>`;
+    };
+    const moy = (c) => {
+      const S = P.filter((p) => p.c === c && XY[p.id]);
+      return S.reduce((s, p) => s + (p.niv !== void 0 ? p.niv : p.r), 0) / Math.max(1, S.length);
+    };
+    const barre = (c, n, f) => {
+      const v = Math.round(moy(c) * 10) / 10;
+      return `<div class="lb"><b class="av2 ${D.av ? "nt2" : NC(v)}" data-moy="${c}">${D.av ? Math.round(v) : fr(v, 1)}</b><span class="ec" style="opacity:1;margin:0">${EQ[c].ecu}</span><b class="nm">${EC(n)}</b><span>${f}</span>${D.av ? "" : `<button data-pass aria-pressed="false">${G_.net}Passes</button>`}</div>`;
+    };
+    const assis = (b) => `<div class="pk"><span class="av">${FACE(b[0], 1)}</span>${plus(b[0])}<span class="na${lon(b[1])}">${b[2] !== "" ? `<i>${b[2]}</i> ` : ""}${EC(b[1])}</span><span class="po">${b[3]}</span></div>`;
+    const col2 = (c) => [...P.filter((p) => p.c === c && SUBS[p.id]).sort((a, b) => SUBS[a.id][1] - SUBS[b.id][1]).map((p) => jeton(p, 1)), ...D.BENCH[c].map(assis)];
+    if ($("#lu")) {
+      $("#lu").innerHTML = `<div class="lch" id="lch">${MET.map((m, i) => `<button data-m="${i}" aria-pressed="false">${m.l}</button>`).join("")}</div><div class="lf">${barre("m", EQ.m.n, EQ.m.f)}<div class="lp">${LVID}${P.filter((p) => XY[p.id]).map((p) => jeton(p)).join("")}</div>${barre("b", EQ.b.n, EQ.b.f)}</div>
+<div class="ls">${D.CO ? `<section class="lc"><h3>${D.CO.t}</h3><div class="bz">${D.CO.l.map((c) => `<div class="pk co2"><span class="av">${FACE(c[0], 1)}</span>${plus(c[0])}<span class="na${lon(c[1])}">${EC(c[1])}</span></div>`).join("")}</div></section>` : ""}
+<section class="lc"><h3>Remplaçants</h3><div class="bz">${(() => {
+        const a = col2("m"), b = col2("b"), q = [];
+        if (!a.length || !b.length) return [...a, ...b].join("");
+        for (let i = 0; i < Math.max(a.length, b.length); i++) q.push(a[i] || "<div></div>", b[i] || "<div></div>");
+        return q.join("");
+      })()}</div></section>
+${D.av ? "" : `<ul class="lg2">${[["ball", "But"], ["card", "Carton jaune"], ["boot", "Passe décisive"], ["out", "Remplacé"], ["in", "Entré en jeu"]].map((l) => `<li><span class="ib">${G_[l[0]]}</span>${l[1]}</li>`).join("")}${P.some((p) => p.rc) ? `<li><span class="ib">${G_.red}</span>Carton rouge</li>` : ""}<li><b class="cc">C</b>Capitaine</li><li><span class="no nb">${fr(by[D.hdm] ? by[D.hdm].r : 8.2, 1)}</span>Homme du match</li></ul>`}
+<p class="src">${D.src || ""}</p></div>`;
+      const texte = (x) => met.i ? met.i(x) || "" : met.f && by[x] ? String(met.f(by[x])) : met.k === "pays" ? BIO[x] ? D.pays(BIO[x][0]) : "" : met.k === "fpl" && FANT[x] ? FANT[x][0] + (FANT[x][1] ? "+" + FANT[x][1] : "") + " points" : "";
+      const maj = () => {
+        const L = $("#lu"), mx = met && met.f ? Math.max(...P.map((p) => p[met.k])) : 0;
+        L.dataset.mode = !met ? "" : met.k === "pays" ? "p" : met.k === "fpl" ? "f" : "v";
+        $$("[data-vl]", L).forEach((e) => {
+          const x = e.dataset.vl, t = met ? texte(x) : "", b = mx && by[x] && by[x][met.k] === mx, k = e.closest(".pk");
+          e.hidden = !t || L.dataset.mode !== "v";
+          k.classList.toggle("vp", !e.hidden);
+          e.className = "vl" + (b ? " best" : "");
+          e.innerHTML = t + (b ? G_.star : "");
+          if (k.hasAttribute("aria-label")) {
+            if (k.dataset.al === void 0) k.dataset.al = k.getAttribute("aria-label");
+            k.setAttribute("aria-label", k.dataset.al + (t ? `. ${met.l} : ${t}` : ""));
+          }
+        });
+        $$("[data-moy]", L).forEach((e) => {
+          const c = e.dataset.moy, v = Math.round(moy(c) * 10) / 10, t = met && met.t ? met.t(c) : "";
+          e.className = "av2 " + (t || D.av ? "nt2" : NC(v));
+          e.textContent = t || (D.av ? Math.round(v) : fr(v, 1));
+        });
+        $$("#lch button").forEach((b, i) => b.setAttribute("aria-pressed", met === MET[i]));
+        $$("[data-pass]", L).forEach((b) => b.setAttribute("aria-pressed", met === MPAS));
+      };
+      $("#lu").addEventListener("click", (e) => {
+        const m = e.target.closest("[data-m]"), q = e.target.closest("[data-pass]");
+        if (m) {
+          met = met === MET[+m.dataset.m] ? null : MET[+m.dataset.m];
+          maj();
+          const l = $("#lch");
+          l.scrollTo({ left: m.offsetLeft - (l.clientWidth - m.offsetWidth) / 2, behavior: "smooth" });
+        } else if (q) {
+          met = met === MPAS ? null : MPAS;
+          maj();
+        }
+      });
+      const h = () => {
+        const t = $(".tabs");
+        $("#lu").style.setProperty("--th", (t ? t.offsetHeight : 0) + "px");
+      };
+      h();
+      new ResizeObserver(h).observe(corps);
+    }
+    const deN = (id) => (/^[AEIOUÉÈÀÁÓ]/.test(by[id].fn) ? "d’" : "de ") + EC(by[id].fn);
+    const full = (id) => `<button data-pl="${id}">${EC(by[id].fn)}</button>`;
+    const lig = (e) => {
+      const [m, , c, t, a, b, s] = e, r = c === "b" ? ' class="r"' : "";
+      const mn = `<span class="mn">${m.replace("'", "")}</span>`;
+      let ic, tx;
+      if (t === "g") {
+        const [x, y] = s.split("–");
+        ic = `<span class="pi">${G_.ball}</span>`;
+        tx = `<div>${full(a)} (${c === "m" ? `<b class="hi">${x}</b> - ${y}` : `${x} - <b class="hi">${y}</b>`})${b ? `<small>Passe décisive ${deN(b)}</small>` : e[10] ? `<small>${e[10] === "pen." ? "Penalty" : "Contre son camp"}</small>` : ""}</div>`;
+      } else if (t === "c") {
+        ic = `<span class="pi c">${e[10] === "r" ? G_.red : G_.card}</span>`;
+        tx = `<div>${full(a)}<small>${EC(e[9] || (e[10] === "r" ? "Exclu" : "Faute"))}</small></div>`;
+      } else if (t === "r") {
+        ic = `<span class="pi s">${c === "m" ? G_.in + G_.out : G_.out.replace("#e25757", "#07935c") + G_.in.replace("#07935c", "#e25757")}</span>`;
+        tx = `<div><span class="gn">${full(a)}</span>${b ? `<span class="ro">${full(b)}</span>` : ""}</div>`;
+      } else return "";
+      return `<li${r}>${r ? tx + ic + mn : mn + ic + tx}</li>`;
+    };
+    if ($("#tle")) $("#tle").innerHTML = E.map((e) => (e[0] === "45+'" && D.add1 !== 0 ? '<li class="ce">Temps additionnel</li>' : "") + (e[3] === "k" ? (e[1] > MI + 10 && D.add ? `<li class="ce">+${D.add} ${D.add > 1 ? "minutes ajoutées" : "minute ajoutée"}</li>` : "") + `<li class="mt ${e[1] < MI + 10 ? "h" : ""}"><b><span>${e[1] < MI + 10 ? "MT" : "FM"}</span></b><span>${e[1] < MI + 10 ? D.mt : D.fm}</span></li>` : lig(e))).join("");
+    const petit = (p) => `<span class="pk sm"><span class="av">${FACE(p.id, 1)}</span>${note(p)}${shirt(p, 24)}</span>`;
+    if ($("#hdm") && by[D.hdm]) {
+      const p = by[D.hdm];
+      $("#hdm").innerHTML = `<button class="hm2" data-pl="${p.id}">${petit(p)}<span><b>${EC(p.fn)}</b><small>${EC(D.hd.s)}</small></span></button><ul class="q4">${D.hd.q.map((x) => `<li><b>${x[0]}</b>${x[1]}</li>`).join("")}</ul>`;
+    }
+    if ($("#nt")) $("#nt").innerHTML = (() => {
+      const T = (c) => P.filter((p) => p.c === c).sort((a2, b2) => b2.r - a2.r).slice(0, 3), a = T("m"), b = T("b"), f = (p, r) => p ? `<button data-pl="${p.id}"${r ? ' class="r"' : ""}>${petit(p)}<span>${EC(D.DN(p))}<small>${D.AB(p.pos)}</small></span></button>` : "<span></span>";
+      return a.map((p, i) => f(p) + f(b[i], 1)).join("");
+    })();
+    const rw = (l, a, b, ta, tb, less) => {
+      const w = a === b ? 0 : (less ? a < b : a > b) ? 1 : 2;
+      return `<div class="rw"><b class="${w === 1 ? "k1" : ""}">${ta != null ? ta : fr(a)}</b><span>${l}</span><b class="${w === 2 ? "k2" : ""}">${tb != null ? tb : fr(b)}</b></div>`;
+    };
+    const pct = (l, a, b, A, B) => rw(l, a, b, `${a} (${Math.round(a / Math.max(1, A) * 100)} %)`, `${b} (${Math.round(b / Math.max(1, B) * 100)} %)`);
+    const bloc = (t, h) => `<section class="lc"><h2 class="ce2">${t}</h2>${h}</section>`;
+    const u = (x) => (v) => fr(v, 1) + " " + x, pq = (q) => (v, p) => `${v} (${p[q]} %)`;
+    const SJ = [["r", "Note du match", (v) => fr(v, v >= 10 ? 0 : 1)], ["g", "Buts"], ["a", "Passes décisives"], ["dok", "Dribbles réussis", pq("drp")], ["sh", "Nombre de tirs"], ["sot", "Tirs cadrés"], ["pok", "Passes réussies %", pq("pap")], ["tch", "Ballons touchés", null, "Passes, dribbles, tirs et récupérations additionnés"], ["tok", "Tacles réussis", pq("tap")], ["rec", "Ballons récupérés"], ["v", "Vitesse maximale", u("km/h")], ["km", "Distance parcourue", u("km")], ["spr", "Distance en sprint", u("km")], ["sv", "Arrêts"], ["per", "Ballons perdus"]];
+    const top = (k) => [...P].filter((p) => p[k] > 0).sort((a, b) => b[k] - a[k] || b.r - a.r);
+    const rang = (i, all) => {
+      const [k, , f] = SJ[i];
+      return top(k).slice(0, all ? 40 : 3).map((p) => `<li><button data-pl="${p.id}"><span class="fa">${FACE(p.id, 1)}${shirt(p, 24)}</span><span>${EC(p.fn)}</span><b class="${p.c === "m" ? "k1" : "k2"}">${f ? f(p[k], p) : p[k]}</b></button></li>`).join("");
+    };
+    if ($("#sts")) {
+      $("#sts").innerHTML = D.stats({ rw, pct, bloc, sum, fr }) + `<div class="sj"><h2>Stats joueurs</h2><button id="tout" aria-pressed="false">Tout afficher</button></div>` + SJ.map((s, i) => top(s[0]).length ? `<section class="lc sc3"><button data-sj="${i}" aria-expanded="false"><h2>${s[1]}</h2>${CH}</button>${s[3] ? `<small>${s[3]}</small>` : ""}<ol id="sj${i}">${rang(i)}</ol></section>` : "").join("");
+      const ouvre = (i, q) => {
+        const b = $(`[data-sj="${i}"]`);
+        if (!b) return;
+        b.setAttribute("aria-expanded", q);
+        $("#sj" + i).innerHTML = rang(i, q);
+      };
+      $("#sts").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-sj]");
+        if (b) return ouvre(+b.dataset.sj, b.getAttribute("aria-expanded") !== "true");
+        if (e.target.id === "tout") {
+          const q = e.target.getAttribute("aria-pressed") !== "true";
+          e.target.setAttribute("aria-pressed", q);
+          e.target.textContent = q ? "Réduire" : "Tout afficher";
+          SJ.forEach((_, i) => ouvre(i, q));
+        }
+      });
+    }
+    const f2 = (a, b, L) => {
+      const p = by[a], q = by[b], vs = `<div class="nt" style="margin-top:14px;grid-template-columns:1fr 1fr"><button data-pl="${a}">${petit(p)}<span>${EC(D.DN(p))}</span></button><button data-pl="${b}" class="r">${petit(q)}<span>${EC(D.DN(q))}</span></button></div>`, F = { r: (v) => fr(v, v >= 10 ? 0 : 1), km: u("km"), spr: u("km"), v: u("km/h"), dok: pq("drp"), pok: pq("pap"), tok: pq("tap") };
+      return vs + L.map((k) => {
+        const s = [...SJ, ["f", "Fautes"]].find((x) => x[0] === k), g = F[k] || ((v) => v);
+        return rw(s[1].replace(" %", ""), p[k], q[k], g(p[k], p), g(q[k], q), k === "per" || k === "f");
+      }).join("");
+    };
+    (D.duels || []).forEach((d, i) => {
+      const e = $("#d" + (i + 1));
+      if (e) e.innerHTML = f2(d.a, d.b, d.l) + `<p class="note">${EC(d.t)}</p>`;
+    });
+    if ($("#ca")) {
+      const q = (s) => ["m", "b"].map((c) => `<optgroup label="${EC(EQ[c].n)}">${P.filter((p) => p.c === c).map((p) => `<option value="${p.id}"${p.id === s ? " selected" : ""}>${EC(p.fn)}</option>`).join("")}</optgroup>`).join("");
+      $("#ca").innerHTML = q(D.cmp[0]);
+      $("#cb").innerHTML = q(D.cmp[1]);
+      const m = () => $("#d3").innerHTML = f2($("#ca").value, $("#cb").value, SJ.map((s) => s[0]).filter((k) => k !== "sv").concat("f"));
+      m();
+      ["#ca", "#cb"].forEach((i) => $(i).addEventListener("change", m));
+    }
+    const BT = () => $$("#tabs button");
+    const go = (i) => {
+      BT().forEach((b, j) => {
+        b.setAttribute("aria-selected", i === j);
+        b.tabIndex = i === j ? 0 : -1;
+        $("#" + b.getAttribute("aria-controls")).hidden = i !== j;
+      });
+      const tb = BT()[i], tl = $("#tabs");
+      tl.scrollTo({ left: tb.offsetLeft - (tl.clientWidth - tb.offsetWidth) / 2, behavior: "smooth" });
+      const y = $("header").offsetHeight;
+      if (sc.scrollTop > y) sc.scrollTop = y;
+      if (!i) draw();
+      if (o.sur) o.sur(tb.id, racine);
+    };
+    if ($("#tabs")) {
+      $("#tabs").addEventListener("click", (e) => {
+        const b = e.target.closest("button");
+        if (b) go(BT().indexOf(b));
+      });
+      $("#tabs").addEventListener("keydown", (e) => {
+        const L = BT(), i = L.indexOf(racine.activeElement), n = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : -1;
+        if (n >= 0 && L[n]) {
+          go(n);
+          L[n].focus();
+        }
+      });
+      sc.addEventListener("scroll", () => corps.classList.toggle("colle", sc.scrollTop > $("header").offsetHeight - 60), { passive: true });
+    }
+    const dg = $("#dg");
+    let cur = null;
+    const heat = (cv, p, el = dg) => {
+      const W = cv.clientWidth, H = Math.round(W * 0.645), d = Math.min(3, devicePixelRatio || 1);
+      cv.width = W * d;
+      cv.height = H * d;
+      cv.style.height = H + "px";
+      const x = cv.getContext("2d");
+      x.scale(d, d);
+      const cs = getComputedStyle(el), V = (k) => cs.getPropertyValue(k).trim();
+      x.fillStyle = V("--hb");
+      x.fillRect(0, 0, W, H);
+      x.strokeStyle = V("--hl");
+      x.lineWidth = Math.max(1.4, W * 5e-3);
+      const bx = (z2, l, h) => {
+        const X = z2 ? W - l * W : 0;
+        x.beginPath();
+        x.roundRect(z2 ? X : X - 9, H / 2 - h * H / 2, l * W + 9, h * H, 4);
+        x.stroke();
+      };
+      x.beginPath();
+      x.moveTo(W / 2, 0);
+      x.lineTo(W / 2, H);
+      x.stroke();
+      x.beginPath();
+      x.arc(W / 2, H / 2, H * 0.125, 0, 7);
+      x.stroke();
+      for (const z2 of [0, 1]) {
+        bx(z2, 0.155, 0.59);
+        bx(z2, 0.053, 0.26);
+        x.beginPath();
+        x.arc(z2 ? W - W * 0.105 : W * 0.105, H / 2, H * 0.125, z2 ? 2.27 : -0.87, z2 ? 4.01 : 0.87);
+        x.stroke();
+        x.fillStyle = V("--t2");
+        x.globalAlpha = 0.55;
+        x.fillRect(z2 ? W - W * 6e-3 : 0, H / 2 - H * 0.054, W * 6e-3, H * 0.108);
+        x.globalAlpha = 1;
+      }
+      const gw = 210, gh = 136, g = new Float32Array(gw * gh);
+      let mx = 0, s = 7;
+      for (const c of p.id) s = (s * 31 + c.charCodeAt(0)) % 2147483647;
+      const R = () => (s = s * 48271 % 2147483647) / 2147483647, N = () => Math.sqrt(-2 * Math.log(R() + 1e-9)) * Math.cos(6.2832 * R());
+      const B = D.HM(p), tw = B.reduce((a, b) => a + b[4], 0), n = Math.max(8, Math.min(130, Math.round(p.tch * 0.62))), q2 = 2 * (n > 70 ? 5.6 : 6.4) ** 2;
+      for (let i = 0; i < n; i++) {
+        let q = R() * tw, b = B[0];
+        for (const c of B) {
+          if ((q -= c[4]) <= 0) {
+            b = c;
+            break;
+          }
+        }
+        const sp = i % 6 ? 1.12 : 2.1, cx = Math.min(gw - 3, Math.max(3, (b[0] + N() * b[2] * sp) / 100 * gw)), cy = Math.min(gh - 3, Math.max(3, (b[1] + N() * b[3] * sp) / 100 * gh));
+        for (let u2 = -20; u2 <= 20; u2++) for (let v = -20; v <= 20; v++) {
+          const X = Math.round(cx) + u2, Y = Math.round(cy) + v;
+          if (X < 0 || Y < 0 || X >= gw || Y >= gh) continue;
+          g[Y * gw + X] += Math.exp(-((X - cx) ** 2 + (Y - cy) ** 2) / q2);
+        }
+      }
+      for (const v of g) if (v > mx) mx = v;
+      const top2 = Math.max(3.4, mx * 0.92), z = document.createElement("canvas");
+      z.width = gw;
+      z.height = gh;
+      const y = z.getContext("2d"), im = y.createImageData(gw, gh), C = [[0, 120, 255, 170, 0], [0.12, 120, 255, 170, 150], [0.27, 150, 250, 140, 215], [0.4, 255, 244, 96, 235], [0.62, 255, 190, 70, 240], [0.82, 250, 120, 70, 245], [1, 232, 58, 58, 250]];
+      for (let i = 0; i < g.length; i++) {
+        const t = Math.min(1, g[i] / top2);
+        let k = 1;
+        while (C[k][0] < t) k++;
+        const a = C[k - 1], b = C[k], f = (t - a[0]) / (b[0] - a[0]);
+        for (let c = 0; c < 4; c++) im.data[i * 4 + c] = a[c + 1] + (b[c + 1] - a[c + 1]) * f;
+      }
+      y.putImageData(im, 0, 0);
+      x.imageSmoothingEnabled = true;
+      x.imageSmoothingQuality = "high";
+      x.drawImage(z, 0, 0, W, H);
+      x.strokeStyle = V("--hl");
+      x.lineWidth = Math.max(2, W * 8e-3);
+      x.beginPath();
+      x.roundRect(0, 0, W, H, W * 0.026);
+      x.stroke();
+    };
+    const flag = (n) => `<span class="fg">${D.flag(n)}</span>`;
+    const TOP = [["r", "A eu la meilleure note", 1], ["g", "A marqué le plus de buts"], ["a", "A délivré le plus de passes décisives"], ["dok", "A réussi le plus de dribbles"], ["pok", "A réussi le plus de passes"], ["sh", "A tenté le plus de tirs"], ["sot", "A cadré le plus de tirs"], ["tch", "A eu le plus de touches de balle"], ["tok", "A gagné le plus de tacles"], ["rec", "A récupéré le plus de ballons"], ["sv", "A réalisé le plus d’arrêts"], ["km", "A parcouru la plus grande distance", 1, " km"], ["spr", "A le plus couru en sprint", 1, " km"], ["v", "A atteint la plus grande vitesse", 1, " km/h"]];
+    const PIRE = [["per", "A perdu le plus de ballons"], ["f", "A commis le plus de fautes"]];
+    const forts = (p) => {
+      const hit = (k, L) => {
+        const m = Math.max(...L.map((q2) => q2[k]));
+        return p[k] > 0 && p[k] === m ? L.filter((q2) => q2[k] === m).length : 0;
+      }, ex = (n) => n > 1 ? " (ex æquo)" : "", val = (k, d, u2) => ` (${fr(p[k], d || 0)}${u2 || ""})`;
+      const q = [];
+      TOP.forEach(([k, t, d, u2]) => {
+        const n = hit(k, P);
+        if (n && n < 4) q.push(t + (k === "r" || k === "km" || k === "v" ? " du match" : "") + val(k, d, u2) + ex(n));
+      });
+      ((D.PLUS || {})[p.id] || []).forEach((t) => q.push(t));
+      if (p.pap === 100 && p.pa >= 10) q.push(`N’a raté aucune passe (${p.pa} sur ${p.pa})`);
+      if (p.drp === 100 && p.dr >= 10) q.push(`N’a raté aucun dribble (${p.dr} sur ${p.dr})`);
+      if (p.tap === 100 && p.ta >= 3) q.push(`N’a raté aucun tacle (${p.ta} sur ${p.ta})`);
+      if (q.length < 2) {
+        const L = P.filter((z) => z.c === p.c);
+        TOP.forEach(([k, t, d, u2]) => {
+          if (q.length < 2 && "dok pok tok rec sh tch km spr v r".split(" ").includes(k)) {
+            const n = hit(k, L);
+            if (n && n < 3 && !hit(k, P)) q.push(t + " de son équipe" + val(k, d, u2) + ex(n));
+          }
+        });
+      }
+      if (!q.length) TOP.forEach(([k, t, d, u2]) => {
+        const r = 1 + P.filter((z) => z[k] > p[k]).length;
+        if (!q.length && p[k] > 0 && r <= 5 && k !== "g" && k !== "a" && k !== "sv") q.push(`${r}e du match : ${{ dok: "dribbles réussis", pok: "passes réussies", sh: "tirs", sot: "tirs cadrés", tch: "touches de balle", tok: "tacles gagnés", rec: "ballons récupérés", km: "distance parcourue", spr: "distance en sprint", v: "vitesse de pointe", r: "note" }[k]}${val(k, d, u2)}`);
+      });
+      const x = PIRE.flatMap(([k, t]) => {
+        const n = hit(k, P);
+        return n && n < 4 ? [t + val(k) + ex(n)] : [];
+      });
+      return [q, [...(D.MOINS || {})[p.id] || [], ...x]];
+    };
+    const mfl = (p) => {
+      const q = [];
+      E.forEach((e) => {
+        if (e[3] === "g" && e[4] === p.id) q.push([e[1], e[0], BALL(), `But, ${e[6]}. ${EC(e[7])}`]);
+        if (e[3] === "g" && e[5] === p.id && !((D.MORE || {})[p.id] || []).some((m) => m[3] === 1)) q.push([e[1], e[0], PASS(), `Passe décisive pour ${EC(nm(e[4]))}, ${e[6]}`]);
+        if (e[3] === "c" && e[4] === p.id) q.push([e[1], e[0], e[10] === "r" ? ROUGE : CARD, `Carton ${e[10] === "r" ? "rouge" : "jaune"}. ${EC(e[7])}`]);
+        if (e[3] === "r" && e[4] === p.id) q.push([e[1], e[0], SWAP, e[5] ? `Entre à la place de ${EC(nm(e[5]))}` : "Entre en jeu"]);
+        if (e[3] === "r" && e[5] === p.id) q.push([e[1], e[0], SWAP, `Laisse sa place à ${EC(nm(e[4]))}`]);
+        if (e[3] === "s" && e[4] === p.id) q.push([e[1], e[0], STAR, EC(e[9] || e[7])]);
+      });
+      ((D.MORE || {})[p.id] || []).forEach((m) => q.push([m[0] ? parseFloat(m[0]) : 60, ...m]));
+      return q.sort((a, b) => a[0] - b[0]);
+    };
+    const pc = (ok, t, q) => t ? `${ok}/${t} (${q} %)` : "0";
+    const dl = (t, L) => {
+      L = L.filter(Boolean);
+      return L.length ? `<section class="ms"><h3>${t}</h3><dl>${L.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl></section>` : "";
+    };
+    const head = (p) => {
+      const b = BIO[p.id];
+      return `<div class="sh2 ${p.c}"><button class="x" aria-label="Fermer" data-x>${CROIX}</button><div class="pk"><span class="av">${FACE(p.id)}</span>${note(p)}${shirt(p, 24)}</div><h2 id="dgn">${EC(p.fn)}</h2><div class="tri"><div><b title="${D.PO(p.pos)}">${D.AB(p.pos)}</b><span>Position</span></div><div><b>${flag(b[0])}${EC(D.pays(b[0]))}</b><span>Pays</span></div><div><b>${b[1]}</b><span>Âge</span></div></div></div>`;
+    };
+    const fiche = (id) => {
+      const p = by[id];
+      if (!p || D.av) return;
+      cur = id;
+      const mf = mfl(p), [pl, mv] = forts(p), G = p.pos === "GB", X = p.plus || {};
+      dg.innerHTML = `<div class="db">${head(p)}<div class="sb"><div class="hh"><h3>Carte de chaleur</h3><span>Ballons touchés <b>${p.tch}</b></span></div><div class="hm"><canvas id="hm" role="img" aria-label="Zones où ${EC(p.sn)} a joué, son équipe attaque vers la droite"></canvas>${FLE}</div>
+${pl.length || mv.length ? `<section class="fo"><em>Moments forts</em>${pl.length ? `<ul>${pl.map((t) => `<li>${EC(t)}</li>`).join("")}</ul>` : ""}${mv.length ? `<ul class="ng">${mv.map((t) => `<li>${EC(t)}</li>`).join("")}</ul>` : ""}</section>` : ""}
+${dl("Meilleures statistiques", [["Minutes jouées", p.min], G ? ["Arrêts", p.sv] : ["Buts", p.g], G ? ["Buts encaissés", p.enc] : ["Passes décisives", p.a], G && ["Tirs cadrés subis", p.sub], ...X.a || [], ["Vitesse maximale", fr(p.v, 1) + " km/h"], ["Distance parcourue", fr(p.km, 1) + " km"], ["Passes réussies", pc(p.pok, p.pa, p.pap)], !G && ["Dribbles réussis", pc(p.dok, p.dr, p.drp)]])}
+<section class="ms"><h3>Son match</h3><p>${EC(p.av)}</p>${mf.length ? `<ul class="mf">${mf.map((m) => `<li><span class="m">${m[1]}</span>${m[2]}<span>${m[3]}</span></li>`).join("")}</ul>` : ""}</section>
+${G ? "" : dl("Attaque", [["Tirs cadrés", p.sh ? `${p.sot}/${p.sh}` : "0"], ...X.b || [], ["Hors-jeu", p.hj], ...X.c || [], ["Ballons perdus", p.per]])}
+${dl("Défense", [!G && ["Tacles réussis", pc(p.tok, p.ta, p.tap)], ...X.d || [], ["Ballons récupérés", p.rec], ["Fautes commises", p.f], ["Carton jaune", p.yc ? p.yc + "e" : "Non"], p.rc && ["Carton rouge", p.rc + "e"], ["Distance en sprint", fr(p.spr, 1) + " km"]])}
+<p class="cap" style="margin-top:20px">${p.ch ? "Carte de chaleur : ses vraies positions pendant le match." : "Carte de chaleur reconstituée d’après son poste."} Ballons touchés : passes, dribbles, tirs et récupérations additionnés.</p></div>
+<div class="fb">${D.profil ? `<button data-prof="${id}">${D.profil(p)}</button>` : ""}<button data-cmp="${id}">Comparaison</button></div></div>`;
+      if (!dg.open) dg.showModal();
+      $(".db", dg).scrollTop = 0;
+      heat($("#hm"), p);
+      $(".x", dg).focus({ preventScroll: true });
+    };
+    const compare = (a, b) => {
+      const p = by[a], q = by[b], opt = (c) => P.filter((x) => x.c === c && x.id !== a).map((x) => `<option value="${x.id}" ${x.id === b ? "selected" : ""}>${EC(x.fn)}</option>`).join("");
+      cur = null;
+      dg.innerHTML = `<div class="db">${head(p)}<div class="sb"><label for="who">Comparer avec</label><select id="who"><optgroup label="${EC(EQ.m.n)}">${opt("m")}</optgroup><optgroup label="${EC(EQ.b.n)}">${opt("b")}</optgroup></select><div class="cpw">${f2(a, b, SJ.map((s) => s[0]).filter((k) => k !== "sv").concat("f"))}</div></div><div class="fb"><button data-pl="${b}">Fiche ${de(b)}${EC(q.sn)}</button><button data-pl="${a}">Retour</button></div></div>`;
+      $(".db", dg).scrollTop = 0;
+      $("#who").addEventListener("change", (e) => compare(a, e.target.value));
+    };
+    racine.addEventListener("click", (e) => {
+      const t = e.target, b = t.closest("[data-pl]");
+      if (b) return fiche(b.dataset.pl);
+      const c = t.closest("[data-cmp]");
+      if (c) return compare(c.dataset.cmp, c.dataset.cmp === D.cmp[0] ? D.cmp[1] : D.cmp[0]);
+      const q = t.closest("[data-prof]");
+      if (q) return D.versProfil(by[q.dataset.prof], () => dg.close());
+      if (t.closest("[data-x]") || t === dg) dg.close();
+    });
+    if ($("#tabs")) glisse({ sc, corps, nav: $(".tabs"), tabs: BT, cur: () => BT().findIndex((b) => b.getAttribute("aria-selected") === "true"), pane: (i) => $("#" + BT()[i].getAttribute("aria-controls")), go, mark: (i) => BT().forEach((b, j) => b.setAttribute("aria-selected", i === j)) });
+    draw();
+    return { go, fiche, dg, heat, draw };
+  }
+  function glisse(o) {
+    let s = null, an = null;
+    const H = o.sc, B = o.corps, calm = matchMedia("(prefers-reduced-motion:reduce)").matches, y = () => H.scrollTop;
+    const colle = (p) => p.getBoundingClientRect().top + y() - o.nav.offsetHeight;
+    const bas = () => {
+      const p = o.pane(o.cur());
+      if (p) B.style.minHeight = Math.ceil(Math.max(0, colle(p)) + H.clientHeight) + "px";
+    };
+    const net = (p) => {
+      if (p) ["position", "top", "left", "width", "margin", "transform", "transition", "boxSizing", "willChange"].forEach((k) => p.style[k] = "");
+    };
+    const ok = (t) => {
+      const p = o.pane(o.cur());
+      if (!p || !p.contains(t) || t.closest("input,select,textarea,.mo svg,[data-fixe]")) return false;
+      for (let e = t; e && e !== p; e = e.parentElement) if (e.scrollWidth > e.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(e).overflowX)) return false;
+      return true;
+    };
+    const voisin = (d) => {
+      const i = s.i + d;
+      if (s.v[d] !== void 0) return s.v[d];
+      const b = i >= 0 && i < o.tabs().length ? o.pane(i) : null;
+      s.v[d] = b || null;
+      if (!b) return null;
+      const a = s.a.getBoundingClientRect(), h = o.nav.getBoundingClientRect().bottom;
+      b.hidden = false;
+      Object.assign(b.style, { position: "absolute", boxSizing: "border-box", margin: "0", width: s.w + "px", left: "0", top: "0", transform: "none" });
+      const r = b.getBoundingClientRect();
+      b.style.left = s.l - r.left + "px";
+      b.style.top = Math.max(a.top, h) - r.top + "px";
+      b.style.willChange = "transform";
+      return b;
+    };
+    const pose = (x, ms) => {
+      const tr = ms ? `transform ${ms}ms cubic-bezier(.2,.75,.25,1)` : "none";
+      s.a.style.transition = tr;
+      s.a.style.transform = `translate3d(${x}px,0,0)`;
+      for (const d of [-1, 1]) {
+        const b = s.v[d];
+        if (b) {
+          b.style.transition = tr;
+          b.style.transform = `translate3d(${x + d * s.w}px,0,0)`;
+        }
+      }
+    };
+    const debut = () => {
+      const r = s.a.getBoundingClientRect();
+      s.w = r.width;
+      s.l = r.left;
+      s.lock = true;
+      s.v = {};
+      H.style.overflowX = "hidden";
+      s.a.style.willChange = "transform";
+    };
+    const fin = () => {
+      if (!an) return;
+      clearTimeout(an.t);
+      const z = an;
+      an = null;
+      const y0 = y(), k = colle(z.a);
+      for (const d of [-1, 1]) {
+        const b = z.v[d];
+        if (b) {
+          net(b);
+          if (z.i + d !== z.n) b.hidden = true;
+        }
+      }
+      net(z.a);
+      H.style.overflowX = "";
+      if (z.n !== z.i) {
+        o.go(z.n);
+        H.scrollTop = Math.max(0, Math.min(y0, k));
+      }
+    };
+    const lache = (n) => {
+      const d = n - s.i, ms = calm ? 0 : 240;
+      s.n = n;
+      if (d) o.mark(n);
+      pose(-d * s.w, ms);
+      an = s;
+      s = null;
+      an.t = setTimeout(fin, ms + 15);
+    };
+    H.addEventListener("touchstart", (e) => {
+      fin();
+      if (s && s.lock) {
+        lache(s.i);
+        fin();
+      }
+      s = null;
+      if (e.touches.length !== 1 || !ok(e.target)) return;
+      const t = e.touches[0];
+      s = { i: o.cur(), a: o.pane(o.cur()), x: t.clientX, y: t.clientY, q: [] };
+    }, { passive: true });
+    H.addEventListener("touchmove", (e) => {
+      if (!s) return;
+      const t = e.touches[0];
+      let dx = t.clientX - s.x;
+      const dy = t.clientY - s.y;
+      if (!s.lock) {
+        if (e.touches.length > 1) {
+          s = null;
+          return;
+        }
+        if (Math.abs(dx) < 7 && Math.abs(dy) < 7) return;
+        if (Math.abs(dx) < Math.abs(dy) * 1.15 || !e.cancelable) {
+          s = null;
+          return;
+        }
+        debut();
+        s.x = t.clientX - (dx > 0 ? 1 : -1);
+        dx = t.clientX - s.x;
+      }
+      if (e.cancelable) e.preventDefault();
+      const d = dx < 0 ? 1 : -1, b = voisin(d);
+      s.dx = b ? Math.max(-s.w, Math.min(s.w, dx)) : dx * 0.22;
+      s.b = !!b;
+      s.q.push([e.timeStamp, t.clientX]);
+      if (s.q.length > 6) s.q.shift();
+      pose(s.dx, 0);
+    }, { passive: false });
+    const leve = (e) => {
+      if (!s) return;
+      if (!s.lock) {
+        s = null;
+        return;
+      }
+      if (e.type === "touchend" && e.cancelable) e.preventDefault();
+      const q = s.q, l = q[q.length - 1], f = q[0], v = l && l[0] > f[0] && e.timeStamp - l[0] < 90 ? (l[1] - f[1]) / (l[0] - f[0]) : 0, x = s.dx || 0, d = x < 0 ? 1 : -1;
+      let n = s.i;
+      if (e.type === "touchend" && s.b && (Math.abs(x) > s.w * 0.3 && v * d < 0.25 || Math.abs(x) > 18 && -v * d > 0.3)) n = s.i + d;
+      lache(n);
+    };
+    H.addEventListener("touchend", leve, { passive: false });
+    H.addEventListener("touchcancel", leve);
+    bas();
+    new ResizeObserver(bas).observe(H);
+  }
+  const ICO = ['<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h12v2h4v3c0 3-2 5-4.700 5.300A6 6 0 0 1 13 15.900V19h4v3H7v-3h4v-3.100a6 6 0 0 1-4.300-3.600C4 12 2 10 2 7V4h4zm0 4H4v1c0 1.500.8 2.600 2 3.100zm12 0v4.100c1.200-.5 2-1.600 2-3.100V6z"/></svg>', '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 1h2v2h6V1h2v2h4v19H3V3h4zm12 8H5v11h14z"/></svg>', '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4c6 0 10 2 10 4.500V16c0 2.500-4 4.500-10 4.500S2 18.500 2 16V8.500C2 6 6 4 12 4zm0 2.500c-4.500 0-7.500 1.200-7.500 2S7.500 10.500 12 10.500s7.500-1.200 7.500-2-3-2-7.500-2z"/></svg>'];
+  const titreEq = (n) => `<h2${n.length > 12 ? ' class="lg"' : ""}>${EC(n)}</h2>`;
+  const tableau = (D) => `<div class="board"><div class="sc" aria-hidden="true"><strong${D.sc.length > 3 ? ' class="pt"' : ""}>${D.sc}</strong><span>${D.st}</span></div><div class="side m">${titreEq(D.eq.m.court)}<ul id="sm"></ul></div><div class="side b">${titreEq(D.eq.b.court)}<ul id="sb"></ul></div></div>`;
+  const bande = (D) => `<figure class="ph">${D.hero}<p>${EC(D.l1)}<span>${EC(D.l2)}</span></p></figure>`;
+  const page = (D) => {
+    const T = D.av ? [["t2", "p2", "Compositions"]] : [["t0", "p0", "Résumé"], ["t1", "p1", "Fil du match"], ["t2", "p2", "Compositions"], ["t3", "p3", "Statistiques"], ["t4", "p4", "Face à face"], ...D.ton ? [["t5", "p5", D.ton.t]] : []];
+    return `${CLIP}<header>${bande(D)}${tableau(D)}<button class="ferme" data-fermer aria-label="Fermer la feuille">${CROIX}</button></header>
+<nav class="tabs" aria-label="Rubriques du match"><div role="tablist" id="tabs">${T.map((t, i) => `<button role="tab" id="${t[0]}" aria-controls="${t[1]}" aria-selected="${!i}">${t[2]}</button>`).join("")}</div><button class="fx2" data-fermer aria-label="Fermer la feuille">${CROIX}</button></nav><main>
+${D.av ? "" : `<section role="tabpanel" id="p0" aria-labelledby="t0"><div class="lu rz">
+<article class="lc"><h1 class="tt">${EC(D.titre)}</h1><p class="tx">${EC(D.txt)}</p></article>
+<section class="lc"><h2>Homme du match</h2><div id="hdm"></div></section>
+<section class="lc"><h2>Les événements</h2><ol class="tl2" id="tle"></ol></section>
+${D.buts ? `<section class="lc"><h2>${EC(D.buts.t)}</h2><div class="vid rj">${D.buts.h}</div></section>` : ""}
+<section class="lc"><h2>Meilleures notes</h2><div class="nt" id="nt"></div></section>
+<section class="lc"><h2>Qui poussait, minute par minute</h2><p class="lead">${EC(D.lead)}</p><div class="mo"><svg id="mo" role="img" aria-label="${EC(D.moAlt || "Pression minute par minute")}"></svg></div><p class="read" id="rd" aria-live="polite">Glisse ton doigt sur le graphique pour lire une minute.</p><p class="key"><span><i></i>${EC(D.eq.m.long || D.eq.m.n)}</span><span><i class="b"></i>${EC(D.eq.b.long || D.eq.b.n)}</span></p></section>
+<section class="lc"><h2>Le match</h2><ul class="io2" id="io2">${D.infos.map((l, i) => `<li><span class="rd2">${ICO[i]}</span><span>${l[0]}${l[1] ? `<small>${l[1]}</small>` : ""}</span></li>`).join("")}</ul><p class="bas">${D.bas.map((b) => `<span><b>${b[0]}</b>${b[1]}</span>`).join("")}</p></section>
+${D.dm.length ? `<section class="lc"><h2>${EC(D.dmT)}</h2><ul class="dm" id="dm">${D.dm.map((m) => `<li><span>${EC(m[0])}</span><span class="rs2">${m[1]}</span><span>${EC(m[2])}</span><small style="grid-column:1/-1;text-align:center;margin-top:-6px">${EC(m[3])}</small></li>`).join("")}</ul></section>` : ""}
+${D.rec.length ? `<section class="lc"><h2>${EC(D.recT)}</h2><ul class="rec" id="rec">${D.rec.map((r) => `<li><b>${r[0]}${r[1] ? `<br><small>${EC(r[1])}</small>` : ""}</b><p>${EC(r[2])}</p></li>`).join("")}</ul><p class="src2">${EC(D.recS)}</p></section>` : ""}
+<section class="lc"><h2>${EC(D.lien.t)}</h2><div class="duoL">${D.lien.l}</div></section>
+</div></section>
+<section role="tabpanel" id="p1" aria-labelledby="t1" hidden><div class="lu rz"><section class="lc"><h2>Le match en cinq temps</h2><ol class="acts" id="acts">${D.acts.map((a) => `<li><div><strong>${a[0]}</strong><small>${a[1]}</small></div><div><h3>${EC(a[2])}</h3><p>${EC(a[3])}</p></div></li>`).join("")}</ol></section><div class="chips" id="ef"></div><section class="lc"><h2>Le fil du match</h2><ol class="ev" id="ev"></ol></section></div></section>`}
+<section role="tabpanel" id="p2" aria-labelledby="t2"${D.av ? "" : " hidden"}><h2 class="vh">Les compositions. Touche un joueur pour ouvrir sa fiche.</h2><div class="lu" id="lu"></div></section>
+${D.av ? "" : `<section role="tabpanel" id="p3" aria-labelledby="t3" hidden><h2 class="vh">Statistiques</h2><div class="lu rz g2" id="sts"></div></section>
+<section role="tabpanel" id="p4" aria-labelledby="t4" hidden><div class="lu rz">${D.duels.map((d, i) => `<section class="lc"><h2>${EC(d.h)}</h2><div id="d${i + 1}"></div></section>`).join("")}<section class="lc"><h2>Compare qui tu veux</h2><div class="duoL" style="margin-top:14px"><select id="ca" aria-label="Premier joueur"></select><select id="cb" aria-label="Deuxième joueur"></select></div><div id="d3" style="margin-top:18px"></div></section></div></section>
+${D.ton ? `<section role="tabpanel" id="p5" aria-labelledby="t5" hidden><div class="lu rz">${D.ton.h}</div></section>` : ""}`}</main><dialog id="dg" aria-labelledby="dgn"></dialog>`;
+  };
+  const couleur = (x, D) => {
+    const c = D.coul;
+    x.style.setProperty("--muf", c.m);
+    x.style.setProperty("--baf", c.b);
+    x.style.setProperty("--bfond", c.fond || c.b);
+    x.style.setProperty("--k1", c.m);
+    x.style.setProperty("--k2", c.b);
+    x.style.setProperty("--mu", Vues.sombreE(x) ? c.ms : c.m);
+    x.style.setProperty("--ba", Vues.sombreE(x) ? c.bs : c.b);
+  };
+  let ouv = null;
+  function ouvrir(D, fin, o = {}) {
+    fermer(1);
+    const x = document.createElement("div");
+    x.id = "fiche";
+    x.style.cssText = "position:fixed;top:0;right:0;bottom:0;left:0;z-index:60;background:var(--fd)";
+    Vues.hotes.add(x);
+    Vues.teindre(x);
+    const r = x.attachShadow({ mode: "open" });
+    r.addEventListener("error", Vis.rate, true);
+    r.innerHTML = `<div class="fen" style="position:absolute;top:0;right:0;bottom:0;left:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain"><div class="corps"></div></div>`;
+    Vues.habiller(r, "feuille", PLUS);
+    r.querySelector(".corps").innerHTML = page(D);
+    document.body.appendChild(x);
+    couleur(r.querySelector(".fen"), D);
+    document.documentElement.classList.add("fiche-on");
+    const api = monter(D, r, o);
+    r.addEventListener("click", (e) => {
+      if (e.target.closest("[data-fermer]")) return fermer();
+      const b = e.target.closest("[data-a]");
+      if (b) {
+        e.stopPropagation();
+        const f = App.AC[b.dataset.a];
+        if (f) {
+          if (!b.hasAttribute("data-reste")) fermer(1);
+          f(b.dataset.v);
+        }
+      }
+    });
+    const k = (e) => {
+      if (e.key === "Escape" && !api.dg.open) fermer();
+    };
+    addEventListener("keydown", k);
+    ouv = { x, fin, k, api, r };
+    if (o.onglet) {
+      const i = [...r.querySelectorAll("#tabs button")].findIndex((b) => b.id === o.onglet);
+      if (i > 0) api.go(i);
+    }
+    if (D.apres) D.apres(r, api);
+    r.querySelector(".ferme").focus({ preventScroll: true });
+    return ouv;
+  }
+  function fermer(sec) {
+    if (!ouv) return;
+    const z = ouv;
+    ouv = null;
+    removeEventListener("keydown", z.k);
+    Vues.hotes.delete(z.x);
+    z.x.remove();
+    document.documentElement.classList.remove("fiche-on");
+    if (!sec && z.fin) z.fin();
+  }
+  const bandeS = (D) => CLIP + tableau(D);
+  return { bandeS, monter, page, ouvrir, fermer, tableau, couleur, PLUS, G_, LIG1, CLIP, EC, fr, NC, get ouverte() {
+    return ouv;
+  } };
+})();

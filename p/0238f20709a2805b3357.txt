@@ -1,0 +1,204 @@
+"use strict";
+const Sauve = (() => {
+  const K = "ma-carriere-1", KM = K + "-monde", KA = K + "-archives";
+  let db = null, lu = 0, enc = 0, re = 0, tm = 0, mo = 0, cote = "b", rac = "", dl = null;
+  const pr = (s) => s ? [s.t0 || 0, s.y * 1e3 + (s.sea ? s.sea.i : 0) + (s.ph === "fini" ? 500 : 0) + (s.en ? 100 : 0)] : [0, 0];
+  const mieux = (a, b) => {
+    const x = pr(a), y = pr(b);
+    return x[0] !== y[0] ? x[0] > y[0] : x[1] > y[1];
+  };
+  const ls = (k, v) => {
+    try {
+      if (v === void 0) return localStorage.getItem(k);
+      if (v === null) localStorage.removeItem(k);
+      else localStorage.setItem(k, v);
+      return true;
+    } catch (e) {
+      return null;
+    }
+  };
+  const garde = () => {
+    const k = K + "-essai";
+    return ls(k, "1") === true && ls(k) === "1" && ls(k, null) === true;
+  };
+  async function zip(t) {
+    try {
+      const s = new Blob([t]).stream().pipeThrough(new CompressionStream("gzip")), b = new Uint8Array(await new Response(s).arrayBuffer());
+      let o = "";
+      for (let i = 0; i < b.length; i += 8192) o += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
+      return "z" + btoa(o);
+    } catch (e) {
+      return "r" + t;
+    }
+  }
+  async function dezip(t) {
+    if (t[0] === "r") return t.slice(1);
+    const b = Uint8Array.from(atob(t.slice(1)), (c) => c.charCodeAt(0));
+    return await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+  }
+  function local() {
+    try {
+      const s = ls(K), m = ls(KM);
+      return s ? { s: JSON.parse(s), m } : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  function garder(monde) {
+    const s = Car.S;
+    if (!s) return;
+    s.t = Date.now();
+    if (window.VERSION) s.vj = VERSION.n;
+    if (monde) {
+      mo = 1;
+      ls(KM, Monde.exporter());
+    }
+    ls(K, JSON.stringify(s));
+    clearTimeout(tm);
+    tm = setTimeout(envoyer, 1800);
+  }
+  async function envoyer() {
+    if (!db || !lu) return;
+    if (enc) {
+      re = 1;
+      return;
+    }
+    enc = 1;
+    const s = Car.S;
+    let c = cote;
+    try {
+      if (s) {
+        let n = 0;
+        if (mo || !envoyer.n) {
+          mo = 0;
+          c = cote === "a" ? "b" : "a";
+          const z = await zip(Monde.exporter());
+          n = Math.ceil(z.length / 2e5);
+          for (let i = 0; i < n; i++) await db.doc(rac + "monde-" + c + i).set({ d: z.slice(i * 2e5, (i + 1) * 2e5), id: s.id });
+          envoyer.n = n;
+        }
+        await db.doc(rac + "carriere").set({ d: await zip(JSON.stringify(s)), t: s.t, t0: s.t0, id: s.id, nom: s.me.fn + " " + s.me.ln, y: s.y, m: c, n: envoyer.n });
+        cote = c;
+      }
+    } catch (e) {
+      if (c !== cote) mo = 1;
+    }
+    enc = 0;
+    if (re) {
+      re = 0;
+      envoyer();
+    }
+  }
+  async function distante() {
+    try {
+      const c = window.claude;
+      if (!c || !c.use) return null;
+      const [d, u] = await Promise.all([c.use("db"), c.use("user")]);
+      if (!d || !u) return null;
+      const id = await u.id();
+      if (!id) return null;
+      rac = "data/users/" + id + "/";
+      let a = await d.doc(rac + "carriere").get(), b = rac;
+      if (!a.exists && a.metadata && a.metadata.fromCache) return null;
+      db = d;
+      if (typeof Points !== "undefined") Points.nuage(d, rac);
+      const ar = await db.doc(rac + "archives").get();
+      if (ar.exists) {
+        const l2 = archives(), x = (ar.data().l || []).filter((q) => !l2.some((p) => p.id === q.id));
+        if (x.length) ls(KA, JSON.stringify([...l2, ...x].slice(0, 20)));
+      }
+      if (!a.exists && await u.isOwner()) {
+        try {
+          const v = await d.doc("jeu/carriere").get();
+          if (v.exists) {
+            a = v;
+            b = "jeu/";
+          }
+        } catch (e) {
+        }
+      }
+      if (!a.exists) {
+        lu = 1;
+        return null;
+      }
+      const f = a.data();
+      if (b === rac) cote = f.m || "b";
+      lu = 1;
+      const s = JSON.parse(await dezip(f.d)), l = local();
+      if (l && l.m && !mieux(s, l.s)) return null;
+      let z = "";
+      for (let i = 0; i < f.n; i++) {
+        const p = await db.doc(b + "monde-" + f.m + i).get();
+        if (!p.exists || p.data().id !== s.id) return null;
+        z += p.data().d;
+      }
+      if (b === rac) envoyer.n = f.n;
+      return { s, m: await dezip(z) };
+    } catch (e) {
+      return null;
+    }
+  }
+  const archives = () => {
+    try {
+      return JSON.parse(ls(KA) || "[]");
+    } catch (e) {
+      return [];
+    }
+  };
+  function archiver(a) {
+    const l = archives().filter((x) => x.id !== a.id);
+    l.unshift(a);
+    ls(KA, JSON.stringify(l.slice(0, 20)));
+    if (db && lu) db.doc(rac + "archives").set({ l: l.slice(0, 20) }).catch(() => {
+    });
+  }
+  function effacer() {
+    ls(K, null);
+    ls(KM, null);
+    mo = 1;
+  }
+  const exporter = () => JSON.stringify({ jeu: "ma-carriere-de-foot", v: 1, s: Car.S, m: Monde.exporter(), a: archives() });
+  function lire(t) {
+    const o = typeof t === "string" ? JSON.parse(t) : t;
+    if (o.jeu !== "ma-carriere-de-foot" || !o.s || !o.s.me || !o.m) throw new Error("fichier");
+    o.s.t0 = Date.now();
+    const l = archives(), x = (o.a || []).filter((q) => !l.some((p) => p.id === q.id));
+    if (x.length) ls(KA, JSON.stringify([...l, ...x].slice(0, 20)));
+    return o;
+  }
+  async function donner(nom, blob) {
+    if (window.claude) {
+      if (!dl) return "non";
+      try {
+        await dl.save({ filename: nom, data: blob });
+        return "ok";
+      } catch (e) {
+        return e && e.code === "declined" ? "annule" : "non";
+      }
+    }
+    try {
+      const a = document.createElement("a"), u = URL.createObjectURL(blob);
+      a.href = u;
+      a.download = nom;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 6e4);
+      return "ok";
+    } catch (e) {
+      return "non";
+    }
+  }
+  const fichiers = () => !window.claude || !!dl, jeuDispo = () => !!window.claude && !!dl;
+  if (window.claude && window.claude.use) window.claude.use("downloads").then((d) => {
+    dl = d;
+  }).catch(() => {
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && Car.S && db && lu) {
+      clearTimeout(tm);
+      envoyer();
+    }
+  });
+  return { local, garder, garde, distante, archives, archiver, effacer, envoyer, mieux, zip, dezip, exporter, lire, donner, fichiers, jeuDispo };
+})();

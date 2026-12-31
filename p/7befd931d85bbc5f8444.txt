@@ -1,0 +1,508 @@
+"use strict";
+const Inc = /* @__PURE__ */ (() => {
+  const cl = (v, a, b) => v < a ? a : v > b ? b : v, R = Math.random, rd = (a, b) => a + R() * (b - a), pk = (a) => a[R() * a.length | 0], hy = Math.hypot, PI = Math.PI, sn = Math.sin, cs = Math.cos;
+  const L = [
+    { n: "parents", c: "j", s: "parents", t: "Deux parents se crient dessus", x: "Au bord du terrain, un père de ton équipe et un père d’en face se disputent pour une touche. L’arbitre arrête le match.", o: [["Aller calmer tout le monde", "ve+3 co+3 re+.4 el+1", "Tu demandes une poignée de main. Ils la font. Tout le bord du terrain applaudit."], ["En rire avec les adversaires", "mo+3 ve+1", "Vous riez ensemble. Les deux pères, eux, boudent."], ["Laisser le coach s’en occuper", "co+2", "Il envoie tout le monde boire de l’eau. Parents compris."], ["Crier plus fort qu’eux", "co-4 mo+1", "L’arbitre te montre du doigt. Ta mère aussi."]] },
+    { n: "chien", c: "j", s: "chien", t: "Un chien sur le terrain", x: "Il a pris le ballon. Pour l’instant, personne n’arrive à le lui reprendre.", o: [["L’attirer avec ton goûter", "mo+5 su+3", "Il lâche le ballon. Il garde ton goûter."], ["Lui courir après", "fo-4 mo+4 su+3", "Il te passe deux fois entre les jambes. Tout le monde filme."], ["Attendre son maître", "co+1", "Un monsieur en pantoufles arrive. Le chien s’appelle Libero."]] },
+    { n: "voisine", c: "j", s: "grillage", t: "Le dernier ballon est chez la voisine", x: "Il est passé par-dessus le grillage. Il n’y en a pas d’autre, et l’arbitre regarde sa montre.", o: [["Sonner et demander poliment", "re+.4 fa+2 mo+3", "Elle te rend le ballon et trois mandarines. Les mandarines sont bonnes."], ["Grimper par-dessus", "mo+4 co-3 bl:7", "Tu as le ballon, et un trou dans le short."], ["Envoyer le plus petit de l’équipe", "ve-3", "Il revient avec le ballon. Il ne te parle plus."]] },
+    { n: "pleure", c: "j", s: "console", t: "Ton gardien est en larmes", x: "Il s’en veut encore pour le dernier but. Il ne veut plus jouer.", o: [["Le prendre dans tes bras", "ve+7 co+3", "Il essuie ses larmes. Il fait l’arrêt suivant."], ["Lui raconter ton pire match", "ve+5 mo+2", "Il rit au milieu de ses larmes. C’est gagné."], ["Lui dire de se reprendre", "ve-2", "Il se tait. Il ne te regarde plus."], ["Le lui reprocher", "ve-10 co-4 el-1", "Le reste de l’équipe s’est mis de son côté."]] },
+    { n: "jeunearb", c: "j", s: "arbitre", t: "L’arbitre a 16 ans, et il panique", x: "Tout le monde lui parle en même temps. Il a perdu son sifflet et sa voix.", o: [["Demander aux autres de se taire", "co+4 re+.6 el+1", "Il te remercie du regard. Le match repart, au calme."], ["Lui prêter le sifflet du coach", "su+3 mo+3", "Trop fort. Le chien de la voisine répond."], ["En profiter pour réclamer", "cj:45 su-2", "Il retrouve sa voix d’un coup. Pour toi."]] },
+    { n: "chasubles", c: "j", s: "discute", t: "Les deux équipes ont la même couleur", x: "Depuis cinq minutes, tu fais des passes à tout le monde. L’arbitre veut des chasubles.", o: [["En enfiler une, même trouée", "co+3 ve+2", "Elle sent les vestiaires de 1998. Tu joues bien quand même."], ["Proposer de jouer torse nu", "mo+3 co-1", "L’arbitre dit non avant la fin de ta phrase."], ["Laisser les autres se changer", "ve-1", "Vous perdez dix minutes à les chercher."]] },
+    { n: "soeur", c: "j", s: "soeur", t: "Ta petite sœur est sur le terrain", x: "Elle a échappé à tes parents. Elle court vers toi avec un dessin à la main.", o: [["La prendre dans tes bras", "fa+7 mo+6 su+4", "Tout le monde fait « oh ». Même leur défenseur."], ["La ramener à ta mère", "fa+3 co+2", "Elle te demande si tu as gagné. Tu lui dis : presque."], ["Faire semblant de ne pas la connaître", "fa-8 mo-2", "Elle dit au micro que tu es son frère. Elle a trouvé le micro."]] },
+    { n: "flaque", c: "j", s: "pluie", t: "Le terrain est devenu une piscine", x: "Le ballon ne roule plus : il flotte. L’arbitre hésite à continuer.", o: [["Faire la plus belle glissade", "mo+6 ve+3 su+2 bl:3", "Douze mètres. Record du club, à battre pieds nus."], ["Aider à pousser l’eau avec des balais", "co+4 ve+3 fo-4", "Le terrain va mieux. Tes chaussettes, moins."], ["Demander l’arrêt du match", "co-1 fo+3", "Il te répond que l’eau, ça mouille, et il siffle la reprise."]] },
+    { n: "coachadv", c: "j", s: "coachadv", t: "Le coach d’en face te crie dessus", x: "Tu as bien joué un duel, et ça ne lui a pas plu du tout. Il est presque entré sur le terrain.", o: [["Lui répondre calmement", "co+4 re+.4", "Il devient tout rouge et retourne s’asseoir."], ["Lui faire un clin d’œil", "mo+4 su+2 cj:15", "Son propre banc rit. Lui, non."], ["Lui crier dessus aussi", "co-5 cj:55", "L’arbitre vous parle à tous les deux. Longtemps."], ["Prévenir ton coach", "co+2", "Les deux coachs discutent. Ils étaient au même stage."]] },
+    { n: "envahi", c: "a", s: "envahi", t: "Un supporter court vers toi", x: "Il a passé la sécurité. Il est à deux mètres, son téléphone à la main.", o: [["Faire le selfie, vite", "su+7 mo+3 di-2", "La photo fait le tour du monde avant la reprise."], ["Le ramener gentiment vers la sécurité", "su+5 re+.8 di+3", "Tu lui parles tout du long. Le stade se lève."], ["T’éloigner et laisser faire", "di+2", "La sécurité s’en charge. Tu n’as rien risqué."], ["Le repousser", "su-7 re-.8 sus:25:1", "Il tombe. Les images passent en boucle."]] },
+    { n: "sosie", c: "p", s: "envahi", t: "Un deuxième toi sur la pelouse", x: "Il a ton maillot, ton numéro et ta coupe. Il a trottiné jusqu’au rond central, et il demande le ballon. Deux défenseurs le marquent déjà.", o: [["Lui faire une passe", "su+6 mo+5 cj:20", "Il a contrôlé. Pas mal. Le stade a crié ton nom. On ne sait pas pour lequel des deux."], ["Le raccompagner à la barrière", "su+4 co+2 re+.4", "Il t’a demandé si tu voulais son autographe."], ["Laisser la sécurité choisir", "mo+2", "Elle a failli prendre le mauvais. Tu as montré tes papiers."]] },
+    { n: "pancarte", c: "a", s: "tribune", t: "Une pancarte pour toi, au poteau de corner", x: "Une fille au premier rang tient un carton : « J’ai révisé. J’ai eu 16. Tu avais promis un maillot. » Tu n’as aucun souvenir de cette promesse.", o: [["Promettre pour la fin du match", "su+5 mo+3", "Elle a attendu une heure sous la pluie. Elle l’a eu. Elle a eu 17 au contrôle suivant."], ["Donner ton brassard d’échauffement tout de suite", "su+4 co-1", "L’arbitre a regardé sa montre. Puis il a souri."], ["Tirer le corner", "co+2", "Tu as centré sur personne. Tu pensais au 16."]] },
+    { n: "vague", c: "p", s: "envahi", t: "Ils sont trente sur la pelouse", x: "Une barrière a cédé. Personne n’est blessé. Ils courent tous vers toi, avec le sourire, et un gâteau.", o: [["Les calmer d’un geste", "su+4 co+3 re+.6", "Ils se sont assis. Tous. En rond. Le stade a applaudi trente personnes assises."], ["Goûter le gâteau", "mo+7 su+5 co-2", "Il était au citron. L’arbitre a pris une part."], ["Rentrer au vestiaire avec les autres", "co+1", "Le match a repris onze minutes plus tard. Il restait des miettes au point de penalty."]] },
+    { n: "fumi", c: "p", s: "fumi", t: "Des fumigènes, on ne voit plus rien", x: "La fumée couvre la moitié du terrain. L’arbitre arrête le match.", o: [["Aller parler aux supporters", "su+5 di+3 re+.6", "Ils éteignent. Tu as juste levé la main."], ["Rassembler l’équipe et parler tactique", "co+5 el+1", "Vous ressortez de la fumée avec une idée."], ["Faire des passements de jambes pour le public", "su+4 mo+3 fo-2", "Personne ne te voit. Mais tu y as mis du cœur."]] },
+    { n: "objet", c: "p", s: "objet", t: "Un objet tombe à côté de toi", x: "Une bouteille en plastique vient de la tribune. Elle est tombée à un mètre.", o: [["La donner à l’arbitre", "re+.6 di+2", "Il fait une annonce au micro. Plus rien ne tombe."], ["Boire une gorgée et saluer", "su+3 mo+5 di-1", "Le stade adverse t’applaudit. C’est nouveau."], ["Faire semblant d’être touché", "re-2.2 su-5 cj:40", "La vidéo montre tout. Absolument tout."], ["La renvoyer dans la tribune", "su-8 cj:65 sus:35:2", "Très mauvaise idée. La commission regardera les images."]] },
+    { n: "panne", c: "p", s: "panne", t: "Tous les projecteurs s’éteignent", x: "Le noir complet. Dans les tribunes, des milliers de téléphones s’allument.", o: [["Lever les bras et faire chanter le stade", "su+7 mo+5", "Ils chantent ton nom dans le noir. Tu n’oublieras jamais."], ["Garder l’équipe au chaud", "co+4 fo+2 ve+2", "Vous trottinez en rond. Personne ne se blesse."], ["Raconter une histoire qui fait peur", "ve+6 mo+4", "Le plus grand défenseur de l’équipe te demande d’arrêter."]] },
+    { n: "cris", c: "p", s: "tribune", t: "Des insultes racistes viennent de la tribune", x: "Un de tes coéquipiers a entendu. Toi aussi. Le jeu continue pour l’instant.", o: [["Prévenir l’arbitre tout de suite", "re+1.4 ve+6 su+3", "Le match s’arrête, une annonce est faite, les coupables sont sortis. Tout le stade se lève pour ton coéquipier."], ["Aller le chercher, et sortir ensemble", "re+1.8 ve+9 di-1", "Toute l’équipe vous suit. L’autre équipe aussi. Le match reprend vingt minutes plus tard, dans un silence plein de respect."], ["Rester près de lui et jouer pour lui", "ve+5 el+1 mo-2", "Tu ne le quittes pas d’un mètre. Après le match, tu en parles devant les caméras."]] },
+    { n: "var", c: "p", s: "var", t: "L’arbitre va voir l’écran", x: "Trois minutes qu’il regarde la même image. Le stade retient son souffle.", o: [["Attendre calmement", "co+2 re+.3", "Il revient. Il ne change rien. Tu n’as pas bougé."], ["Lui donner ton avis", "cj:35 su+1", "Il te remercie. Puis il te demande de reculer. Loin."], ["Parler avec leur gardien", "mo+3 ve+1", "Il aime la pêche. Vous échangez vos numéros."], ["Dessiner un écran avec les doigts", "cj:80 su+2", "Le geste le plus cher de l’année."]] },
+    { n: "laser", c: "p", s: "laser", t: "Un laser vert dans les yeux", x: "Il vient de la tribune d’en face, juste au moment où tu te concentres.", o: [["Le signaler à l’arbitre", "di+2 re+.3", "La sécurité trouve le coupable. Il avait 45 ans."], ["Mettre des lunettes imaginaires", "su+5 mo+4", "Tout le monde refait le geste. C’est devenu ta célébration."], ["Jouer comme si de rien n’était", "el+1 mo-1", "Tu cadres quand même. Presque."]] },
+    { n: "coachexp", c: "p", s: "coachexp", t: "Ton coach est expulsé", x: "Il a trop parlé. Avant de partir en tribune, il te glisse un papier dans la main.", o: [["Faire passer les consignes", "co+7 ve+2 el+1", "Tu lis : « Jouez simple. » C’est tout. Et ça marche."], ["Donner le papier au capitaine", "ve+4 co+1", "Il le lit, il hoche la tête, il le mange."], ["Écrire ta propre consigne", "ve+2 co-3 el+1", "« Donnez-moi le ballon. » Le vestiaire en rit encore."]] },
+    { n: "arbbl", c: "p", s: "arbbl", t: "L’arbitre s’est claqué", x: "Il ne peut plus courir. Il faut attendre que le quatrième arbitre s’échauffe.", o: [["Lui apporter de l’eau et étirer sa jambe", "re+.8 su+4", "Il te remercie devant tout le monde. Le stade applaudit."], ["T’étirer avec ton équipe", "co+2 fo+2", "Vous repartez plus frais que l’adversaire."], ["Lui proposer ta place contre la sienne", "mo+4 su+3", "Il hésite une seconde. Une vraie seconde."]] },
+    { n: "papiers", c: "p", s: "papiers", t: "Des centaines de ballons sur la pelouse", x: "Des supporters ont lâché des ballons de baudruche. On ne sait plus lequel est le bon.", o: [["Les éclater un par un", "mo+4 su+4 fo-2", "Le stade compte avec toi. Tu t’arrêtes à trente-deux."], ["Aider les ramasseurs de balles", "su+5 re+.5", "Le plus petit te demande ton maillot. Il l’aura."], ["Regarder les autres travailler", "ve-1", "Le capitaine t’a vu. Il a vu aussi tes mains sur les hanches."]] },
+    { n: "chat", c: "p", s: "chat", t: "Un chat noir traverse la surface", x: "Il s’assoit sur le point de penalty. Il n’a pas l’air pressé.", o: [["L’accompagner jusqu’à la sortie", "su+5 mo+4", "Il te suit. Il est devenu la mascotte du club."], ["Le caresser et faire un vœu", "mo+6", "On ne saura jamais ce que tu as demandé."], ["Laisser les stadiers essayer", "", "Quatre adultes, un chat. Le chat gagne 4-0."]] },
+    { n: "brassard", c: "p", s: "discute", t: "Le capitaine sort, il te tend le brassard", x: "Il boite. Il a le choix entre dix joueurs, et il vient vers toi.", o: [["Le mettre et parler à l’équipe", "ve+4 co+4 mo+5 el+1", "Trois phrases. Tout le monde a compris."], ["Le donner au plus ancien", "ve+7 re+.4", "Il te tape sur l’épaule. Ça valait plus qu’un brassard."], ["L’accepter sans un mot", "mo+3", "Il est un peu grand pour ton bras. Pas pour longtemps."]] },
+    { n: "maillot", c: "p", s: "discute", t: "On te demande ton maillot avant la fin", x: "Leur numéro 5 veut l’échanger tout de suite, « au cas où il y aurait la queue après ».", o: [["Dire oui, mais après le match", "mo+3 re+.3", "Il attend devant ton vestiaire. Avec sa mère."], ["Lui demander le sien, repassé", "mo+4", "Il revient avec un cintre."], ["Refuser net", "mo+1 su-1", "Il a l’air triste. Il défend moins bien."]] },
+    { n: "melee", c: "a", s: "melee", t: "Ça chauffe, tout le monde se bouscule", x: "Un tacle de trop, et vingt joueurs arrivent en courant. L’arbitre siffle dans le vide.", o: [["Séparer tout le monde", "co+4 re+.6 su+2 cj:6", "Tu prends deux coups d’épaule, mais ça se calme."], ["Protéger ton coéquipier", "ve+6 cj:25", "Tu te mets devant lui. Il s’en souviendra."], ["Pousser à ton tour", "ve+4 mo+3 co-3 cj:62 cr:12 acj:40", "Tu pousses, on te pousse. L’arbitre a tout noté."], ["Rester loin", "ve-4 co+1", "Tu bois de l’eau. Le vestiaire l’a remarqué."]] },
+    { n: "cherche", c: "a", s: "faceaface", t: "Un défenseur te cherche", x: "Il te marche sur le pied, il te parle à l’oreille, et il sourit quand l’arbitre regarde.", o: [["Lui répondre balle au pied", "el+1 mo+3", "Petit pont à l’action suivante. Il ne parle plus."], ["L’ignorer", "co+3 mo+1", "Il parle tout seul pendant vingt minutes. Il se fatigue."], ["Le dire à l’arbitre", "acj:45 re+.2", "L’arbitre le garde à l’œil."], ["Lui rendre son coup", "cj:58 cr:16 mo+2 sus:15:1", "L’arbitre n’a vu que le tien."]] },
+    { n: "tete", c: "a", s: "tete", t: "Un adversaire est resté au sol", x: "Choc à la tête. Il ne se relève pas tout de suite, et ton équipe a le ballon.", o: [["Mettre le ballon dehors et appeler le médecin", "re+1.2 su+5 co+2", "Il se relève, il sort tranquillement. Tout le stade t’applaudit."], ["Demander à l’arbitre d’arrêter", "re+.6 su+2", "Il siffle. Le médecin est déjà en route."], ["Continuer l’action", "el+1 re-1.4 su-6 ve-2", "L’occasion passe à côté. Les sifflets, eux, sont bien cadrés."]] },
+    { n: "cftir", c: "a", s: "discute", t: "Vous êtes deux à vouloir tirer", x: "Le prochain coup franc est pour toi. Ton coéquipier pense exactement la même chose.", o: [["Le lui laisser", "ve+7", "Il cadre. Il te montre du doigt. Tout le monde a compris."], ["Pierre, feuille, ciseaux", "ve+4 mo+4", "Tu gagnes deux manches à une. L’arbitre a compté."], ["Garder le ballon", "ve-6 mo+2 el+1", "Tu tires. Il ne te regarde plus de la mi-temps."], ["Inventer un coup à deux", "ve+5 co+2 el+1", "Personne n’a rien compris, l’adversaire non plus."]] },
+    { n: "orage", c: "a", s: "orage", t: "L’orage éclate", x: "Un éclair, puis un autre. L’arbitre renvoie tout le monde au vestiaire pour vingt minutes.", o: [["Faire chanter le vestiaire", "ve+7 mo+5", "Les adversaires reprennent le refrain à travers le mur."], ["Revoir la tactique avec le coach", "co+6 el+1", "Vous ressortez avec un tableau tout mouillé et une vraie idée."], ["T’allonger et souffler", "fo+7", "Tu fermes les yeux. On te réveille pour jouer."]] },
+    { n: "rate", c: "a", s: "arbitre", t: "L’arbitre se trompe en ta faveur", x: "Il te donne un corner. Toi, tu sais que tu as touché le ballon en dernier.", o: [["Le lui dire", "re+1.6 su+4 co-1", "Il te serre la main. Les deux tribunes applaudissent."], ["Ne rien dire et jouer", "el+1", "Ça fait partie du jeu. Leur gardien, lui, t’a vu."], ["Fêter ça un peu trop", "su-3 mo+2 acj:5", "Leur banc se lève. Le tien aussi. Ambiance."]] },
+    { n: "lacet", c: "a", s: "discute", t: "Ton crampon est ouvert en deux", x: "La semelle parle. L’intendant n’a que du 47, ou des crampons roses pailletés.", o: [["Les pailletés, avec fierté", "mo+5 su+5", "Tu brilles. Au sens propre."], ["Du ruban adhésif, et on y va", "co+3 bl:5", "Trois tours de ruban. Ça tient jusqu’à la fin."], ["Le 47, avec trois paires de chaussettes", "mo+2 fo-2", "Tu tires avec un paquebot. Mais tu tires fort."]] },
+    { n: "siffle", c: "a", s: "tribune", t: "Tout un côté du stade te siffle", x: "À chaque ballon touché, ça recommence. Tu ne sais même plus pourquoi.", o: [["Faire signe : plus fort", "mo+5 su+2 el+1", "Ils sifflent plus fort. Tu joues mieux."], ["Jouer sans les regarder", "co+3", "Au bout de dix minutes, ils n’ont plus de souffle."], ["Leur répondre par un geste", "su-7 cj:45 sus:18:1", "Le geste était de trop. Les caméras n’en ont rien raté."]] }
+  ];
+  const trouver = (n) => L.find((x) => x.n === n);
+  const nombre = () => {
+    const r = R();
+    return r < 0.3 ? 0 : r < 0.8 ? 1 : 2;
+  };
+  function tirer(pro, vus = []) {
+    const A = L.filter((x) => (x.c === "a" || x.c === (pro ? "p" : "j")) && !vus.includes(x.n));
+    return A.length ? pk(A) : null;
+  }
+  const hors = (fx) => fx.split(" ").filter((q) => /^(co|ve|su|mo|fo|di|fa|re)[+-]/.test(q)).join(" "), chance = (fx, k) => {
+    const m = fx.match(new RegExp("(?:^| )" + k + ":(\\d+)(?::(\\d+))?"));
+    return m ? [+m[1] / 100, +(m[2] || 0)] : [0, 0];
+  }, elan = (fx) => {
+    const m = fx.match(/(?:^| )el([+-]\d+)/);
+    return m ? +m[1] : 0;
+  };
+  const KITS = (o, c) => [o.kits[0], o.kits[1], { m: "#3a5aa0", s: "#2b2d33", b: "#2b2d33", pan: 1, n: "transparent" }, { m: "#ffe500", s: "#22252c", b: "#22252c", pan: 1, n: "transparent", ml: "#ffe500" }, { m: "#e7f20d", s: "#16181d", b: "#16181d", n: "transparent" }, { m: "#23262f", s: "#23262f", b: "#23262f", pan: 1, n: "transparent", ml: "#23262f", r: "#f4f4f4" }, { m: "#c8541e", s: "#5b4632", b: "#5b4632", pan: 1, n: "transparent", ml: "#c8541e" }, { m: "#d64f9a", s: "#40407a", b: "#f1f1ee", pan: 1, n: "transparent", ml: "#d64f9a" }, { m: "#f4f4f4", s: "#c8102e", b: "#c8102e", pan: 1, n: "transparent", ml: "#f4f4f4" }];
+  const PEAU = ["#5a3825", "#8a5a3a", "#c68e63", "#e8b894", "#f1c9a5"], extra = (t, x, y, o = {}) => ({ t, k: 20 + t, x, y, vx: 0, vy: 0, a: 0, ph: R() * 6, ti: 0, an: null, z: 0, pl: 0, sn: 0, gk: false, num: "", nom: "", sty: pk(["court", "ras", "court", "mini"]), chev: pk(["#17110f", "#3b2416", "#7a4a22"]), peau: pk(PEAU), out: 0, ex: 1, ...o });
+  function mise(T, inc, moi, o) {
+    const s = inc.s, W = T.HW, Lg = T.L, x0 = cl(moi ? moi.x : 0, -W + 9, W - 9), y0 = cl(moi ? moi.y : T.HL, 11, Lg - 13), p = moi || T.EQ[0].find((q) => !q.gk), F = { T, s, p, t: 0, x: x0, y: y0, o, ex: [], ph: 0, sv: T.J.map((q) => ({ q, c: { x: q.x, y: q.y, vx: q.vx, vy: q.vy, a: q.a, an: q.an, ti: q.ti, cel: q.cel, z: q.z, pl: q.pl, sn: q.sn, tri: q.tri, dit: q.dit } })), fa: PI * (x0 > 0 ? -0.5 : 0.5) };
+    const A = T.J.filter((q) => q !== p && !q.out), pres = (t) => A.filter((q) => q.t === t && !q.gk).sort((a, b) => hy(a.x - x0, a.y - y0) - hy(b.x - x0, b.y - y0)), n = pres(0), v = pres(1);
+    F.n = n;
+    F.v = v;
+    p.x = x0;
+    p.y = y0;
+    p.vx = p.vy = 0;
+    p.an = null;
+    p.z = p.pl = 0;
+    const met = (q, a, d) => {
+      q.x = cl(x0 + sn(a) * d, -W, W);
+      q.y = cl(y0 + cs(a) * d, 1, Lg - 1);
+      q.vx = q.vy = 0;
+      q.an = null;
+      q.pl = q.z = 0;
+      q.sn = 0;
+      q.a = Math.atan2(x0 - q.x, y0 - q.y);
+    };
+    for (const q of T.J) if (!q.out && !q.gk && q !== p && hy(q.x - x0, q.y - y0) < 5) met(q, rd(0, 6.28), rd(6, 10));
+    const ar = (a, d) => {
+      const e = extra(4, x0 + sn(a) * d, y0 + cs(a) * d, { sty: "court" });
+      F.ex.push(e);
+      F.ar = e;
+      return e;
+    }, E = (t, x, y, q) => {
+      const e = extra(t, x, y, q);
+      F.ex.push(e);
+      return e;
+    }, sd = x0 > 0 ? 1 : -1;
+    if (s === "melee") {
+      n.slice(0, 6).forEach((q, i) => met(q, F.fa + PI + (i - 2.5) * 0.42, 5 + i * 0.9));
+      v.slice(0, 7).forEach((q, i) => met(q, F.fa + (i - 3) * 0.4, 3.4 + i * 0.9));
+      ar(F.fa + 1.6, 8);
+    } else if (s === "faceaface") {
+      if (v[0]) met(v[0], F.fa, 0.95);
+      ar(F.fa + 1.9, 7);
+    } else if (s === "envahi") {
+      F.fan = E(2, sd * (W + 6), y0 + 6, { sty: "boucle" });
+      F.st = [E(3, sd * (W + 9.5), y0 + 8), E(3, sd * (W + 10.5), y0 + 4.5)];
+    } else if (s === "parents") {
+      const bx = sd * (W + 1.7);
+      F.pa = [E(2, bx, y0 + 1.1, { sty: "chauve", barbe: "courte" }), E(6, bx, y0 - 1.1, { sty: "court" })];
+      F.pa.push(E(7, sd * (W + 3), y0 + 3, { sty: "long" }), E(6, sd * (W + 3.2), y0 - 3.2, { sty: "ras" }));
+      ar(F.fa + 0.7, 5);
+    } else if (s === "soeur") {
+      F.so = E(7, sd * (W + 4), y0 + 4, { sty: "tresses", peau: p.peau, chev: p.chev, ech: 0.62 });
+      F.ma = E(6, sd * (W + 7), y0 + 5.5, { sty: "tresses", peau: p.peau });
+    } else if (s === "arbitre") {
+      ar(F.fa, 1.7);
+      n.slice(0, 3).forEach((q, i) => met(q, F.fa + PI * 1.2 + i * 0.42, 1.9 + i * 0.35));
+      v.slice(0, 3).forEach((q, i) => met(q, F.fa - 0.55 - i * 0.4, 2.6 + i * 0.35));
+    } else if (s === "coachadv") {
+      F.co = E(5, sd * (W + 1), y0, { sty: "court", barbe: "courte" });
+      p.x = sd * (W - 1.7);
+      F.x = p.x;
+      ar(F.fa + PI * 0.8, 5);
+    } else if (s === "coachexp") {
+      F.co = E(5, sd * (W + 1), y0 + 0.4, { sty: "court" });
+      p.x = sd * (W - 1);
+      F.x = p.x;
+      ar(F.fa + 2.4, 4);
+    } else if (s === "arbbl") {
+      const e = ar(F.fa, 2);
+      e.an = "chute";
+      F.me = E(8, e.x + 1, e.y + 0.5, { sty: "court" });
+    } else if (s === "tete") {
+      if (v[0]) {
+        met(v[0], F.fa, 2);
+        F.bs = v[0];
+      }
+      F.me = E(8, x0 + sn(F.fa) * 3.4, y0 + cs(F.fa) * 3.4, {});
+      ar(F.fa + 0.9, 4);
+      v.slice(1, 4).forEach((q, i) => met(q, F.fa + (i - 1) * 0.7, 4.6));
+      n.slice(0, 2).forEach((q, i) => met(q, F.fa + PI * (1.2 + i * 0.2), 2.2 + i * 0.6));
+    } else if (s === "console") {
+      const g = T.EQ[0].find((q) => q.gk);
+      if (g) {
+        F.go = g;
+        g.x = x0 + sn(F.fa) * 1.15;
+        g.y = y0 + cs(F.fa) * 1.15;
+      }
+      n.slice(0, 3).forEach((q, i) => met(q, F.fa + PI * 1.15 + i * 0.55, 2.8 + i * 0.4));
+    } else if (s === "discute") {
+      if (n[0]) {
+        met(n[0], F.fa, 1.25);
+        F.am = n[0];
+      }
+      n.slice(1, 4).forEach((q, i) => met(q, F.fa + PI * 1.15 + i * 0.5, 3.2 + i * 0.5));
+    } else if (s === "var") {
+      F.ec = [sd * (W + 1.2), y0];
+      const e = ar(0, 0);
+      e.x = sd * (W - 0.2);
+      e.y = y0;
+      p.x = sd * (W - 5.5);
+      F.x = p.x;
+      n.slice(0, 3).forEach((q, i) => met(q, F.fa + PI + (i - 1) * 0.5, 6.5));
+      v.slice(0, 3).forEach((q, i) => met(q, F.fa + PI * 0.6 + (i - 1) * 0.4, 5.4));
+    } else if (s === "grillage") {
+      n.slice(0, 4).forEach((q, i) => met(q, F.fa + PI * (i % 2 ? 0.42 : 1.58) + (i > 1 ? 0.35 : 0) * (i % 2 ? 1 : -1), 1.7 + i * 0.4));
+    } else if (s === "chien" || s === "chat") {
+      F.bx = x0 + 3;
+      F.by = y0 + 2;
+      F.ba = 0;
+      n.slice(0, 3).forEach((q, i) => met(q, F.fa + PI * 0.6 + i * 0.7, 5));
+    } else if (s === "laser" || s === "tribune" || s === "objet") {
+      n.slice(0, 2).forEach((q, i) => met(q, F.fa + PI * (1.12 + i * 0.35), 2.4 + i));
+    } else n.slice(0, 4).forEach((q, i) => met(q, F.fa + PI * (i % 2 ? 0.72 : 1.28) + (i > 1 ? 0.45 : 0) * (i % 2 ? 1 : -1), 2.6 + i * 0.5));
+    F.J = T.J.concat(F.ex);
+    F.T2 = Object.create(T);
+    Object.defineProperty(F.T2, "J", { value: F.J });
+    F.gou = [];
+    for (let i = 0; i < 70; i++) F.gou.push([R(), R(), R()]);
+    p.a = F.fa;
+    return F;
+  }
+  const G = (p, k, t) => Cine.geste(p, k, t);
+  function pas(F, dt) {
+    F.t += dt;
+    const t = F.t, p = F.p, s = F.s, V = (a, b) => Math.atan2(b.x - a.x, b.y - a.y), im = (q, k, vers) => {
+      G(q, k);
+      if (vers) Cine.tourner(q, V(q, vers), dt, 6);
+      q.vx *= 0.8;
+      q.vy *= 0.8;
+      q.x += q.vx * dt;
+      q.y += q.vy * dt;
+    }, al = Cine.aller;
+    for (const q of F.J) q.ti += dt;
+    const fin = F.res;
+    if (s === "melee") {
+      const c = fin && fin !== "pousse" ? 2.6 : 0;
+      [p, ...F.n.slice(0, 6)].forEach((q, i) => {
+        const a = F.fa + PI + (i - 3) * 0.5, d = (q === p ? 0.55 : 1.1 + 0.25 * i) + c, x = F.x + sn(a) * d + sn(t * 7 + i) * 0.05, y = F.y + cs(a) * d;
+        if (al(q, x, y, 5, dt, F.fa) < 0.5) im(q, c ? "proteste" : i % 3 === 2 ? "retient" : "pousse", F.v[0]);
+      });
+      F.v.slice(0, 7).forEach((q, i) => {
+        const a = F.fa + (i - 3) * 0.42, d = 0.55 + 0.28 * i + c, x = F.x + sn(a) * d + cs(t * 7 + i) * 0.05, y = F.y + cs(a) * d;
+        if (al(q, x, y, 5, dt, F.fa + PI) < 0.5) im(q, c ? "attend" : i % 3 === 1 ? "retient" : "pousse", p);
+      });
+      if (F.ar) {
+        if (al(F.ar, F.x + sn(F.fa + 1.6) * 2.1, F.y + cs(F.fa + 1.6) * 2.1, 4, dt) < 0.4) im(F.ar, "sifflet", p);
+      }
+    } else if (s === "faceaface") {
+      im(p, fin === "pousse" ? "pousse" : "attend", F.v[0]);
+      if (F.v[0]) {
+        im(F.v[0], "nargue", p);
+        F.v[0].dit = 1;
+      }
+      if (F.ar) al(F.ar, F.x + 2.2 * sn(F.fa + 1.9), F.y + 2.2 * cs(F.fa + 1.9), t > 2 ? 3 : 0.6, dt, V(F.ar, p));
+    } else if (s === "envahi") {
+      const f = F.fan, d = al(f, p.x + sn(F.fa) * 1.05, p.y + cs(F.fa) * 1.05, 7.4, dt, V(f, p));
+      if (d < 0.6) im(f, fin === "repousse" ? null : "selfie", p);
+      im(p, fin === "selfie" ? "selfie" : fin ? "salut" : "attend", f);
+      F.st.forEach((q, i) => {
+        const e = al(q, f.x + (i ? 1 : -1) * 0.9 + sn(F.fa) * (t > 5 || fin ? 0.7 : 2.6), f.y + cs(F.fa) * (t > 5 || fin ? 0.7 : 2.6) + (i ? 0.6 : -0.6), 6.6, dt, V(q, f));
+        if (e < 0.5) im(q, "retient", f);
+      });
+      F.n.slice(0, 4).forEach((q) => im(q, "attend", p));
+    } else if (s === "parents") {
+      im(F.pa[0], "dispute", F.pa[1]);
+      im(F.pa[1], "dispute", F.pa[0]);
+      F.pa[0].dit = F.pa[1].dit = 1;
+      im(F.pa[2], "mains", F.pa[0]);
+      im(F.pa[3], "attend", F.pa[1]);
+      al(p, F.pa[0].x - Math.sign(F.pa[0].x) * (fin ? 0.9 : 2.9), F.y, 2.4, dt, V(p, F.pa[0]));
+      if (F.ar) al(F.ar, F.pa[0].x - Math.sign(F.pa[0].x) * 2.2, F.y + 1.7, 2.4, dt, V(F.ar, F.pa[0]));
+    } else if (s === "soeur") {
+      const f = F.so, d = al(f, p.x + sn(F.fa) * 0.62, p.y + cs(F.fa) * 0.62, 4.6, dt, V(f, p));
+      if (d < 0.4) im(f, "saute", p);
+      im(p, fin ? "coeur" : "accueil", f);
+      al(F.ma, p.x + sn(F.fa) * 3.6, p.y + cs(F.fa) * 3.6 + 1, 3.2, dt, V(F.ma, f));
+    } else if (s === "arbitre") {
+      im(p, "dispute", F.ar);
+      im(F.ar, fin ? "attend" : "mains", p);
+      F.n.slice(0, 3).concat(F.v.slice(0, 3)).forEach((q, i) => {
+        im(q, fin ? "attend" : i % 2 ? "dispute" : "proteste", F.ar);
+        q.dit = fin ? 0 : 1;
+      });
+    } else if (s === "coachadv") {
+      im(F.co, fin ? "attend" : "dispute", p);
+      F.co.dit = fin ? 0 : 1;
+      im(p, "attend", F.co);
+      if (F.ar) al(F.ar, p.x + 0.4, p.y + 1.7, 2.6, dt, V(F.ar, F.co));
+    } else if (s === "coachexp") {
+      im(F.co, "donne", p);
+      F.co.dit = 1;
+      im(p, "attend", F.co);
+      if (F.ar) im(F.ar, "carton", F.co);
+    } else if (s === "arbbl") {
+      F.ar.an = "chute";
+      F.ar.gr = 1;
+      F.ar.ti = 1.2;
+      im(F.me, "console", F.ar);
+      im(p, fin ? "console" : "attend", F.ar);
+      F.n.slice(0, 4).forEach((q) => im(q, "attend", F.ar));
+    } else if (s === "tete") {
+      if (F.bs) {
+        F.bs.an = "chute";
+        F.bs.gr = 1;
+        F.bs.ti = 1.2;
+        im(F.me, "console", F.bs);
+        im(p, "triste", F.bs);
+        F.v.slice(1, 4).forEach((q) => im(q, "mains", F.bs));
+      }
+      if (F.ar) im(F.ar, "sifflet", p);
+    } else if (s === "console") {
+      if (F.go) {
+        G(F.go, "hommage");
+        F.go.ti = Math.max(F.go.ti, 3.6);
+        Cine.tourner(F.go, V(F.go, p), dt, 6);
+        im(p, fin && fin !== "seul" ? "console" : "respect", F.go);
+      }
+      F.n.slice(0, 3).forEach((q) => im(q, "triste", F.go));
+    } else if (s === "discute") {
+      const m = F.am;
+      if (m) {
+        im(m, fin ? "poing" : "dispute", p);
+        m.dit = fin ? 0 : 1;
+        im(p, Math.floor(t / 1.4) % 2 ? "dispute" : "attend", m);
+        p.dit = Math.floor(t / 1.4) % 2;
+      }
+      F.n.slice(1, 4).forEach((q) => im(q, "croise", p));
+    } else if (s === "var") {
+      im(F.ar, "telephone", { x: F.ec[0] + Math.sign(F.ec[0]) * 2, y: F.ec[1] });
+      im(p, "attend", F.ar);
+      F.n.slice(0, 3).forEach((q, i) => im(q, ["mains", "croise", "attend"][i], F.ar));
+      F.v.slice(0, 3).forEach((q, i) => im(q, ["proteste", "mains", "attend"][i], F.ar));
+    } else if (s === "chien" || s === "chat") {
+      const v = s === "chien" ? 5.4 : 2.2;
+      F.ba += dt * (s === "chien" ? 1.5 : 0.5);
+      const r = s === "chien" ? 4.6 : 3.2, x = p.x + sn(F.ba) * r + sn(t * 1.7) * 0.8, y = p.y + cs(F.ba) * r * 0.8;
+      F.bd = Math.atan2(x - F.bx, y - F.by);
+      F.bx += (x - F.bx) * Math.min(1, dt * v);
+      F.by += (y - F.by) * Math.min(1, dt * v);
+      im(p, fin ? "poing" : "accueil", { x: F.bx, y: F.by });
+      F.n.slice(0, 2).forEach((q, i) => al(q, F.bx - sn(F.bd) * (1.3 + i), F.by - cs(F.bd) * (1.3 + i), s === "chien" ? 5 : 1.8, dt));
+      if (F.n[2]) im(F.n[2], "mains", { x: F.bx, y: F.by });
+    } else if (s === "panne") {
+      im(p, fin === "chante" ? "ciel" : "attend", null);
+      F.n.slice(0, 4).forEach((q, i) => im(q, fin === "chante" ? "applaudit" : "croise", p));
+    } else if (s === "orage" || s === "pluie") {
+      if (fin && s === "pluie") {
+        G(p, "ventre");
+      } else im(p, "froid", null);
+      F.n.slice(0, 4).forEach((q, i) => im(q, i % 2 ? "froid" : "mains", p));
+    } else if (s === "papiers") {
+      im(p, fin ? "boxe" : "attend", null);
+      F.n.slice(0, 4).forEach((q, i) => im(q, i % 2 ? "poing" : "attend", p));
+    } else if (s === "laser") {
+      im(p, fin ? "lunettes" : "dort", null);
+      F.n.slice(0, 2).forEach((q) => im(q, "proteste", p));
+    } else if (s === "tribune") {
+      im(p, fin || t > 2 ? "attend" : "attend", null);
+      F.n.slice(0, 2).forEach((q) => im(q, fin ? "respect" : "mains", p));
+    } else {
+      im(p, fin ? "poing" : "attend", null);
+      F.n.slice(0, 4).forEach((q, i) => im(q, i % 2 ? "attend" : "croise", p));
+    }
+    for (const q of F.T.J) {
+      if (q === p || q.out || F.n.slice(0, 7).includes(q) || F.v.slice(0, 8).includes(q) || q === F.go) continue;
+      if (!q.gk) {
+        q.vx *= 0.9;
+        q.vy *= 0.9;
+        G(q, q.k % 2 ? "attend" : null);
+      }
+    }
+  }
+  function plans(F) {
+    const p = F.p, t = F.t, c = (q, fa, off, d, h, tz, hf, v) => Cine.cam(q, fa, off, d, h, tz, hf, v, null), s = F.s, fo = s === "parents" ? F.pa[0] : F.co || F.so || F.go || (s === "arbbl" || s === "arbitre" ? F.ar : null) || (s === "tete" ? F.bs : null) || F.am || (s === "faceaface" ? F.v[0] : null), fd = fo ? hy(fo.x - p.x, fo.y - p.y) : 0, mi = fo ? { x: fd > 7 ? fo.x : (fo.x + p.x) / 2, y: fd > 7 ? fo.y : (fo.y + p.y) / 2 } : { x: p.x + sn(F.fa) * 0.8, y: p.y + cs(F.fa) * 0.8 }, o = 0.35 + t * 0.04, l = cl(p.x, -F.T.HW + 3, F.T.HW - 3) !== p.x;
+    if (s === "melee") return t < 2.2 ? [c(mi, F.fa, PI * 0.5 + t * 0.12, 9, 2.6, 1, 0.3, 0.42)] : [c(mi, F.fa, PI * 0.5 + t * 0.05, 7.5, 2.1, 1, 0.52, 0.52), c(p, F.fa + PI, 0.9, 5.5, 1.7, 1.1, 0.6, 0.52)];
+    if (s === "envahi") return t < 2.4 ? [c(F.fan, Math.atan2(F.fan.vx, F.fan.vy), 0.5, 6.5, 1.7, 1, 0.36, 0.44)] : [c(mi, F.fa, PI * 0.5 - 0.25, 5.6, 1.7, 1.1, 0.56, 0.52), c(p, F.fa, 0.35, 4, 1.6, 1.25, 0.74, 0.52)];
+    if (s === "panne" || s === "fumi" || s === "orage" || s === "pluie" || s === "papiers") return [c(p, F.fa, 0.3 + t * 0.05, 8.5, 2.4, 1, 0.3, 0.42)];
+    if (s === "chien" || s === "chat") return t < 1.8 ? [c({ x: F.bx, y: F.by }, F.bd, 0.8, 5, 1.3, 0.4, 0.42, 0.42)] : [c(p, F.fa, 0.2, 8.5, 3, 0.6, 0.44, 0.5), c({ x: F.bx, y: F.by }, F.bd, 0.6, 4.4, 1.1, 0.4, 0.62, 0.55)];
+    if (s === "laser") return [c(p, F.fa, 0.3, 4.6, 1.7, 1.3, 0.4, 0.42)];
+    if (s === "var") return [c(F.ar, F.fa, PI * 0.5 - 0.5, 6, 1.9, 1.1, 0.5, 0.52), c(p, F.fa, 0.3, 6.5, 1.7, 1, 0.52, 0.52)];
+    if (s === "grillage") return [c(p, F.fa, PI - 0.45, 6.5, 2.2, 1.1, 0.32, 0.42)];
+    return t < 1.4 ? [c(mi, F.fa, PI * 0.5 + 0.2, 8, 2.2, 1, 0.32, 0.42)] : [c(mi, F.fa, PI * 0.5 - 0.15 + t * 0.03, 5.4, 1.6, 1.1, 0.56, 0.52), c(p, F.fa, -0.45, 5.2, 1.7, 1.1, 0.6, 0.52)];
+  }
+  function bete(X, pj, x, y, a, t, noir) {
+    const q = pj(x, y, 0), k = q[2] * (noir ? 0.62 : 1);
+    if (q[3] < 1.5) return;
+    const P = (f, r, z) => pj(x + sn(a) * f * (noir ? 0.62 : 1) + cs(a) * r * (noir ? 0.62 : 1), y + cs(a) * f * (noir ? 0.62 : 1) - sn(a) * r * (noir ? 0.62 : 1), z * (noir ? 0.62 : 1)), co = noir ? "#1a1a1f" : "#8a5a30";
+    X.fillStyle = "rgba(4,30,14,.3)";
+    X.beginPath();
+    X.ellipse(q[0], q[1], k * 0.42, k * 0.13, 0, 0, 7);
+    X.fill();
+    X.lineCap = "round";
+    X.strokeStyle = co;
+    const l = (a1, b1, w) => {
+      X.lineWidth = w * k;
+      X.beginPath();
+      X.moveTo(a1[0], a1[1]);
+      X.lineTo(b1[0], b1[1]);
+      X.stroke();
+    };
+    for (const f of [-0.27, 0.27]) for (const r of [-0.09, 0.09]) {
+      const m = sn(t * 14 + (f > 0 ? 0 : 2) + (r > 0 ? 3 : 0)) * 0.14;
+      l(P(f, r, 0.3), P(f + m * 0.8, r, 0.02), 0.075);
+    }
+    l(P(-0.28, 0, 0.38), P(0.28, 0, 0.4), 0.3);
+    l(P(0.28, 0, 0.44), P(0.44, 0, 0.6), 0.2);
+    const h = P(0.5, 0, 0.66);
+    X.fillStyle = co;
+    X.beginPath();
+    X.arc(h[0], h[1], 0.16 * k, 0, 7);
+    X.fill();
+    l(P(0.54, 0, 0.63), P(0.7, 0, 0.59), 0.11);
+    l(P(-0.36, 0, 0.46), P(-0.56, sn(t * 18) * 0.12, 0.7), 0.055);
+    l(P(0.45, 0.1, 0.74), P(noir ? 0.44 : 0.38, 0.15, noir ? 0.88 : 0.56), noir ? 0.05 : 0.075);
+    l(P(0.45, -0.1, 0.74), P(noir ? 0.44 : 0.38, -0.15, noir ? 0.88 : 0.56), noir ? 0.05 : 0.075);
+    if (!noir) {
+      const b = P(0.84, 0, 0.54);
+      X.fillStyle = "#fff";
+      X.beginPath();
+      X.arc(b[0], b[1], 0.13 * k, 0, 7);
+      X.fill();
+      X.strokeStyle = "#222";
+      X.lineWidth = 0.02 * k;
+      X.stroke();
+    }
+  }
+  function apres(F) {
+    const s = F.s, t = F.t;
+    return ({ X, W, H, pj, poly }) => {
+      if (s === "chien") bete(X, pj, F.bx, F.by, F.bd || 0, t);
+      else if (s === "chat") bete(X, pj, F.bx, F.by, F.bd || 0, t * 0.4, 1);
+      else if (s === "var") {
+        const [x, y] = F.ec;
+        poly([[x, y - 0.5, 1], [x, y + 0.5, 1], [x, y + 0.5, 1.65], [x, y - 0.5, 1.65]], "#101318", "#d9dbe2", 2);
+        poly([[x - 0.01, y - 0.42, 1.08], [x - 0.01, y + 0.42, 1.08], [x - 0.01, y + 0.42, 1.58], [x - 0.01, y - 0.42, 1.58]], "#2c8f47");
+        const a = pj(x, y, 0), b = pj(x, y, 1);
+        X.strokeStyle = "#d9dbe2";
+        X.lineWidth = a[2] * 0.06;
+        X.beginPath();
+        X.moveTo(a[0], a[1]);
+        X.lineTo(b[0], b[1]);
+        X.stroke();
+      } else if (s === "objet") {
+        const u = cl(t / 1.1, 0, 1), x = F.p.x + sn(F.fa) * (1.1 + (1 - u) * 16), y = F.p.y + cs(F.fa) * (1.1 + (1 - u) * 16), q = pj(x, y, 0.06 + sn(u * PI) * 5);
+        if (q[3] > 1) {
+          X.save();
+          X.translate(q[0], q[1]);
+          X.rotate(u < 1 ? t * 9 : 1.4);
+          X.fillStyle = "#bfe3f5";
+          X.fillRect(-q[2] * 0.05, -q[2] * 0.15, q[2] * 0.1, q[2] * 0.26);
+          X.fillStyle = "#2f6fd1";
+          X.fillRect(-q[2] * 0.03, -q[2] * 0.2, q[2] * 0.06, q[2] * 0.06);
+          X.restore();
+        }
+      } else if (s === "grillage") {
+        const x = F.p.x + sn(F.fa) * 2.6;
+        X.strokeStyle = "rgba(225,228,235,.75)";
+        X.lineWidth = 1.2;
+        for (let i = -14; i <= 14; i++) {
+          const a = pj(x, F.p.y + i * 0.42, 0), b = pj(x, F.p.y + (i + 3) * 0.42, 2.7), c = pj(x, F.p.y + (i - 3) * 0.42, 2.7);
+          if (a[3] < 1) continue;
+          for (const z of [b, c]) {
+            X.beginPath();
+            X.moveTo(a[0], a[1]);
+            X.lineTo(z[0], z[1]);
+            X.stroke();
+          }
+        }
+        const q = pj(x + Math.sign(sn(F.fa)) * 3.2, F.p.y, 0.14);
+        if (q[3] > 1) {
+          X.fillStyle = "#fff";
+          X.beginPath();
+          X.arc(q[0], q[1], q[2] * 0.16, 0, 7);
+          X.fill();
+        }
+      } else if (s === "papiers") {
+        for (let i = 0; i < 46; i++) {
+          const g = F.gou[i], x = F.p.x + (g[0] - 0.5) * 26, y = F.p.y + (g[1] - 0.5) * 26, q = pj(x + sn(t * 0.7 + i) * 0.4, y, 0.22 + Math.abs(sn(t * 1.6 + i * 2)) * 0.35);
+          if (q[3] < 1.4) continue;
+          X.fillStyle = ["#e5202b", "#ffd54a", "#2f6fd1", "#fff", "#35c56f"][i % 5];
+          X.beginPath();
+          X.ellipse(q[0], q[1], q[2] * 0.19, q[2] * 0.23, 0, 0, 7);
+          X.fill();
+          X.fillStyle = "rgba(255,255,255,.5)";
+          X.beginPath();
+          X.arc(q[0] - q[2] * 0.06, q[1] - q[2] * 0.09, q[2] * 0.045, 0, 7);
+          X.fill();
+        }
+      } else if (s === "laser") {
+        const h = pj(F.p.x + sn(F.fa) * 0.12, F.p.y + cs(F.fa) * 0.12, 1.72 + sn(t * 5) * 0.05), x = W * 0.5 + Math.sign(sn(t * 0.3 + 1)) * W * 0.7;
+        X.strokeStyle = "rgba(60,255,90,.8)";
+        X.lineWidth = 2.5;
+        X.beginPath();
+        X.moveTo(x, -10);
+        X.lineTo(h[0], h[1]);
+        X.stroke();
+        X.fillStyle = "rgba(90,255,120,.75)";
+        X.beginPath();
+        X.arc(h[0] + sn(t * 9) * 3, h[1], 6, 0, 7);
+        X.fill();
+      }
+      if (s === "fumi") {
+        for (let i = 0; i < 34; i++) {
+          const g = F.gou[i], u = (g[0] + t * 0.03 * (1 + g[1])) % 1.2 - 0.1, x = u * W, y = H * (0.2 + g[1] * 0.52) + sn(t * 0.6 + i) * 9, r = W * (0.13 + g[2] * 0.2);
+          const c = i % 3 === 0 ? "255,120,90" : "232,232,236";
+          const q = X.createRadialGradient(x, y, 0, x, y, r);
+          q.addColorStop(0, `rgba(${c},.42)`);
+          q.addColorStop(1, `rgba(${c},0)`);
+          X.fillStyle = q;
+          X.beginPath();
+          X.arc(x, y, r, 0, 7);
+          X.fill();
+        }
+      } else if (s === "panne") {
+        X.fillStyle = "rgba(2,4,12,.74)";
+        X.fillRect(0, 0, W, H);
+        for (let i = 0; i < 64; i++) {
+          const g = F.gou[i];
+          const y = H * (0.06 + g[1] * 0.3);
+          X.globalAlpha = 0.45 + 0.55 * Math.abs(sn(t * 1.8 + i));
+          X.fillStyle = "#fffbe0";
+          X.beginPath();
+          X.arc(g[0] * W, y, 1.3 + g[2] * 1.6, 0, 7);
+          X.fill();
+        }
+        X.globalAlpha = 1;
+      } else if (s === "orage" || s === "pluie") {
+        X.fillStyle = "rgba(20,28,48,.36)";
+        X.fillRect(0, 0, W, H);
+        X.strokeStyle = "rgba(215,230,255,.5)";
+        X.lineWidth = 1.2;
+        for (let i = 0; i < 70; i++) {
+          const g = F.gou[i], y = (g[1] + t * (1.6 + g[2])) % 1.1 * H, x = (g[0] * 1.2 - 0.1) * W - y * 0.12;
+          X.beginPath();
+          X.moveTo(x, y);
+          X.lineTo(x - 4, y + 20 + g[2] * 12);
+          X.stroke();
+        }
+        const e = t * 0.55 % 1;
+        if (s === "orage" && e < 0.05) {
+          X.fillStyle = "rgba(255,255,255,.7)";
+          X.fillRect(0, 0, W, H);
+        }
+      }
+    };
+  }
+  const dessiner = (F, dt, o) => Rendu.cine(F.T2, { kits: KITS(o), age: o.age || 1, ag: /tribune|envahi|fumi|panne/.test(F.s) ? 0.8 : 0.15, fl: F.s === "panne" ? 0 : o.stade > 1 ? 3 : 0, apres: apres(F) }, dt, plans(F));
+  function finir(F) {
+    for (const { q, c } of F.sv) Object.assign(q, c);
+  }
+  const GES = { selfie: /selfie/i, repousse: /repousser/i, pousse: /pousser à|rendre son coup/i, chante: /faire chanter/i, seul: /reprocher|se reprendre/i };
+  const suite = (F, t) => {
+    F.res = Object.keys(GES).find((k) => GES[k].test(t)) || "ok";
+  };
+  return { bete, L, trouver, nombre, tirer, hors, chance, elan, mise, pas, dessiner, finir, suite };
+})();
+if (typeof module !== "undefined") module.exports = Inc;

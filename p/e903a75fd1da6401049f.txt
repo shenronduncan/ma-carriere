@@ -1,0 +1,132 @@
+"use strict";
+const Foyer = (() => {
+  const C = Car, M = Monde, S = () => C.S, R = () => Math.random(), cl = (v, a, b) => v < a ? a : v > b ? b : v, ri = (a, b) => Math.floor(a + R() * (b - a + 1)), pk = (a) => a[Math.floor(R() * a.length)], E = (t) => Vis.esc(String(t != null ? t : ""));
+  const IDS = ["so", "f2", "f3", "f4", "f5", "f6", "f7", "f8"], STR = [["Cool", "Tant que tu es heureux"], ["Équilibrés", "Les devoirs, puis le ballon"], ["Stricts", "Mauvaises notes, pas de sortie"], ["Très stricts", "Le diplôme d’abord, le foot après"]];
+  function cfg() {
+    const s = S();
+    if (!s) return null;
+    if (!s.fc) {
+      const p = s.per || {}, pr = (w, f2) => p[w] && p[w].n ? String(p[w].n).split(" ") : M.nomAlea(s.me.nat, f2).split(" ");
+      const c = pr("so", 1);
+      let a = pr("ma", 1), b = pr("pa", 0);
+      for (let i = 0; i < 9 && a[0] === c[0]; i++) a = M.nomAlea(s.me.nat, 1).split(" ");
+      for (let i = 0; i < 9 && b[0] === s.me.fn.split(" ")[0]; i++) b = M.nomAlea(s.me.nat, 0).split(" ");
+      s.fc = { ma: { n: a[0], l: a.slice(1).join(" "), b: 1985 }, pa: { n: b[0], l: s.me.ln, b: 1981 }, st: 1, fr: [{ id: "so", n: c[0], l: s.me.ln, x: "f", b: 2017 }], auto: 1 };
+    }
+    return s.fc;
+  }
+  const freres = () => (cfg() || { fr: [] }).fr, ids = () => freres().map((f2) => f2.id), de = (w) => {
+    const f2 = S() && S().fc || cfg();
+    return !f2 ? null : w === "ma" || w === "pa" ? f2[w] : f2.fr.find((q) => q.id === w) || null;
+  }, age = (w) => {
+    const q = de(w);
+    return q ? S().y - q.b : 0;
+  };
+  function titre(w) {
+    const q = de(w);
+    if (!q) return "";
+    const d = S().me.an - q.b, f2 = q.x === "f";
+    return d === 0 ? f2 ? "Ta jumelle" : "Ton jumeau" : (f2 ? "Ta " : "Ton ") + (d < 0 ? "petit" : "grand") + (f2 ? d < 0 ? "e" : "e" : "") + (f2 ? " sœur" : " frère");
+  }
+  const court = (w) => {
+    const q = de(w);
+    return q ? q.x === "f" ? "Ta sœur" : "Ton frère" : "";
+  }, il = (w) => {
+    const q = de(w);
+    return q && q.x === "f" ? "elle" : "il";
+  };
+  const un = (a = 0, b = 99) => {
+    const L = ids().filter((w) => age(w) >= a && age(w) <= b);
+    return L.length ? pk(L) : "";
+  };
+  let f = null;
+  const vide = (nat) => ({ ma: { n: "", l: "", a: 41 }, pa: { n: "", l: "", a: 45 }, st: 1, fr: [{ n: "", l: "", x: "f", a: 9 }], nat });
+  function hasard(nat, ln, a0) {
+    const nm = (x) => M.nomAlea(nat, x === "f"), p = (x) => nm(x).split(" ")[0], n = pk([0, 1, 1, 2, 2, 3, 3, 4, 5]), fr = [];
+    for (let i = 0; i < n; i++) {
+      const x = R() < 0.5 ? "f" : "h";
+      fr.push({ n: p(x), l: ln, x, a: Math.max(0, a0 + ri(-10, 12)) });
+    }
+    const mx = Math.max(a0, ...fr.map((q) => q.a));
+    fr.sort((x, y) => x.a - y.a);
+    const ma = mx + ri(20, 30), mm = nm("f").split(" ");
+    return { ma: { n: mm[0], l: mm.slice(1).join(" ") || ln, a: Math.min(68, ma) }, pa: { n: p("h"), l: ln, a: Math.min(72, ma + ri(0, 7)) }, st: ri(0, 3), fr, nat };
+  }
+  function depuis() {
+    const s = S(), q = cfg(), g = (w) => ({ n: q[w].n, l: q[w].l, a: s.y - q[w].b });
+    return { ma: g("ma"), pa: g("pa"), st: q.st, fr: q.fr.map((z) => ({ id: z.id, n: z.n, l: z.l, x: z.x, a: s.y - z.b })), nat: s.me.nat };
+  }
+  const ouvrir = (q) => f = q, courant = () => f;
+  const sel = (k, v, a, b, l) => `<select data-f="${k}" aria-label="${l}">${Array.from({ length: b - a + 1 }, (_, i) => `<option value="${a + i}" ${a + i === +v ? "selected" : ""}>${a + i} an${a + i > 1 ? "s" : ""}</option>`).join("")}</select>`;
+  const mortF = (w) => !!(S() && S().dcd && S().dcd[w]);
+  function personne(k, q, t, a, b, ln, extra = "") {
+    return `<div class="fop"><div class="fot"><b>${t}</b>${extra}</div><div class="duo"><input type="text" data-f="${k}.n" maxlength="14" value="${E(q.n)}" placeholder="Prénom" aria-label="Prénom, ${t.toLowerCase()}" autocomplete="off"><input type="text" data-f="${k}.l" maxlength="16" value="${E(q.l)}" placeholder="${E(ln || "Nom")}" aria-label="Nom, ${t.toLowerCase()}" autocomplete="off"></div>${sel(k + ".a", q.a, a, b, "Âge, " + t.toLowerCase())}</div>`;
+  }
+  function formulaire(gb, ca, o = {}) {
+    var _a;
+    if (!f) f = vide(o.nat);
+    const ln = o.ln || "", a0 = (_a = o.age) != null ? _a : 12, mx = Math.max(a0, ...f.fr.map((q) => +q.a));
+    return gb("Choisir au hasard", "foh", "", "al pt") + ca("Tes parents", o.age === void 0 ? "Leur âge quand tu as 12 ans." : "Leur âge aujourd’hui.", (mortF("ma") ? "" : personne("ma", f.ma, "Ta mère", Math.max(28, mx + 15), 95, ln)) + (mortF("pa") ? "" : personne("pa", f.pa, "Ton père", Math.max(28, mx + 15), 95, ln)) + `<label>Avec l’école, ils sont</label><div class="gr deux">${STR.map((q, i) => `<button class="ch" data-a="fos" data-v="${i}" aria-pressed="${i === +f.st}">${q[0]}<small>${q[1]}</small></button>`).join("")}</div>`) + ca("Tes frères et sœurs", "Combien ?", `<div class="seg fon">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<button data-a="fon" data-v="${n}" aria-pressed="${n === f.fr.length}">${n}</button>`).join("")}</div>${f.fr.map((q, i) => personne("fr." + i, q, q.x === "f" ? "Sœur" : "Frère", 0, a0 + 25, ln, `<span class="fox"><button data-a="fox" data-v="${i}:f" aria-pressed="${q.x === "f"}">Sœur</button><button data-a="fox" data-v="${i}:h" aria-pressed="${q.x !== "f"}">Frère</button></span>`)).join("") || '<p class="s">Enfant unique : toute l’attention est pour toi.</p>'}`);
+  }
+  function saisir(k, v) {
+    if (!f) return;
+    const p = k.split(".");
+    if (p[0] === "fr") {
+      const q = f.fr[+p[1]];
+      if (q) q[p[2]] = p[2] === "a" ? +v : v;
+    } else f[p[0]][p[1]] = p[1] === "a" ? +v : v;
+  }
+  function nombre(n, a0 = 12) {
+    n = cl(+n, 0, 8);
+    while (f.fr.length > n) f.fr.pop();
+    while (f.fr.length < n) f.fr.push({ n: "", l: "", x: f.fr.length % 2 ? "h" : "f", a: Math.max(0, a0 - 3 + f.fr.length * 2) });
+  }
+  const genre = (i, x) => {
+    if (f.fr[i]) f.fr[i].x = x;
+  }, strict = (v) => {
+    f.st = +v;
+  }, melange = (ln, a0) => {
+    f = hasard(f.nat || "cm", ln, a0);
+  };
+  function poser() {
+    const s = S();
+    if (!f || !s) return;
+    const nat = s.me.nat, ln = s.me.ln, nm = (x) => M.nomAlea(nat, x === "f").split(" ")[0], an = (a) => s.y - (+a || 0), av = s.fc || { fr: [] }, mx = Math.max(C.age(), ...f.fr.map((q) => +q.a || 0));
+    for (const w of ["ma", "pa"]) f[w].a = Math.max(+f[w].a, mx + 15);
+    const P = (q, x) => ({ n: (q.n || "").trim() || nm(x), l: (q.l || "").trim() || ln });
+    const pris = new Set(f.fr.map((q) => q.id).filter(Boolean)), lib = IDS.filter((i) => !pris.has(i));
+    s.fc = { ma: { ...P(f.ma, "f"), b: an(f.ma.a) }, pa: { ...P(f.pa, "h"), b: an(f.pa.a) }, st: +f.st, fr: f.fr.map((q) => {
+      const id = q.id || lib.shift(), v = (av.fr || []).find((z) => z.id === id);
+      return { id, ...P(q, q.x), x: q.x, b: an(q.a), ...v && v.v ? { v: v.v } : {} };
+    }) };
+    if (s.per) for (const w of ["ma", "pa", ...IDS]) delete s.per[w];
+    f = null;
+  }
+  const PEAU = () => S().me.peau;
+  function perso(w) {
+    const s = S(), q = de(w);
+    if (!q) return null;
+    s.per = s.per || {};
+    let p = s.per[w];
+    const fem = w === "ma" || q.x === "f";
+    if (!p || p.fx !== (fem ? 1 : 0)) {
+      const l = C.look({ u: ri(1, 1e6) }, s.me.nat), af = (M.D.pays[s.me.nat] || [, , , "E"])[3] === "A";
+      p = s.per[w] = { n: q.n + " " + q.l, c: s.me.nat, k: s.k, y: 2026, a: 2026 - q.b, peau: PEAU(), chev: l.chev, sty: fem ? pk(af ? ["tresses", "chignon", "afro", "long"] : ["long", "chignon", "boucle", "long"]) : l.sty === "long" ? "court" : l.sty, barbe: !fem && R() < 0.4 ? pk(["courte", "bouc", "moustache"]) : "non", haut: pk(["#2b3a67", "#7a1f3d", "#1f5f4a", "#6b4a1f", "#40407a", "#8a3b12", "#0f6b78", "#5a2a6b"]), fond: pk(["#ffe2c2", "#cfe6f3", "#dcead0", "#f3d3dc", "#e4dcf5", "#fbe8a6", "#d5e8e4", "#e8dfd3"]), lun: R() < 0.2 ? 1 : 0, fx: fem ? 1 : 0 };
+    }
+    p.n = q.n + " " + q.l;
+    const a = s.dcd && s.dcd[w] ? s.dcd[w].a : s.y - q.b;
+    return { n: w === "ma" ? "Maman" : w === "pa" ? "Papa" : q.n, t: w === "ma" ? "Ta mère, " + q.n : w === "pa" ? "Ton père, " + q.n : titre(w), a, svg: Vis.face({ peau: p.peau, sty: p.sty, chev: p.chev, age: cl(a, 5, 78), fem: fem ? 1 : 0, barbe: a > 17 ? p.barbe : "non", haut: p.haut, fond: p.fond, lun: p.lun }) };
+  }
+  function vie(w) {
+    const q = de(w), v = q && q.v;
+    if (!v) return "";
+    const o = [];
+    if (v.m && v.cp) o.push((q.x === "f" ? "mariée avec " : "marié avec ") + v.cp);
+    else if (v.cp) o.push("en couple avec " + v.cp);
+    if (v.enf) o.push(v.enf + " enfant" + (v.enf > 1 ? "s" : ""));
+    if (v.job) o.push(v.job);
+    return o.join(", ");
+  }
+  return { cfg, freres, ids, de, age, titre, court, il, un, STR, vide, hasard, depuis, ouvrir, courant, formulaire, saisir, nombre, genre, strict, melange, poser, perso, vie, IDS };
+})();
+if (typeof module !== "undefined") module.exports = Foyer;

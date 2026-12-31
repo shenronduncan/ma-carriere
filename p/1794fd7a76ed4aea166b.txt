@@ -1,0 +1,168 @@
+"use strict";
+const Rival = (() => {
+  const C = Car, M = Monde, S = () => C.S, W = () => M.W, R = () => Math.random(), cl = (v, a, b) => v < a ? a : v > b ? b : v, ri = (a, b) => Math.floor(a + R() * (b - a + 1)), E = (t) => Vis.esc(String(t)), pk = (a) => a[Math.floor(R() * a.length)];
+  const dire = (t) => {
+    const s = S();
+    s.nv = s.nv || [];
+    s.nv.unshift([s.d || "", t]);
+    s.nv = s.nv.slice(0, 24);
+  };
+  function origine(r) {
+    const s = S(), w = String(r.n).split(" "), z = (k) => {
+      const P = M.D.pays[k];
+      const N = P && M.D.noms[P[5]];
+      return !!N && N[0].includes(w[0]) && N[1].includes(w.slice(1).join(" "));
+    }, l = M.ligue((cb(r.k) || {}).L);
+    if (z(s.me.nat)) return s.me.nat;
+    if (l && z(l.p)) return l.p;
+    return Object.keys(M.D.pays).find(z) || l && l.p || s.me.nat;
+  }
+  const etg = () => S().bas ? S().bas.e : C.etage();
+  function init() {
+    const s = S(), r = s.riv;
+    if (!r) return null;
+    if (!r.u) {
+      r.u = W().uid++;
+      r.na = origine(r);
+      r.p = Stats.POI[s.pos];
+      r.g = C.general() + ri(-1, 2);
+      r.v = ri(-1, 3);
+      r.e = etg();
+      r.s = { y: s.y, m: 0, b: 0, p: 0, n: 0 };
+      if (r.k === void 0 || r.k === null) r.k = s.k;
+      if (r.k !== s.k) r.arr = { k: s.k, d: C.plus(s.d || C.jour(s.y, 8, 1), ri(2, 24)) };
+    }
+    return r;
+  }
+  const cb = (i) => W().c[i] || { n: "?" }, ici = () => {
+    const s = S(), r = s.riv;
+    return r && r.k === s.k;
+  }, ensemble = () => ici() && S().riv.e === C.etage();
+  function poser() {
+    const s = S(), r = init();
+    if (!r) return;
+    const c = cb(r.k);
+    let la = null;
+    const pro = r.e === "pro";
+    if (pro) {
+      if (c.j && c.j.length) {
+        la = c.j.find((p) => p.u === r.u);
+        if (!la) {
+          for (const q of W().c) {
+            const i = q.j.findIndex((p) => p.u === r.u || p.n === r.n && q.i !== c.i);
+            if (i >= 0 && q.j.length > 12) q.j.splice(i, 1);
+          }
+          const vieux = c.j.findIndex((p) => p.n === r.n);
+          if (vieux >= 0) c.j.splice(vieux, 1);
+          la = { n: r.n, p: r.p, o: r.g, t: Math.min(95, r.g + 6), a: W().y - C.age(), c: r.na, f: "", u: r.u, l: -1, e: W().y + 4 };
+          c.j.push(la);
+        }
+        la.o = Math.round(r.g * 10) / 10;
+        la.p = r.p;
+        la.l = -1;
+        la.e = Math.max(la.e, W().y + 1);
+      }
+    } else for (const q of W().c) {
+      const i = q.j.findIndex((p) => p.u === r.u);
+      if (i >= 0) q.j.splice(i, 1);
+    }
+    if (s.jc) {
+      const avec = ensemble() && C.etage() !== "pro", i = s.jc.findIndex((j) => j.riv);
+      if (!avec) {
+        if (i >= 0) Appels.remplacer(s.jc[i]);
+      } else {
+        const d = Math.round((r.g - C.nivJ(C.ageJ(), C.club().r)) * 10) / 10;
+        if (i >= 0) {
+          s.jc[i].d = d;
+          s.jc[i].p = r.p;
+        } else {
+          let k = s.jc.findIndex((j) => j.p === r.p);
+          if (k < 0) k = s.jc.length - 1;
+          s.jc[k] = { n: r.n, p: r.p, c: r.na, u: r.u, d, riv: 1 };
+        }
+      }
+    }
+  }
+  function retard() {
+    const s = S(), long = s.ct && s.ct.fin - s.y >= 3, x = R();
+    return x < 0.42 ? ri(1, 20) : x < (long ? 0.85 : 1) ? ri(25, 175) : ri(180, 350);
+  }
+  function suivre() {
+    const s = S(), r = init();
+    if (!r || s.ph === "fini") return null;
+    const d = s.d || C.jour(s.y, 8, 1);
+    let t = null;
+    if (r.k !== s.k) {
+      if (!r.arr || r.arr.k !== s.k) r.arr = { k: s.k, d: C.plus(d, retard()) };
+      if (d >= r.arr.d) {
+        const av = r.k;
+        r.k = s.k;
+        r.e = etg();
+        r.arr = null;
+        r.o = cl((r.o || 0) + 5, 0, 100);
+        poser();
+        t = `<b>${E(r.n)}</b>, ton rival, ${av === s.k ? "est" : "signe"} ${E(Scn.aC(cb(s.k).n))}. ${pk(["Il a demandé le casier juste à côté du tien.", "Il a souri en te voyant. Ce n’était pas de la gentillesse.", "Il joue à ton poste, évidemment.", "Il dit que c’est un hasard. Personne ne le croit."])}`;
+        dire(t);
+        evoluer();
+        return { t, o: "Ton rival arrive dans ton club" };
+      }
+    } else {
+      r.arr = null;
+      if (r.e !== etg()) {
+        r.me = r.me === void 0 || r.me === null ? ri(2, 9) : r.me - 1;
+        if (r.me <= 0) {
+          r.me = null;
+          r.e = etg();
+          poser();
+          t = `${E(r.n)}, ton rival, passe ${r.e === "pro" ? "lui aussi avec les pros" : "lui aussi " + Jeunes.avec(C.CATS.indexOf(r.e))}.`;
+          dire(t);
+          evoluer();
+          return { t, o: "Ton rival te rejoint" };
+        }
+      } else r.me = null;
+    }
+    evoluer();
+    poser();
+    return null;
+  }
+  function evoluer() {
+    const s = S(), r = s.riv;
+    if (!r || !r.u) return;
+    if (R() < 0.07) r.v = cl((r.v || 0) + pk([-1, 1]), -4, 4);
+    const c = C.general() + (r.v || 0);
+    r.g = cl(Math.round((r.g + cl(c - r.g, -0.35, 0.4) + (R() - 0.5) * 0.2) * 100) / 100, 20, 97);
+    if (!r.s || r.s.y !== s.y) r.s = { y: s.y, m: 0, b: 0, p: 0, n: 0 };
+    if (!ensemble() || r.e !== "pro" && !ici()) {
+      const t = [[0, 0], [0.04, 0.03], [0.05, 0.12], [0.05, 0.12], [0.06, 0.08], [0.12, 0.14], [0.24, 0.3], [0.3, 0.28], [0.3, 0.28], [0.5, 0.16]][r.p] || [0.2, 0.2], k = cl(1 + (C.general() ? (r.v || 0) * 0.04 : 0), 0.7, 1.4), b = M.poi(t[0] * k * 1.2, R()), p = M.poi(t[1] * k * 1.2, R());
+      r.s.m++;
+      r.s.b += b;
+      r.s.p += p;
+      r.s.n += cl(6.6 + b * 0.8 + p * 0.5 + (R() - 0.5) * 0.8, 5.2, 9.6);
+    }
+  }
+  function saison() {
+    const s = S(), r = init();
+    if (!r) return { m: 0, b: 0, p: 0, n: 0 };
+    if (ensemble() && C.etage() !== "pro") {
+      const x = Stats.copain(r.n);
+      return x;
+    }
+    if (r.e === "pro") {
+      const c = cb(r.k), p = c.j && c.j.find((q) => q.u === r.u), x = p && Stats.joueur(c, p);
+      if (x) return x.t || x.l;
+    }
+    return { m: r.s.m, b: r.s.b, p: r.s.p, n: r.s.m ? r.s.n / r.s.m : 0 };
+  }
+  function carte(gb, ca) {
+    const s = S(), r = init();
+    if (!r) return "";
+    const x = saison(), t = C.cumul(s.sea.st), q = Scn.perso("ri"), c = cb(r.k), nt = (n) => n ? `<b class="rvn">${n.toFixed(1).replace(".", ",")}</b>` : "<b>–</b>", L = [["Général", C.general(), Math.round(r.g)], ["Matchs", t.m, x.m], ["Buts", t.b, x.b], ["Passes décisives", t.p, x.p]], w = (a, b) => a > b ? [1, 0] : b > a ? [0, 1] : [0, 0], me = t.m ? t.n / t.m : 0;
+    const ou = ensemble() ? `Il est dans ton équipe${Stats.POI[s.pos] === r.p ? ", à ton poste" : ""}.` : ici() ? `Il est dans ton club, ${r.e === "pro" ? "avec les pros" : r.e.length < 2 ? "avec l’équipe " + r.e : "en " + r.e}.` : r.arr ? `Il est encore ${E(Scn.aC(c.n))}. Son agent parle déjà avec ton club.` : `Il joue ${E(Scn.aC(c.n))}.`;
+    return ca("Ton rival", "", `<div class="qui"><span class="av">${q.svg}</span><div><b>${E(r.n)}</b><small>${C.age()} ans · ${M.PN[r.p].toLowerCase()} · ${E(c.n)}${r.e === "pro" ? "" : " " + Appels.court(r.e)}</small></div></div><p style="margin-top:.14rem">${ou}</p><div class="rv0"><span>Cette saison</span><em>Toi</em><em>Lui</em></div>${L.map((l) => {
+      const z = w(l[1], l[2]);
+      return `<div class="rv0"><span>${l[0]}</span><b class="${z[0] ? "g" : ""}">${l[1]}</b><b class="${z[1] ? "g" : ""}">${l[2]}</b></div>`;
+    }).join("")}<div class="rv0"><span>Note moyenne</span>${nt(me)}${nt(x.n)}</div><div class="jg" style="margin-top:.16rem"><div><span>Rivalité</span><b>${Math.round(r.o || 0)}</b></div><i><s style="width:${cl(r.o || 0, 2, 100)}%;--co:#df4040"></s></i></div>${gb("Lui parler", "ctc", "ri", "al pt")}`);
+  }
+  return { init, poser, suivre, saison, carte, ici, ensemble, retard };
+})();
+if (typeof module !== "undefined") module.exports = Rival;

@@ -1,0 +1,228 @@
+"use strict";
+const Palma = (() => {
+  const S = () => Car.S, C = Car, M = Monde, cb = (i) => M.W.c[i] || { n: "?" }, E = (t) => Vis.esc(String(t)), AGES = ["B", "C", "U23", "U21", "U19", "U17", "U15", "U13"], EQ = (e) => ({ B: "équipe B", C: "équipe C" })[e] || e, SEL = ["A", "U23", "U21", "U20", "U17", "U15"];
+  const an = (y) => y + "/" + (y + 1), pl = (n, m) => n + " " + m + (n > 1 ? "s" : "");
+  const LOGO = { "Premier League": "pl", "Ligue 1": "l1", "MTN Elite One": "elite", "MTN Elite Two": "e2", "FA Cup": "fa", "Coupe du Cameroun": "cup", "Carabao Cup": "cc", "Community Shield": "cs", "Trophée des champions": "tc", "Supercoupe d’Europe": "sc", "Ligue des champions": "lc", "Ligue des champions des jeunes": "lc", "Coupe d’Afrique des nations": "can", "Matchs internationaux": "ami" }, LOGV = { "Championship": "efl", "League One": "efl", "League Two": "efl", "EFL Trophy": "efl", "Bundesliga": "de", "2. Bundesliga": "de2", "3. Liga": "de3", "DFB-Pokal": "dfb", "DFB-Pokal des juniors": "dfb", "DFB-Nachwuchsliga": "de", "Supercoupe d’Allemagne": "fbs", "Serie A": "it", "Serie B": "it2", "Campionato Primavera": "it", "Coppa Italia": "coi", "Coppa Italia Primavera": "coi", "Supercoupe d’Italie": "sci", "LaLiga": "es", "LaLiga 2": "es2", "Copa del Rey": "cdr", "Copa del Rey Juvenil": "cdr", "Supercoupe d’Espagne": "ssp", "Ligue 2": "fr2", "Coupe de France": "cdf", "Eredivisie": "nl", "KNVB Beker": "kb", "Liga Portugal": "pt", "Taça de Portugal": "tp", "Süper Lig": "tr", "Pro League belge": "be", "Premiership écossaise": "ec", "Super League suisse": "su", "Premier Division irlandaise": "ie", "Bundesliga autrichienne": "at", "Eliteserien": "no", "Allsvenskan": "se", "3F Superliga": "dk", "Ekstraklasa": "po", "Superliga roumaine": "ro", "Saudi Pro League": "sa", "Major League Soccer": "us", "Super League indienne": "in", "Liga Profesional Argentina": "ar", "Liga MX": "mx", "K League 1": "kr", "Chinese Super League": "cn", "A-League": "au", "Ligue Europa": "uel", "Ligue Conférence": "uecl" }, TON = ["#3d195b", "#0b2a6b", "#d71920", "#00843d", "#7a1f3d", "#1d3f8a", "#0b7a3b", "#d97706", "#c1272d", "#0b5fa5"];
+  const abr = (n) => {
+    const m = n.replace(/ U\d+$/, "").replace(/[’']/g, " ").split(/\s+/).filter((x) => !/^(de|du|des|la|le|les|d|l|et)$/i.test(x));
+    return (m.length > 1 ? m[0][0] + m[1][0] : (m[0] || "?").slice(0, 2)).toUpperCase();
+  };
+  const RAC = { "Premier League 2": "Premier League", "U18 Premier League": "Premier League", "FA Youth Cup": "FA Cup" }, base = (n) => {
+    const m = String(n).replace(/ (U\d+|des équipes [BC])$/, "");
+    return RAC[n] || RAC[m] || m;
+  };
+  function icone(n) {
+    const k = LOGO[n] || LOGO[base(n)], v = !k && (LOGV[n] || LOGV[base(n)]);
+    if (v) return `<img class="xci" alt="" src="${Vis.img("q/l_" + v + ".webp")}">`;
+    if (k) return `<img class="xci${/^(pl|lc|sc|can)$/.test(k) ? " wd" : ""}" alt="" src="${Vis.img("q/c_" + k + ".webp")}">`;
+    let h = 0;
+    for (const c of n.replace(/ U\d+$/, "")) h = h * 31 + c.charCodeAt(0) >>> 0;
+    return `<i style="background:${TON[h % TON.length]}">${E(abr(n))}</i>`;
+  }
+  const nomC = (c, L, k, e) => c === "N" ? "Matchs internationaux" : Coupes.nom(c, e === "pro" ? L : cb(k).L || L, e);
+  const HORS = { N: 1, T: 1, AM: 1, TP: 1 }, abrege = (st) => Object.fromEntries(Object.entries(st).map(([q, v]) => [q, [v.m, v.b, v.p, Math.round(v.n * 10) / 10]]));
+  function selection(f, r) {
+    const s = S(), z = s.sn = s.sn || {}, y = z[s.y] = z[s.y] || {}, w = y[f.eq || "A"] = y[f.eq || "A"] || {};
+    poser(w, f.c === "T" ? f.nt || "Tournoi international" : "Matchs internationaux", r);
+  }
+  const poser = (w, k, r) => {
+    const u = w[k] = w[k] || [0, 0, 0, 0];
+    u[0]++;
+    u[1] += r.b || 0;
+    u[2] += r.p || 0;
+    u[3] = Math.round((u[3] + (r.n || 0)) * 10) / 10;
+  };
+  const eqDe = (e) => ({ U13: "U15", U15: "U15", U17: "U17", U19: "U20", U21: "U21", U23: "U23" })[e] || "A", catNom = (n) => (/\bU(13|15|17|19|20|21|23)\b/.exec(n) || [])[0];
+  function ranger(s) {
+    if (!s || !s.sea) return;
+    if (!s.sn) {
+      const z = s.sn = {}, m = {};
+      for (const r of s.res || []) if (r.nat && r.mn) {
+        const y = z[r.y] = z[r.y] || {}, w = y[r.nat] = y[r.nat] || {};
+        poser(w, r.c === "T" ? r.nc || "Tournoi international" : "Matchs internationaux", r);
+        m[r.y] = (m[r.y] || 0) + 1;
+      }
+      const h2 = {};
+      for (const h of s.his || []) if (h.nat && h.nat.m) (h2[h.y] = h2[h.y] || []).push(h);
+      for (const y in h2) if (h2[y].reduce((a, h) => a + h.nat.m, 0) > (m[y] || 0)) {
+        const o = z[y] = {};
+        for (const h of h2[y]) {
+          const w = o[eqDe(h.e)] = o[eqDe(h.e)] || {}, add = (k, v) => {
+            const u = w[k] = w[k] || [0, 0, 0, 0];
+            for (let i = 0; i < 4; i++) u[i] += v[i];
+          };
+          const a = h.ac || {};
+          if (a.N || a.T) {
+            if (a.N) add("Matchs internationaux", a.N);
+            if (a.T) add(h.nt || "Tournoi international", a.T);
+          } else add("Matchs internationaux", [h.nat.m, h.nat.b, h.nat.p, h.nat.n]);
+        }
+      }
+    }
+    const de = (y, k) => {
+      const L = (s.his || []).filter((h) => h.y === y && (k < 0 || h.k === k));
+      return L.length ? L[L.length - 1].e : y === s.y ? s.sea.e : null;
+    };
+    for (const t of s.tro || []) if (!t.e) {
+      const n = catNom(t.n);
+      t.e = t.k < 0 || t.nat ? n && SEL.includes(n) ? n : "A" : n && AGES.includes(n) ? n : de(t.y, t.k) || "pro";
+    }
+    for (const a of s.aw || []) if (!a.e) a.e = catNom(a.n) || "pro";
+    const rn = (n) => {
+      const m = /(Coupe nationale|Championnat) (U\d+|des équipes [BC])$/.exec(n || "");
+      return m;
+    };
+    for (const t of s.tro || []) {
+      const m = rn(t.n);
+      if (m && t.k >= 0 && cb(t.k).L) t.n = Coupes.nom(/^Coupe/.test(m[1]) ? "JC" : "Y", cb(t.k).L, t.e);
+    }
+    for (const a of s.aw || []) {
+      const m = rn(a.n);
+      if (!m) continue;
+      const h = (s.his || []).find((h2) => h2.y === a.y), k = h ? h.k : s.k;
+      if (cb(k).L) a.n = a.n.slice(0, m.index) + Coupes.nom(/^Coupe/.test(m[1]) ? "JC" : "Y", cb(k).L, m[2].startsWith("des") ? m[2].slice(-1) : m[2]);
+    }
+  }
+  function saisons() {
+    const s = S(), L = [], add = (o) => {
+      const x = L.find((q) => q.y === o.y && q.k === o.k && q.e === o.e && q.pr === o.pr);
+      if (!x) {
+        L.push(o);
+        return;
+      }
+      for (const k of ["m", "b", "p", "s"]) x[k] += o[k];
+      for (const c in o.ac) {
+        const u = x.ac[c] = x.ac[c] || [0, 0, 0, 0];
+        for (let i = 0; i < 4; i++) u[i] += o.ac[c][i];
+      }
+      x.rg = o.rg || x.rg;
+      x.nu = o.nu || x.nu;
+      x.g = o.g;
+      x.mi = o.mi;
+      x.ec = o.ec;
+    };
+    for (const h of s.his) {
+      const n = h.nat || { m: 0, b: 0, p: 0, n: 0 }, m = h.m - n.m;
+      add({ y: h.y, k: h.k, e: h.e, L: h.L, m, b: h.b - n.b, p: h.p - n.p, s: Math.max(0, h.n * h.m - n.n), ac: Object.fromEntries(Object.entries(h.ac || {}).filter(([c]) => !HORS[c]).map(([c, v]) => [c, v.slice()])), rg: h.rg, nu: h.nu || 0, pr: h.pr ? 1 : 0, g: h.g, mi: h.mi, val: h.val, ap: h.ap });
+    }
+    if (!s.sea.clos && !s.sea.en) {
+      const st = Object.fromEntries(Object.entries(s.sea.st).filter(([c]) => !HORS[c])), t = C.cumul(st);
+      add({ y: s.y, k: s.k, e: s.sea.e, L: s.sea.L.id, m: t.m, b: t.b, p: t.p, s: t.n, ac: abrege(st), rg: 0, nu: s.me.num, pr: s.pret ? 1 : 0, g: C.general(), mi: 0, ec: 1 });
+      if (s.sea.sp) {
+        const v = C.cumul(s.sea.sp), c = cb(s.sea.k0);
+        if (v.m) add({ y: s.y, k: s.sea.k0, e: "pro", L: c.L, m: v.m, b: v.b, p: v.p, s: v.n, ac: abrege(s.sea.sp), rg: 0, nu: 0, pr: 0, g: C.general(), mi: 0, ec: 1, ap: 1 });
+      }
+    }
+    return L.map((x, i) => [x, i]).sort((a, b) => b[0].y - a[0].y || b[1] - a[1]).map((x) => x[0]);
+  }
+  function selections() {
+    const z = S().sn || {}, L = [];
+    for (const y in z) for (const q in z[y]) {
+      const ac = z[y][q], t = Object.values(ac).reduce((a, v) => a.map((x, i) => x + v[i]), [0, 0, 0, 0]);
+      L.push({ y: +y, q, m: t[0], b: t[1], p: t[2], s: t[3], ac });
+    }
+    return L.sort((a, b) => b.y - a.y);
+  }
+  const somme = (L) => L.reduce((a, x) => ({ m: a.m + x.m, b: a.b + x.b, p: a.p + x.p, s: a.s + x.s }), { m: 0, b: 0, p: 0, s: 0 });
+  const rc = (r) => r >= 7 ? "#33c771" : r >= 5 ? "#f18022" : "#e84a4a", fr = (r) => r >= 9.95 ? "10" : r.toFixed(1).replace(".", ","), rp = (s, m) => m ? `<span class="xrp" style="background:${rc(s / m)}">${fr(s / m)}</span>` : "-";
+  const cols = (m, b, p, s) => `<div class="xcol"><span>${m}</span><span>${b}</span><span>${p}</span><span>${rp(s, m)}</span></div>`, H = (i) => `<img alt="" src="${Vis.img("q/c_h" + i + ".webp")}">`;
+  const tete = (t) => `<div class="xch"><b>${E(t)}</b>${[0, 1, 2, 3].map(H).join("")}</div>`, carte = (t, h) => `<section class="xcard">${tete(t)}${h}</section>`;
+  const rang = (im, n, sous, x, ac, plus) => ac ? `<div class="xsb co"><button class="xsr" data-xp aria-expanded="false">${im}<div class="xtx"><b>${E(n)}</b><span>${E(sous)}</span></div><div class="xar"><i></i></div>${cols(x.m, x.b, x.p, x.s)}</button><div class="xcs">${ac.map(([c, v]) => `<div class="xrw"><div class="xic">${icone(c)}</div><div class="xnm">${E(c)}</div>${cols(...v)}</div>`).join("")}${plus ? `<p class="xpl">${E(plus)}</p>` : ""}</div></div>` : `<div class="xsb"><div class="xsr">${im}<div class="xtx"><b>${E(n)}</b><span>${E(sous)}</span></div><div class="xar"></div>${cols(x.m, x.b, x.p, x.s)}</div></div>`;
+  const nomE = (x) => cb(x.k).n + (x.e === "pro" ? "" : " " + EQ(x.e)), ims = (k) => `<span class="xec">${Vis.ecu(cb(k))}</span>`, imn = () => `<span class="xec">${Vis.drapeau(S().me.nat, 1)}</span>`;
+  const infos = (x) => [x.ap ? "appels, sans contrat pro" : "", x.ec ? "saison en cours" : x.rg ? x.rg + (x.rg > 1 ? "e" : "er") + " du championnat" : x.mi ? "jusqu’en janvier" : "", x.pr ? "en prêt" : "", x.nu ? "n° " + x.nu : "", "général " + x.g].filter(Boolean).join(" · ");
+  const ORD = ["L", "Y", "C", "JC", "CL", "SC"], tri = (a, b) => (ORD.indexOf(a[0]) + 1 || 99) - (ORD.indexOf(b[0]) + 1 || 99);
+  function parSaison(L) {
+    return L.map((x) => {
+      const ac = Object.entries(x.ac).sort(tri).map(([c, v]) => [nomC(c, x.L, x.k, x.e), v]);
+      return rang(ims(x.k), nomE(x), an(x.y) + (x.pr ? " · prêt" : ""), x, ac, infos(x));
+    }).join("");
+  }
+  function parEquipe(L) {
+    const o = [];
+    for (const x of L) {
+      let q = o.find((z) => z.k === x.k && z.e === x.e);
+      if (!q) o.push(q = { k: x.k, e: x.e, L: [] });
+      q.L.push(x);
+    }
+    return o.map((q) => {
+      const y = q.L.map((x) => x.y), a = Math.min(...y), b = Math.max(...y) + 1;
+      return rang(ims(q.k), nomE(q), a + " - " + b, somme(q.L));
+    }).join("");
+  }
+  const TIT = { pro: "Carrière professionnelle", B: "Carrière avec l’équipe B", C: "Carrière avec l’équipe C", U23: "Carrière U23", U21: "Carrière U21", U19: "Carrière U19", U17: "Carrière U17", U15: "Carrière U15", U13: "Carrière U13" }, NAT = (q) => q === "A" ? "Équipe nationale" : "Sélection " + q, pays = () => M.D.pays[S().me.nat][0];
+  function groupes() {
+    const A = saisons(), B = selections(), o = [];
+    const p = A.filter((x) => x.e === "pro");
+    if (p.length) o.push(["pro", TIT.pro, p]);
+    for (const q of SEL) {
+      const l = B.filter((x) => x.q === q);
+      if (q === "A" && l.length) o.push(["n" + q, NAT(q), l, 1]);
+    }
+    for (const e of AGES) {
+      const l = A.filter((x) => x.e === e);
+      if (l.length) o.push([e, TIT[e], l]);
+    }
+    for (const q of SEL) if (q !== "A") {
+      const l = B.filter((x) => x.q === q);
+      if (l.length) o.push(["n" + q, NAT(q), l, 1]);
+    }
+    return o;
+  }
+  function totaux(ici) {
+    const G = groupes(), ch = G.find((g) => g[0] === ici), t = somme((ch ? [ch] : G).flatMap((g) => g[2])), nm = { pro: "Pros", nA: "Sélection" };
+    return { t, ici: ch ? ici : "", ch: [["", "Total"], ...G.map((g) => [g[0], nm[g[0]] || (g[3] ? "Sélection " + g[0].slice(1) : g[0].length < 2 ? "Équipe " + g[0] : g[0])])] };
+  }
+  function carriere(mode) {
+    const G = groupes(), eq = mode === "e";
+    return `<div class="palma"><div class="xsg" role="tablist"><button class="${eq ? "" : "on"}" data-a="sub" data-v="cm:s">Saison</button><button class="${eq ? "on" : ""}" data-a="sub" data-v="cm:e">Équipe</button></div>${G.map(([id, t, L, nat]) => carte(t, nat ? eq ? rang(imn(), pays() + (id === "nA" ? "" : " " + id.slice(1)), pl(L.length, "saison"), somme(L)) : L.map((x) => rang(imn(), pays() + (x.q === "A" ? "" : " " + x.q), an(x.y), x, Object.entries(x.ac))).join("") : eq ? parEquipe(L) : parSaison(L))).join("")}<div class="xlg">${["Matchs joués", "Buts", "Passes décisives", "Note"].map((l, i) => `<span>${H(i)}${l}</span>`).join("")}</div></div>`;
+  }
+  const ligueDe = (c) => {
+    const l = M.ligue(c.L);
+    return l && M.D.pays[l.p] ? M.D.pays[l.p][0] : "";
+  };
+  function blocs(T) {
+    const o = [];
+    for (const t of T) {
+      const nat = t.k < 0 || t.nat, id = nat ? "n" + t.e : t.k + t.e;
+      let b = o.find((x) => x.id === id);
+      if (!b) o.push(b = { id, nat, k: t.k, e: t.e, L: [] });
+      let l = b.L.find((x) => x.n === t.n);
+      if (!l) b.L.push(l = { n: t.n, y: [] });
+      l.y.push(t.y);
+    }
+    return o.map((b) => `<div class="xtb"><div class="xth">${b.nat ? imn() : ims(b.k)}<div><b>${E(b.nat ? pays() + (b.e === "A" ? "" : " " + b.e) : nomE(b))}</b><span>${E(b.nat ? "Internationales" : ligueDe(cb(b.k)))}</span></div></div>${b.L.map((l) => `<div class="xtw"><div class="n">${l.y.length}</div><div class="ti">${icone(l.n)}</div><div class="tt">${E(l.n)} <span>(${l.y.sort((a, b2) => b2 - a).map((y) => b.nat ? y + 1 : y + "/" + String(y + 1).slice(2)).join(", ")})</span></div></div>`).join("")}</div>`).join("");
+  }
+  const lib = { pro: "Trophées professionnels", A: "Trophées en équipe nationale" };
+  function trophees() {
+    const T = S().tro.slice().reverse(), nat = (t) => t.k < 0 || t.nat, o = [];
+    const p = T.filter((t) => !nat(t) && t.e === "pro"), a = T.filter((t) => nat(t) && t.e === "A");
+    if (p.length) o.push([lib.pro, p]);
+    if (a.length) o.push([lib.A, a]);
+    for (const e of AGES) {
+      const l = T.filter((t) => !nat(t) && t.e === e);
+      if (l.length) o.push([e.length < 2 ? "Trophées avec l’équipe " + e : "Trophées " + e, l]);
+    }
+    for (const q of SEL.slice(1)) {
+      const l = T.filter((t) => nat(t) && t.e === q);
+      if (l.length) o.push(["Trophées en sélection " + q, l]);
+    }
+    return `<div class="palma">${o.map(([t, l]) => `<section class="xcard xt"><div class="xt1">${t}<span>${l.length}</span></div><div>${blocs(l)}</div></section>`).join("")}</div>`;
+  }
+  function prix() {
+    const A = S().aw.slice().reverse(), o = [];
+    for (const e of ["pro", ...AGES]) {
+      const l = A.filter((a) => (a.e || "pro") === e);
+      if (l.length) o.push([e === "pro" ? "Prix individuels, chez les pros" : "Prix individuels " + e, l]);
+    }
+    return o;
+  }
+  const cat = (t) => t.k < 0 || t.nat ? t.e === "A" || !t.e ? "équipe nationale" : "sélection " + t.e : t.e === "pro" || !t.e ? "pros" : EQ(t.e);
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-xp]");
+    if (b) {
+      const o = b.parentNode.classList.toggle("co");
+      b.setAttribute("aria-expanded", !o);
+    }
+  });
+  return { ranger, selection, abrege, saisons, selections, groupes, totaux, carriere, trophees, prix, cat, icone };
+})();

@@ -1,0 +1,186 @@
+"use strict";
+const Scn = (() => {
+  const cl = (v, a, b) => v < a ? a : v > b ? b : v, R = () => Math.random(), ri = (a, b) => Math.floor(a + R() * (b - a + 1)), pk = (a) => a[Math.floor(R() * a.length)], C = Car, M = Monde;
+  let L = [];
+  const PER = { ma: ["Ta mère", "f", 41, "F"], pa: ["Ton père", "h", 45, "F"], so: ["Ta petite sœur", "f", 9, "F"], gf: ["Ton grand-père", "h", 70, "F"], gm: ["Ta grand-mère", "f", 68, "F"], on: ["Ton oncle", "h", 48, "F"], am: ["Ton ami d’enfance", "h", 12, "F"], se: ["Sélectionneur", "h", 52, "F"], co: ["Coéquipier", "h", 0, "C"], pr: ["Professeure", "f", 44, "C"], vo: ["Voisine du centre", "f", 66, "C"], e1: ["Éducatrice U13", "f", 34, "C"], e2: ["Éducateur U17", "h", 46, "C"], di: ["Directrice du centre", "f", 51, "C"], ch: ["Entraîneur", "h", 50, "K"], ad: ["Entraîneur adjoint", "h", 43, "C"], pp: ["Préparateur physique", "h", 37, "C"], me: ["Médecin du club", "f", 46, "C"], ps: ["Préparatrice mentale", "f", 39, "C"], in: ["Intendant", "h", 58, "C"], ja: ["Jardinier du stade", "h", 61, "C"], cu: ["Cuisinière du club", "f", 54, "C"], ds: ["Directeur sportif", "h", 49, "C"], pt: ["Présidente", "f", 56, "C"], at: ["Attachée de presse", "f", 31, "C"], vi: ["Analyste vidéo", "h", 28, "C"], jo: ["Journaliste", "f", 33, "C"], cr: ["Chroniqueur", "h", 59, "C"], su: ["Chef des supporters", "h", 41, "C"], en: ["Jeune supporter", "h", 8, "C"], ar: ["Arbitre", "h", 40, "C"], cf: ["Chauffeur du bus", "h", 57, "C"], as: ["Responsable d’association", "f", 46, "C"], jk: ["Jeune du centre", "h", 17, "C"], rc: ["Recruteuse", "f", 43, "X"], st: ["Streameuse", "f", 22, "X"], ag: ["Ton agente", "f", 40, "X"], cp: ["Ton comptable", "h", 52, "X"], eq: ["Équipementier", "h", 38, "X"], ri: ["Ton rival", "h", 12, "R"] };
+  const CF = ["#2b3a67", "#7a1f3d", "#1f5f4a", "#6b4a1f", "#40407a", "#8a3b12", "#0f6b78", "#5a2a6b"], FD = ["#ffe2c2", "#cfe6f3", "#dcead0", "#f3d3dc", "#e4dcf5", "#fbe8a6", "#d5e8e4", "#e8dfd3"];
+  function charger(t) {
+    L = t.split("\n").filter((l) => l.trim()).map((l, i) => {
+      const q = l.split("|"), c = [];
+      for (let k = 3; k + 2 < q.length; k += 3) c.push([q[k], q[k + 1], q[k + 2]]);
+      return { i, w: q[0], k: q[1].split(",").filter(Boolean), t: q[2], c };
+    });
+    return L.length;
+  }
+  const FRA = /^(so|f[2-8])$/;
+  function perso(w) {
+    const s = C.S, P = PER[w];
+    if (typeof Foyer !== "undefined" && s && (w === "ma" || w === "pa" || FRA.test(w))) {
+      const q = Foyer.perso(w);
+      if (q) return q;
+      if (FRA.test(w)) return { n: "", t: "", a: 0, svg: "" };
+    }
+    if (!P) return { n: "?", t: "", f: "" };
+    s.per = s.per || {};
+    let p = s.per[w];
+    const lig = M.ligue(C.club().L) || { p: "fr" }, na = P[3] === "F" || P[3] === "R" ? s.me.nat : P[3] === "X" ? R() < 0.5 ? s.me.nat : lig.p : lig.p;
+    if (P[3] === "K" && s.pro && C.club().k && (C.club().k.v || C.club().k.moi)) return perso("ad");
+    if (P[3] === "K") {
+      const k = s.pro ? C.club().k : null;
+      if (k && (!p || p.n !== k.n)) p = s.per[w] = { n: k.n, c: k.c, k: s.k, y: 2026, a: k.a - (s.y - (k.d || s.y)), ...apl(k.c, "h", w) };
+    }
+    if (!p || P[3] === "C" && p.k !== s.k || w === "co" && p.y0 !== s.y) {
+      p = s.per[w] = { n: w === "ri" ? s.riv.n : M.nomAlea(na, P[1] === "f"), c: na, k: s.k, y: s.y, y0: s.y, a: P[2] ? P[2] + (P[3] === "F" || P[3] === "X" || P[3] === "R" ? s.y - 2026 : ri(-3, 3)) : C.age() + ri(0, 3), ...apl(na, P[1], w) };
+      if (P[3] !== "C") p.y = 2026, p.a = P[2] || p.a;
+    }
+    const a = P[3] === "C" || w === "co" ? p.a : p.a + (s.y - (p.y || 2026)), fam = P[3] === "F" && w !== "am" && w !== "se", n = { ma: "Maman", pa: "Papa", gf: "Papi", gm: "Mamie", on: "Tonton " + p.n.split(" ")[0] }[w] || (fam ? p.n.split(" ")[0] : p.n);
+    return { n, t: P[0], a, svg: Vis.face({ peau: p.peau, sty: p.sty, chev: p.chev, age: Math.min(a, 78), fem: P[1] === "f", barbe: p.barbe, haut: p.haut, fond: p.fond, lun: p.lun }) };
+  }
+  function apl(na, x, w) {
+    const l = C.look({ u: ri(1, 1e6) }, na), af = (M.D.pays[na] || [, , , "E"])[3] === "A";
+    if (w === "ma" || w === "pa" || w === "so" || w === "gf" || w === "gm" || w === "on") l.peau = C.S.me.peau;
+    return { peau: l.peau, chev: l.chev, sty: x === "f" ? pk(af ? ["tresses", "chignon", "afro", "long"] : ["long", "chignon", "boucle", "long"]) : l.sty === "long" ? "court" : l.sty, barbe: x === "h" && R() < 0.45 ? pk(["courte", "bouc", "moustache", "courte"]) : "non", haut: pk(CF), fond: pk(FD), lun: R() < 0.2 ? 1 : 0 };
+  }
+  const AL = { Barça: "le", "Real Madrid": "le", PSG: "le", Bayern: "le", "Real Betis": "le", "Celta Vigo": "le", "FC Porto": "le", Sporting: "le", "Paris FC": "le", "Canon Yaoundé": "le", Raja: "le", Wydad: "le", Zamalek: "le", "Le Havre": "", "Le Mans": "", "Red Star": "le", "Racing Santander": "le", Juventus: "la", Lazio: "la", Fiorentina: "la", Atalanta: "l’", OM: "l’", "Athletic Bilbao": "l’", Atlético: "l’", Espanyol: "l’", "AS FAR": "l’", "ASEC Mimosas": "l’", EFBC: "l’", "Union Saint-Gilloise": "l’", "Union Berlin": "l’", "Union Douala": "l’", "La Corogne": "", "La Louvière": "", "La Gantoise": "", "Lorient": "" };
+  const de = (n) => {
+    if (/^Le /.test(n) && !AL[n]) return "du " + n.slice(3);
+    const a = AL[n];
+    return a === "le" ? "du " + n : a === "la" ? "de la " + n : a === "l’" ? "de l’" + n : /^[AEIOUÉÈÎÔH]/.test(n) && !/^H[aeiouéè][a-z]*[a-z]/.test(n) ? "d’" + n : /^[AEIOUÉÈÎÔ]/.test(n) ? "d’" + n : "de " + n;
+  }, leC = (n) => {
+    const a = AL[n];
+    return a === "le" ? "le " + n : a === "la" ? "la " + n : a === "l’" ? "l’" + n : n;
+  }, aC = (n) => {
+    if (/^Le /.test(n) && !AL[n]) return "au " + n.slice(3);
+    const a = AL[n];
+    return a === "le" ? "au " + n : a === "la" ? "à la " + n : a === "l’" ? "à l’" + n : "à " + n;
+  };
+  const DU = "cm sn ng ma ml bf cg ga tg bj ne lr cv mz zw ke sd td bw rw bi pt dk lu wa me xk br cl py pe ve ca mx cr hn pa jp qa gh sr".split(" "), DL = "dz eg za ao et en ie es it de at is al ua am az ar uy ec sa ir iq uz id au in ug".split(" "), DP = { us: "des États-Unis", nl: "des Pays-Bas", ae: "des Émirats arabes unis", km: "des Comores", il: "d’Israël", ht: "d’Haïti", mg: "de Madagascar", cw: "de Curaçao" };
+  const duP = (k) => {
+    const n = (M.D.pays[k] || ["?"])[0];
+    return DP[k] || (DU.includes(k) ? "du " + n : DL.includes(k) ? "de l’" + n : "de la " + n);
+  };
+  function dire(t) {
+    const s = C.S, f = C.fixe(), c = C.club(), pos = C.POS[s.pos][0].toLowerCase(), au = Object.keys(C.PRO[s.pos])[0];
+    const ad = f && f.o >= 0 ? M.W.c[f.o].n : "l’adversaire";
+    return t.replace(/\{(\w+)\}/g, (m, k) => {
+      var _a;
+      return (_a = { fn: s.me.fn, club: c.n, dclub: de(c.n), adv: ad, dadv: de(ad), coach: c.k ? c.k.v ? perso("ad").n : c.k.n : "le coach", rival: s.riv.n, pays: (M.D.pays[s.me.nat] || [""])[0], dupays: duP(s.me.nat), pos, f: s.tac.f, autre: C.POS[au][0].toLowerCase(), sel: "le sélectionneur", cp: s.vie && s.vie.cp ? s.vie.cp.n.split(" ")[0] : "", enf: s.vie && s.vie.enf.length ? s.vie.enf[s.vie.enf.length - 1].n : "" }[k]) != null ? _a : m;
+    });
+  }
+  function va(x) {
+    const s = C.S, a = C.age(), r = s.res[s.res.length - 1] || {}, st = C.statut(), c = C.club(), f = C.fixe(), L6 = s.res.filter((q) => q.mn).slice(-4);
+    if (s.dcd && s.dcd[x.w]) return false;
+    if (x.w === "so") {
+      const f2 = Foyer.age("so");
+      if (!Foyer.de("so") || (x.k.includes("p") ? f2 < 15 || f2 > 25 : f2 < 5 || f2 > 12)) return false;
+    }
+    for (const k of x.k) {
+      let m;
+      if (m = k.match(/^(\d+)(?:-(\d+))?$/)) {
+        if (a < +m[1] || a > +(m[2] || m[1])) return false;
+        continue;
+      }
+      if (k.startsWith("fl:")) {
+        if (!s.fl[k.slice(3)]) return false;
+        continue;
+      }
+      const ok = { u: 1, j: !s.pro, p: !!s.pro, A: Marche.zone(c) === "A", etr: Marche.pays(c) !== s.me.nat, ici: Marche.pays(c) === s.me.nat, b: st === "Remplaçant" || st === "Espoir" || !s.pro && C.chance(s.slot) < 0.4, t: st.startsWith("Titulaire"), pret: !!s.pret, bl: !!s.bl, g: r.v > 0 && r.mn, d: r.v < 0 && r.mn, "0b": L6.length >= 4 && L6.every((q) => !q.b) && /^(BU|AG|AD|MOC)$/.test(s.pos), bon: r.n >= 7.8, bad: r.mn && r.n < 6, "fo-": s.fo < 48, "co-": s.co < 38, "co+": s.co > 70, "ve-": s.ve < 38, "su+": s.su > 55, "re+": s.re > 38, "re-": s.re < 16, ri: s.ct && s.ar > s.ct.sal * 30, hiv: f && /-(12|01)-/.test(f.d), deb: s.sea.i < 6, fin: s.sea.i > s.sea.cal.length - 8, cap: !!s.cap, def: /^(DC|DG|DD|DLG|DLD|MDC)$/.test(s.pos), att: /^(BU|AG|AD)$/.test(s.pos), vx: a >= 33, coupe: f && f.c === "C", cont: f && !!C.CONT[f.c], gros: f && f.o >= 0 && M.W.f[f.o] > M.W.f[s.k] + 3, cpl: !!(s.vie && s.vie.cp && s.vie.cp.l > 42), enf: !!(s.vie && s.vie.enf.some((e) => s.y - e.y >= 1)), cel: !(s.vie && s.vie.cp), cau: !!(s.vie && s.vie.cau.length), vil: !!(s.vie && s.vie.mai >= 3), but: r.b > 0, N: !!C.appel() && s.sea.cal.slice(s.sea.i, s.sea.i + 3).some((q) => q.c === "N") }[k];
+      if (!ok) return false;
+    }
+    return true;
+  }
+  function tirer(fort) {
+    const s = C.S, q = s.sc;
+    if (q.q.length > 1) return null;
+    const vu = q.rec || [], dj = q.f || {}, o = L.filter((x2) => !vu.includes(x2.i) && !(x2.k.includes("u") && dj[x2.i]) && va(x2));
+    if (!o.length) return null;
+    const w = o.map((x2) => (x2.k.length > 1 ? 1.5 : 1) * (dj[x2.i] ? 0.45 : 1.4) * (x2.k.some((k) => ["bl", "fo-", "co-", "ve-", "0b", "bad", "bon", "cont", "coupe", "N", "cpl", "enf", "cau", "but", "vil"].includes(k)) ? 1.7 : 1));
+    let t = R() * w.reduce((a, b) => a + b, 0), x = o[0];
+    for (let i = 0; i < o.length; i++) if ((t -= w[i]) < 0) {
+      x = o[i];
+      break;
+    }
+    q.q.push({ i: x.i });
+    q.rec = [...vu, x.i].slice(-55);
+    dj[x.i] = (dj[x.i] || 0) + 1;
+    q.f = dj;
+    return x;
+  }
+  const get = (i) => {
+    const x = L.find((x2) => x2.i === i);
+    if (!x || x.w !== "so" || Foyer.il("so") === "elle") return x;
+    const h = (t) => t.replace(/\bElle\b/g, "Il").replace(/\belle\b/g, "il");
+    return { ...x, c: x.c.map((c) => [c[0], h(c[1]), c[2]]) };
+  };
+  const NOM = { co: "Coach", ve: "Vestiaire", su: "Supporters", mo: "Moral", fo: "Énergie", fa: "Famille", di: "Direction", re: "Réputation", riv: "Rivalité" };
+  function appliquer(fx) {
+    const s = C.S, o = [];
+    for (const t of (fx || "").split(" ").filter(Boolean)) {
+      let m;
+      if (m = t.match(/^(co|ve|su|mo|fo|fa|di|re)([+-]\d+)$/)) {
+        let v = +m[2];
+        if (v > 0 && s[m[1]] > 78) v = Math.ceil(v * 0.5);
+        const a = s[m[1]];
+        s[m[1]] = cl(a + v, 0, 100);
+        v = Math.round(s[m[1]] - a);
+        if (v) o.push([v, NOM[m[1]]]);
+      } else if (m = t.match(/^cp([+-]\d+)$/)) {
+        if (s.vie && s.vie.cp) {
+          s.vie.cp.l = cl(s.vie.cp.l + +m[1], 0, 100);
+          o.push([+m[1], "Ton couple"]);
+        }
+      } else if (m = t.match(/^riv([+-]\d+)$/)) {
+        s.riv.o = cl((s.riv.o || 0) + +m[1], 0, 100);
+        o.push([+m[1], "Rivalité"]);
+      } else if (m = t.match(/^ar([+-]\d+)s$/)) {
+        const b = s.ct ? s.ct.sal : 12, v = +m[1] * b;
+        s.ar = Math.max(0, s.ar + v);
+        o.push([v, C.euro(Math.abs(v)), 1]);
+      } else if (m = t.match(/^a:(\w+)\+(\d+)$/)) {
+        const v = Math.min(+m[2], Math.max(0, 99 - s.at[m[1]]));
+        if (v > 0) {
+          s.at[m[1]] = Math.min(99, s.at[m[1]] + v);
+          o.push([v, C.AN[m[1]]]);
+        }
+      } else if (m = t.match(/^bl\?(\d+)$/)) {
+        if (R() * 100 < +m[1] && !s.bl && s.opt.bl !== "non") {
+          const b = C.blesser(ri(0, 1));
+          o.push([-1, b.t + ", " + b.n + " match" + (b.n > 1 ? "s" : "")]);
+        }
+      } else if (t === "bl-1") {
+        if (s.bl) {
+          s.bl.n--;
+          if (s.bl.n <= 0) s.bl = null;
+          o.push([1, "Retour plus proche"]);
+        }
+      } else if (m = t.match(/^ps\?\+(\d+)$/)) {
+        const p = Object.keys(C.PRO[s.pos]).sort((a, b) => C.mait(b) - C.mait(a)).find((p2) => C.mait(p2) < 95) || s.pos;
+        s.ps[p] = Math.min(100, C.mait(p) + +m[1]);
+        o.push([+m[1], "Poste : " + C.POS[p][0].toLowerCase()]);
+      } else if (m = t.match(/^pt\+(\d+)$/)) {
+        s.pts += +m[1];
+        o.push([+m[1], "Point à dépenser"]);
+      } else if (m = t.match(/^iv\+(\d+)$/)) {
+        s.mk.iv.slice(0, +m[1]).forEach((v) => v.s = cl(v.s + 14, 0, 100));
+        if (!s.mk.iv.length) Marche.surveiller();
+        o.push([1, "Des clubs te suivent de plus près"]);
+      } else if (t === "pretok") {
+        s.mk.pr = s.mk.pr || "tout";
+        o.push([1, "Prêt accepté pour la prochaine fenêtre"]);
+      } else if (t === "cap") {
+        s.cap = 1;
+        o.push([1, "Tu portes le brassard"]);
+      } else if (t === "ideeok") {
+        s.fl.idee = 1;
+        o.push([1, "Il écoutera ta prochaine idée de système"]);
+      } else if (t.startsWith("fl:")) s.fl[t.slice(3)] = 1;
+    }
+    return o;
+  }
+  return { charger, perso, dire, tirer, get, appliquer, de, leC, aC, duP, PER, get n() {
+    return L.length;
+  }, get L() {
+    return L;
+  } };
+})();
+if (typeof module !== "undefined") module.exports = Scn;

@@ -1,0 +1,343 @@
+"use strict";
+const Nuits = (() => {
+  const cl = (v, a, b) => v < a ? a : v > b ? b : v, R = Math.random, ri = (a, b) => Math.floor(a + R() * (b - a + 1)), pk = (a) => a[Math.floor(R() * a.length)], C = Car, M = Monde, S = () => C.S;
+  const LIEU = {
+    villa: ["Fête dans ta villa", "Trente invités. En théorie.", 0.35, (s) => Vie.V().mai >= 3, 2],
+    appart: ["Fête dans ton appartement", "Les murs sont fins. Très fins.", 0.12, (s) => Vie.V().mai === 1 || Vie.V().mai === 2, 1],
+    yacht: ["Une nuit sur un yacht", "Loué pour douze heures. Avec un capitaine.", 1.1, (s) => s.ar > 4e4, 3],
+    chateau: ["Bal costumé dans un château", "Quarante pièces, un seul plan.", 0.9, (s) => s.ar > 3e4, 2],
+    jet: ["Anniversaire surprise en jet privé", "La destination est une surprise. Même pour le pilote.", 1.6, (s) => s.ar > 9e4, 3],
+    karaoke: ["Karaoké géant", "Il n’y a pas de bonne note.", 0.08, () => 1, 1],
+    club: ["Soirée en ville", "Carré réservé, lunettes noires, nuit noire.", 0.3, () => 1, 2],
+    ile: ["Week-end sur une île", "Pas de réseau. Enfin, presque pas.", 1.3, (s) => s.ar > 7e4, 2],
+    bar: ["Un bar de nuit louche", "Rideaux épais, videur très large. Personne n’y va par hasard.", 0.2, () => 1, 5]
+  };
+  const SC = [
+    ["villa appart", "Tu avais invité trente personnes. Il y en a trois cents, et un poney.", [["Fermer la porte", "Le poney est resté dehors. Il a eu l’air déçu.", "mo-1", 2, 0], ["Commander trois cents pizzas", "Le livreur a fait onze voyages. Il est resté danser.", "mo+6 su+1", -1, 0.2, "300 invités et un poney chez {fn}"], ["Monter sur le poney", "Il a pris la direction du jardin du voisin. Sans demander.", "mo+8", -3, 0.15, "{fn} à poney dans le quartier"]]],
+    ["villa appart", "Le voisin sonne en robe de chambre. C’est un ancien juge.", [["T’excuser et baisser le son", "Il repart avec une part de gâteau. Il a presque souri.", "re+.4", 2, 0], ["L’inviter", "Il danse mieux que tout le monde. Il connaît les paroles.", "mo+7", 1, 0], ["Faire semblant de ne pas être là", "Il t’a parlé à travers la porte. Tu as répondu par réflexe.", "mo-2", -1, 0]]],
+    ["*", "Le DJ ne passe que des chansons pour enfants. Il dit que c’est un concept.", [["Lui couper le son", "Il pleure. Tu écoutes sa vie pendant une heure.", "mo-1", 0, 0], ["Danser quand même", "La danse du petit canard, version stade. Toute la salle suit.", "mo+7 fo-3", -1, 0, "La danse du canard de {fn} fait rire le pays"], ["Prendre sa place", "Tu mets deux fois la même chanson. Personne n’ose le dire.", "mo+5", 0, 0]]],
+    ["villa", "Ta voiture est dans la piscine. Personne n’était au volant, paraît-il.", [["Appeler une grue", "La grue a cassé le portail. Elle aussi est dans la piscine.", "mo+2", -2, 1.6, "Une voiture et une grue dans la piscine de {fn}"], ["Plonger pour récupérer tes crampons", "Ils étaient dans le coffre. Ils sont propres, maintenant.", "mo+4 fo-3", -1, 0.9], ["Dire que c’est de l’art", "Trois personnes ont applaudi. L’une d’elles veut l’acheter.", "mo+6", -2, 0.9, "« C’est de l’art » : la piscine de {fn}"]]],
+    ["*", "Un homme qui te ressemble signe des autographes à ta place. Il fait ça bien.", [["Lui proposer un métier", "Il ira aux inaugurations. Toi, tu dormiras.", "mo+5", 1, 0.05], ["Faire un duel de célébrations", "Il a gagné. Le public a voté à mains levées.", "mo+6 su+2", -1, 0, "Lequel est le vrai {fn} ?"], ["Lui demander de partir", "Il est parti avec ta veste. Et ta table réservée.", "mo-2", 0, 0.05]]],
+    ["*", "{a} a disparu depuis une heure. Son téléphone sonne dans le frigo.", [["Fouiller partout", "Il dormait dans un placard, déguisé en pingouin. Il n’était pas venu déguisé.", "mo+5", 0, 0], ["Lancer un avis de recherche au micro", "Cent personnes cherchent. On en a perdu trois autres.", "mo+6", -1, 0], ["Répondre au téléphone", "C’était sa mère. Tu lui as parlé quarante minutes.", "mo+3 fa+2", 1, 0]]],
+    ["*", "Le coach t’appelle en vidéo. Il est 23 h 40.", [["Répondre depuis la salle de bain", "Tu parles tout bas, une serviette sur la tête. Il n’est pas dupe.", "co-2", 0, 0], ["Ne pas répondre", "Demain, il dira : « Je voulais juste te souhaiter bonne nuit. »", "co-1 mo-1", 1, 0], ["Allumer la caméra et tout montrer", "Un long silence. Puis : « Demain, 7 h. Baskets. »", "co-6 mo+3 pun", -1, 0]]],
+    ["*", "Quelqu’un filme en direct depuis une heure. Quarante mille personnes regardent.", [["Saluer et couper la vidéo", "Poli, rapide. Les gens ont surtout vu ta chemise.", "su+2", 1, 0], ["Animer le direct", "Tu réponds à tout. Vraiment à tout. C’était trop.", "su+4 di-4", -3, 0, "Le direct de {fn} qui a tenu le pays éveillé"], ["Prendre son téléphone", "Mauvaise idée : un autre filmait la scène.", "su-4 re-1", -2, 0, "{fn} arrache un téléphone des mains"]]],
+    ["*", "Le gâteau fait deux mètres. Quelqu’un devait en sortir. Il s’est endormi dedans.", [["Chanter plus fort", "Il s’est réveillé, a crié « surprise », et s’est rendormi.", "mo+6", 0, 0], ["Découper avec prudence", "Il est sorti couvert de crème, très digne.", "mo+5", 0, 0.05], ["Laisser le gâteau tranquille", "Le lendemain midi, le gâteau a demandé l’heure.", "mo+4", 1, 0]]],
+    ["*", "Un magicien fait disparaître ta montre. Ensuite, il disparaît aussi.", [["Applaudir", "Il est revenu trois heures plus tard, par la fenêtre. Avec la montre.", "mo+5", 0, 0], ["Courir après lui", "Tu le rattrapes au bout de la rue. C’était un ancien sprinteur.", "fo-5 mo+2", -1, 0], ["Payer pour qu’il revienne", "Il revient. Sans la montre.", "mo+1", 0, 0.4]]],
+    ["*", "Quelqu’un a commandé un lama sur internet. Il est livré.", [["Le garder pour la nuit", "Il a mangé les rideaux, puis la liste des invités.", "mo+6", -2, 0.3, "Un lama à la fête de {fn}"], ["Le confier à une ferme", "La ferme lui a donné ton prénom. Tu as une carte de visite gratuite.", "mo+3 su+3", 1, 0.05], ["Lui faire visiter la ville", "Vous avez pris le tramway. Il avait un ticket.", "mo+8", -3, 0.1, "{fn} et son lama dans le tramway"]]],
+    ["*", "Concours de celui qui danse le plus mal. Tout le monde te regarde.", [["Participer", "Tu gagnes. À l’unanimité. Il y a même un trophée.", "mo+7 su+2", -1, 0], ["Être dans le jury", "Tu mets 11 sur 10. Tout le monde est vexé.", "mo+3", 0, 0], ["Prétexter une blessure", "Le kiné du club était dans la salle.", "mo-1 co-1", 0, 0]]],
+    ["*", "Un perroquet répète tous les secrets du vestiaire. Personne ne sait qui l’a amené.", [["Lui apprendre une chanson", "Il chante l’hymne du club, avec les secrets en rimes.", "mo+4 ve-2", -1, 0], ["Le ramener chez toi", "Il dit maintenant « encore un but » toutes les huit minutes.", "mo+5", 1, 0], ["Lui répondre", "Tu t’es disputé avec un perroquet. Il a eu le dernier mot.", "mo+3", -1, 0, "{fn} perd un débat contre un perroquet"]]],
+    ["*", "{a} prend le micro pour dire deux mots. C’était il y a quarante minutes.", [["L’applaudir pour le faire arrêter", "Il a cru que c’était un rappel.", "mo+2", 0, 0], ["Monter lui faire un câlin", "Il a fini sa phrase en pleurant. Toi aussi.", "mo+6", 1, 0], ["Débrancher le micro", "Il a continué. Sans micro. Plus fort.", "mo+3", 0, 0]]],
+    ["*", "On sonne. Deux policiers. Tout le monde croit que c’est un déguisement.", [["Leur ouvrir et t’excuser", "Ils cherchaient le voisin. Ils ont pris une photo avec toi.", "re+.3 mo+2", 1, 0], ["Leur demander de danser", "Ce n’était pas un déguisement. Vraiment pas.", "mo+3 re-1", -3, 0.15, "La police à la fête de {fn}"], ["Baisser le son et faire asseoir tout le monde", "Trois cents personnes assises en silence. Ils ont dit : « Bonne réunion. »", "mo+4", 1, 0]]],
+    ["club", "La file d’attente fait le tour du pâté de maisons. On te reconnaît.", [["Faire la queue comme tout le monde", "Tu as signé 200 autographes. Tu n’es jamais entré.", "su+7 mo+2", 0, 0], ["Passer par la cuisine", "Tu ressors avec un tablier et une commande pour la table 4.", "mo+6", 1, 0], ["Passer devant tout le monde", "On t’a sifflé jusqu’au vestiaire. Celui des manteaux.", "su-4", -2, 0, "{fn} double toute la file"]]],
+    ["club", "Un inconnu très sûr de lui te propose une affaire : des crampons pour chats.", [["Écouter poliment", "Tu as maintenant quatre paires. Et pas de chat.", "mo+3", 0, 0.1], ["Investir", "La première collection s’est vendue à deux exemplaires.", "mo+1", -1, 0.8], ["Changer de table", "Il t’a suivi. Il avait des échantillons.", "mo-1", 0, 0]]],
+    ["club", "Un paparazzi est caché dans une plante verte. La plante éternue.", [["Lui offrir un verre d’eau", "Il t’a envoyé la photo : elle est réussie.", "mo+4", 1, 0], ["Poser devant lui", "Douze poses. La plante a applaudi.", "mo+5 su+2", -1, 0], ["Arroser la plante", "Il portait un micro. Tout le pays a entendu « plic ».", "mo+6 re-.5", -2, 0.05, "{fn} arrose un photographe"]]],
+    ["yacht", "Le capitaine a le mal de mer. Il te confie la barre.", [["Appeler le port", "Ils te guident d’une voix très calme. Trop calme.", "mo+2", 1, 0], ["Tenir la barre", "Tu as fait douze fois le tour de la même bouée.", "mo+6 fo-3", -1, 0], ["Demander qui a le permis", "Une dame de 74 ans a levé la main. Elle a gagné trois courses.", "mo+7", 1, 0]]],
+    ["yacht", "Vous êtes entrés sans le vouloir dans une course de voiliers. Vous êtes troisièmes.", [["Continuer", "Médaille de bronze. Le comité étudie encore votre cas.", "mo+8", -2, 0.1, "{fn} médaillé d’une course où il n’était pas inscrit"], ["T’excuser à la radio", "Ils t’ont invité l’an prochain. Avec un vrai voilier.", "re+.5", 1, 0], ["Couper les moteurs", "Vous avez bloqué tout le monde. Même les mouettes.", "mo-2", -2, 0.3, "Un yacht bloque une course de voiliers"]]],
+    ["yacht", "Une mouette a volé la clé du bateau. Elle est posée sur le mât.", [["Lui proposer un échange", "Une clé contre deux sandwichs. Dure en affaires.", "mo+4", 0, 0], ["Grimper au mât", "Tu as la clé. Et une nouvelle peur.", "mo+4 fo-4 co-2", -1, 0], ["Attendre", "Elle l’a rendue au lever du soleil. Tout le monde avait dormi dehors.", "mo+3 fo-6", 0, 0]]],
+    ["chateau", "Tu es coincé dans une armure du quinzième siècle.", [["Appeler un serrurier", "Il a demandé un autographe avant d’ouvrir. Sur l’armure.", "mo+3", -1, 0.3], ["Danser avec", "Tout le château vibre. Le sol aussi.", "mo+7 fo-4", -2, 0.5, "{fn} coincé dans une armure"], ["Attendre qu’on te trouve", "Une guide t’a présenté à un groupe le lendemain matin.", "mo+4 fo-8", -1, 0]]],
+    ["chateau", "Un vieux monsieur en drap blanc demande le silence. C’est le propriétaire.", [["Lui obéir", "Il t’a raconté 600 ans d’histoire. Tu en rêves encore.", "mo+2", 1, 0], ["Crier « fantôme ! »", "Deux cents personnes ont couru dans quarante pièces.", "mo+7", -2, 0.4, "Panique au château pendant la fête de {fn}"], ["Lui prêter une cape", "Il a fini la soirée en vampire, ravi.", "mo+6", 1, 0]]],
+    ["jet", "Le pilote a atterri dans la mauvaise ville. Même nom, autre pays.", [["Faire la fête là", "Tout le village est venu. Le maire t’a remis une clé.", "mo+9 su+3", 0, 0], ["Repartir tout de suite", "Il manquait un bouchon de réservoir. Vous avez dormi dans l’avion.", "fo-8", 0, 0.3], ["Appeler le club", "« Tu es OÙ ? » Trois fois. De plus en plus fort.", "co-5 di-3", -1, 0, "{fn} fête son anniversaire dans le mauvais pays"]]],
+    ["jet", "{a} est resté à l’aéroport. C’est son anniversaire.", [["Faire demi-tour", "Il était en train de danser avec les agents de sécurité.", "mo+5", 0, 0.5], ["Fêter ça en vidéo", "Quarante personnes chantent. Lui mange un sandwich, seul, ému.", "mo+4", 0, 0], ["Ne rien dire", "Il a tout compris en voyant les photos.", "mo-4", -1, 0]]],
+    ["karaoke", "La machine te donne 11 sur 100. C’est le record. Vers le bas.", [["Recommencer", "Tu passes à 14. Toute la salle est debout.", "mo+7", 0, 0], ["Accuser la machine", "Elle a répondu « Essaie encore ». Elle ne disait jamais ça.", "mo+4", 0, 0], ["Chanter avec toute la salle", "300 voix. La machine s’est éteinte toute seule.", "mo+8 su+3", -1, 0, "Le concert improvisé de {fn}"]]],
+    ["karaoke", "Une chanteuse très connue est à la table d’à côté. Elle veut un duo.", [["Accepter", "Elle chante. Toi, tu tapes dans tes mains. À contretemps.", "mo+7 su+3", -1, 0, "Le duo de {fn} que personne n’avait demandé"], ["Lui proposer un duo de jongles", "Elle en fait 40. Tu en fais 39. Exprès, tu dis.", "mo+6", 0, 0], ["Te cacher sous la table", "Il y avait déjà quelqu’un. Vous êtes devenus amis.", "mo+4", 1, 0]]],
+    ["ile", "La marée a emporté les chaussures de tout le monde.", [["Rentrer pieds nus", "Vous arrivez à l’hôtel comme une expédition perdue.", "mo+5 fo-3", 0, 0], ["Construire des sandales en feuilles", "Une marque t’a écrit. Elle est sérieuse.", "mo+6", 0, 0], ["Plonger", "Tu ramènes onze chaussures. Toutes gauches.", "mo+4 fo-5", 0, 0]]],
+    ["ile", "Le seul bateau du retour part dans cinq minutes. Tu es de l’autre côté de l’île.", [["Courir", "Tu bats ton record. Le coach veut les chiffres.", "fo-8 co+2", 1, 0], ["Demander à un pêcheur", "Trois heures de mer, quatre poissons, une amitié.", "mo+6 co-2", 0, 0.05], ["Rater le bateau", "Tu arrives à l’entraînement avec un jour de retard et un chapeau de paille.", "mo+7 co-8 di-4 pun", -2, 0, "{fn} rate l’entraînement pour une île"]]],
+    ["*", "La musique s’arrête : les plombs ont sauté dans toute la rue.", [["Continuer aux bougies", "On s’entend enfin parler. C’était la meilleure partie.", "mo+6", 1, 0], ["Chanter dans le noir", "Toute la rue a répondu depuis les fenêtres.", "mo+7 su+3", 0, 0], ["Brancher un groupe électrogène", "Il a réveillé la ville entière.", "mo+2 su-2", -2, 0.3, "La fête de {fn} plonge un quartier dans le noir"]]],
+    ["coupe", "La coupe que vous venez de gagner est restée dans un taxi.", [["Appeler tous les taxis de la ville", "Le chauffeur l’avait attachée avec la ceinture. Il lui parlait.", "mo+5", 1, 0], ["Dire au club qu’elle est au nettoyage", "Elle est revenue avec un bouquet de fleurs dedans.", "di-2 mo+3", 0, 0], ["Demander de l’aide sur les réseaux", "Un pays entier l’a cherchée. Elle était dans le bon taxi.", "su+6 di-6", -3, 0, "La coupe perdue dans un taxi"]]]
+  ];
+  const BE = [
+    ["Bataille de polochons", "Le couloir entier s’y met. Une plume entre dans le détecteur de fumée.", [["Tout nettoyer avant l’arrivée du surveillant", "Quatorze minutes. Un record jamais homologué.", "ve+6 mo+4", 2], ["Te cacher dans la buanderie", "On t’a retrouvé grâce à la plume dans tes cheveux.", "ve+3 co-2", -1], ["Dire que c’est ton idée", "Tu laves les maillots pendant une semaine. Le couloir t’applaudit.", "ve+9 co-3 fo-3", 0]]],
+    ["Gâteau à deux heures du matin", "Vous êtes six dans la cuisine du centre. Il y a de la farine au plafond.", [["Finir la recette", "Il est plat, mais il est bon. La cuisinière en a gardé une part.", "mo+7 ve+4 fo-4", 0], ["Tout ranger et dormir", "Le plafond, lui, est resté blanc.", "fo+3 ve+1", 1], ["Accuser le chat du centre", "Il n’y a pas de chat. Il y en a un depuis.", "mo+5 ve+3 co-1", -1]]],
+    ["2 000 petits papiers collants", "La voiture du coach est entièrement jaune. Même les pneus.", [["Laisser un mot gentil au milieu", "« Merci pour tout, coach. » Il a gardé le mot. Il vous a fait courir.", "co+2 ve+6 fo-4", 1], ["Regarder depuis la fenêtre", "Il a démarré quand même. On l’a suivi à la trace.", "mo+7 ve+4 co-3", -1], ["L’aider à tout enlever", "Trois heures. Vous avez parlé de foot, de voitures et de son père.", "co+6 fo-3", 2]]],
+    ["Le costume de la mascotte", "Il est dans le placard. Il est à ta taille.", [["Le mettre à l’entraînement", "Tu as marqué un but de la tête. La tête a volé.", "mo+8 ve+6 co-2", -1], ["Faire peur au couloir", "Quinze joueurs ont crié. Le seizième, c’était l’éducateur.", "ve+5 co-3", -2], ["Le remettre en place", "La tête te regarde encore quand tu passes.", "mo+1", 1]]],
+    ["La teinture verte", "Ton voisin de chambre dit qu’elle part au premier lavage. Il ment.", [["Assumer", "Trois jours plus tard, six joueurs ont les cheveux verts.", "ve+7 mo+6 su+3", 0], ["Te raser", "C’est aérodynamique. C’est ce que tu dis.", "mo+2", 1], ["Teindre aussi ton voisin", "Vous êtes quittes. Vous êtes verts.", "ve+5 mo+5", -1]]],
+    ["Le micro du stade est allumé", "Tu ne le savais pas. Tu étais en train d’imiter le coach.", [["Continuer l’imitation", "Il est sorti de son bureau. Il a corrigé ton accent.", "mo+8 ve+6 co-2", -2], ["T’excuser au micro", "Avec sa voix. C’était plus fort que toi.", "ve+6 co+1", 0], ["Courir", "Le stade entier a entendu tes pas.", "mo+3 fo-2", 0]]],
+    ["Une chèvre dans le vestiaire", "Elle vient du champ d’à côté. Elle a mangé la feuille de match.", [["La ramener", "Son propriétaire t’a donné du fromage. Tout le centre en a mangé.", "mo+5 ve+4", 2], ["La nommer capitaine", "Elle a porté le brassard dix minutes. Avec sérieux.", "ve+7 mo+6 co-2", -1], ["Appeler la directrice", "Elle est arrivée avec une corde. Ce n’était pas la première fois.", "co+2", 1]]],
+    ["L’opération croissants", "La boulangerie est à 400 mètres. Le portail ferme à 21 h.", [["Demander la permission", "« D’accord. Mais tu en prends pour tout le monde. » Trente-deux croissants.", "co+3 ve+6", 2], ["Passer par le trou de la haie", "Tu es revenu avec les croissants et la moitié de la haie.", "mo+6 ve+5 co-4 pun", -2], ["Envoyer le plus rapide", "Il a tout mangé sur le retour.", "ve-1 mo+3", 0]]],
+    ["La fausse annonce", "Quelqu’un a affiché : « Demain, entraînement en pyjama ». C’est toi.", [["Venir en pyjama aussi", "Toute l’équipe y était. Le coach aussi. Le sien avait des canards.", "ve+9 mo+8 co+2", 0], ["Venir normalement", "Tu étais le seul en tenue. On t’a regardé bizarrement.", "mo+3 ve-1", 0], ["Avouer avant", "Il t’a dit : « Trop tard, j’ai sorti le mien. »", "co+3 ve+4", 1]]],
+    ["Concours de pâtes", "Le capitaine des U19 affirme que personne ne finira son plat de deux kilos.", [["Relever le défi", "Tu as fini. Tu n’as pas joué le lendemain.", "ve+6 mo+4 fo-9", -1], ["Arbitrer", "Tu as sifflé une faute de sauce. Décision très contestée.", "ve+5 mo+5", 0], ["Prendre des notes pour la nutritionniste", "Elle a pâli.", "co+1 mo+2", 1]]]
+  ];
+  const SA = [
+    ["Une photo de toi, endormi sur un banc", "Sauf que ce n’est pas toi. C’est ton sosie, et il dort très bien.", 0, 46],
+    ["Un faux message de toi se moque de {adv}", "Une image truquée, partagée deux millions de fois en une nuit.", 0, 64],
+    ["Tu as aimé une moquerie sur ton coach", "Ton pouce a glissé. C’est ce que disent tous les pouces.", 1, 58],
+    ["Ta voiture bloque la caserne des pompiers", "Trois minutes seulement. Les trois mauvaises.", 1, 52, (s) => Vie.V().voi > 0],
+    ["Ton cousin vend tes chaussettes en ligne", "« Jamais lavées », précise l’annonce. Il y a déjà des enchères.", 1, 40],
+    ["Une vidéo truquée te montre avec un autre maillot", "Le maillot est faux, le rire est faux. Les commentaires, eux, sont vrais.", 0, 62],
+    ["Tu as oublié la remise des prix d’une école", "Les enfants t’ont attendu deux heures, avec des dessins.", 1, 60],
+    ["Ton chien a mangé la chaussure d’un sponsor", "La gauche. C’était un modèle unique.", 1, 38, (s) => Vie.V().ani === "chien"],
+    ["Un restaurant dit que tu es parti sans payer", "Tu as le reçu. Quelque part. Dans un pantalon.", 0, 55],
+    ["On t’a vu visiter une maison dans une autre ville", "Tu accompagnais ta tante. Personne ne parle de ta tante.", 0, 50],
+    ["Tu t’es endormi en conférence de presse", "Onze secondes. Il y a déjà une version avec de la musique.", 1, 44],
+    ["Tu as confondu le maire avec un serveur", "Tu lui as demandé de l’eau. Il te l’a apportée.", 1, 42],
+    ["Ton ancien voisin sort un livre sur toi", "Trois cents pages. Tu lui as parlé deux fois.", 0, 48],
+    ["Ton téléphone a envoyé un message vocal au mauvais groupe", "Tu y chantais. Le groupe s’appelle « Direction du club ».", 1, 45]
+  ];
+  SC.push(
+    ["bar", "À la porte, le videur te demande ton nom. Puis il demande une photo avec toi. Puis il appelle sa cousine.", [["Rentrer vite, tête baissée", "Tout le monde a regardé. La tête baissée, ça attire l’œil.", "mo-1", 0, 0], ["Poser pour la photo", "Elle est déjà affichée au mur. Avec l’adresse du bar dessous.", "mo+1", -3, 0.05, "{fn} habitué d’un bar de nuit"], ["Faire demi-tour", "Le trottoir d’en face vend des crêpes. Meilleure décision de la soirée.", "mo+4 fo+2", 3, 0]]],
+    ["bar", "Un homme en costume dit qu’il te connaît. Il connaît aussi ton salaire, et ton adresse.", [["Partir tout de suite", "Il a souri. Tu as changé de serrure le lendemain.", "mo-2", 2, 0.1], ["L’écouter poliment", "Il te propose une affaire en or. L’or n’est pas à lui.", "mo-1", -1, 0], ["Lui laisser ton numéro", "Il t’a envoyé onze messages avant l’aube.", "mo-3", -3, 0.35, "Les drôles de fréquentations de {fn}"]]],
+    ["bar", "L’addition arrive. Quatre chiffres. Tu as bu de l’eau.", [["Payer sans discuter", "L’eau était bonne. Pas à ce point.", "mo-3", 1, 0.45], ["Demander le détail", "Il y a une ligne « ambiance ». Et une ligne « sourire du videur ».", "mo+3", -1, 0.2], ["Discuter avec le videur", "La discussion a été courte. Il a gagné.", "mo-2", -3, 0.3, "Dispute à la sortie d’un bar : {fn} s’explique"]]],
+    ["bar", "Quelqu’un filme sous une table. Tu vois la petite lumière rouge.", [["Demander d’effacer, calmement", "Il a effacé. Devant toi. Son ami, lui, a gardé la sienne.", "mo-1", 1, 0], ["Te cacher derrière un rideau", "Tes chaussures dépassaient. Elles sont reconnaissables.", "mo+4", -3, 0, "{fn} caché derrière un rideau"], ["Sortir par la cuisine", "Le cuisinier t’a donné un tablier. Personne ne t’a reconnu.", "mo+3", 2, 0]]],
+    ["bar", "Au fond de la salle, l’adjoint du coach fait semblant de lire la carte. Elle est à l’envers.", [["Faire semblant toi aussi", "Vous avez lu la carte pendant vingt minutes. Personne n’a commandé.", "mo+5", 1, 0], ["T’asseoir à côté de lui", "« On ne s’est jamais vus. » Vous vous êtes serré la main là-dessus.", "co+1 mo+4", 1, 0], ["Lui offrir un verre", "Il a accepté. Lundi, vous avez couru deux fois plus que les autres. Tous les deux.", "fo-4 mo+3", 0, 0.05]]]
+  );
+  const adulte = () => C.age() >= 18, prix = (k) => {
+    const s = S();
+    return Math.max(60, Math.round((s.ct ? s.ct.sal : 150) * LIEU[k][2] * (LIEU[k][3](s) ? 1 : 1)));
+  };
+  const lieux = () => Object.keys(LIEU).filter((k) => LIEU[k][3](S()));
+  const attente = () => {
+    const s = S();
+    return Math.max(0, (s.fl.nx || 0) - (s.y * 100 + s.sea.i));
+  };
+  const txt = (t) => {
+    const s = S(), n = s.nui || {}, f = C.fixe(), ad = f && f.o >= 0 ? M.W.c[f.o].n : "l’adversaire";
+    return t.replace(/\{a\}/g, n.a || "Ton meilleur ami").replace(/\{fn\}/g, s.me.fn).replace(/\{club\}/g, C.club().n).replace(/\{adv\}/g, ad);
+  };
+  function lancer(k) {
+    const s = S();
+    if (s.nui || attente()) return null;
+    if (k === "be") {
+      if (adulte()) return null;
+      const vu2 = s.fl.nb || [], L = BE.map((_, i2) => i2).filter((i2) => !vu2.includes(i2)), i = pk(L.length ? L : BE.map((_, i2) => i2));
+      s.fl.nb = [i, ...vu2].slice(0, 7);
+      s.nui = { k: "be", q: [i], i: 0, dis: 0, deg: 0, o: [], j: [] };
+      s.fl.nx = s.y * 100 + s.sea.i + 3;
+      return s.nui;
+    }
+    if (!adulte() || !LIEU[k] || !LIEU[k][3](s)) return null;
+    const p = prix(k);
+    if (s.ar < p) return { non: C.euro(p) };
+    s.ar -= p;
+    if (typeof Argent !== "undefined") Argent.mvt(LIEU[k][0], -p);
+    const am = Gens.liste().filter((w2) => w2 === "am" || w2 === "co" || /^n/.test(w2)), vu = s.fl.nv || [], A = SC.map((_, i) => i).filter((i) => {
+      const q2 = SC[i][0].split(" ");
+      return (q2.includes(k) || q2.includes("*") || q2.includes("coupe") && s.tro.some((t) => t.y === s.y && t.c !== "L" && t.k === s.k && t.e === "pro")) && !vu.includes(i);
+    }), sp = A.filter((i) => SC[i][0].split(" ").includes(k) || SC[i][0] === "coupe"), q = [];
+    while (q.length < 2 && sp.length) q.push(sp.splice(R() * sp.length | 0, 1)[0]);
+    const g = A.filter((i) => !q.includes(i));
+    while (q.length < 4 && g.length) q.push(g.splice(R() * g.length | 0, 1)[0]);
+    q.sort(() => R() - 0.5);
+    s.fl.nv = [...q, ...vu].slice(0, 15);
+    const w = am.length ? pk(am) : null;
+    s.nui = { k, q, i: 0, dis: 0, deg: 0, o: [], j: [], a: w ? Gens.qui(w).n.split(" ")[0] : "Ton meilleur ami", w };
+    s.fl.nx = s.y * 100 + s.sea.i + 4;
+    return s.nui;
+  }
+  const scene = () => {
+    const n = S() && S().nui;
+    if (!n) return null;
+    const q = n.k === "be" ? BE[n.q[n.i]] : SC[n.q[n.i]];
+    return q ? { t: txt(q[1]), titre: n.k === "be" ? q[0] : LIEU[n.k][0], c: q[2].map((x) => txt(x[0])), n: n.i + 1, sur: n.q.length } : null;
+  };
+  const hors = (fx) => fx.replace(/ ?pun/, "").trim();
+  function choisir(i) {
+    const s = S(), n = s.nui;
+    if (!n) return null;
+    const q = (n.k === "be" ? BE[n.q[n.i]] : SC[n.q[n.i]])[2][i];
+    if (!q) return null;
+    const o = Scn.appliquer(hors(q[2]));
+    if (/ ?pun/.test(q[2])) n.pun = 1;
+    n.dis += q[3];
+    n.deg += q[4] || 0;
+    if (q[5]) n.ti = txt(q[5]);
+    n.j.push(txt(q[0]));
+    n.i++;
+    const r = { t: txt(q[1]), b: txt(q[0]), o, fin: n.i >= n.q.length };
+    n.der = r;
+    return r;
+  }
+  function finir() {
+    const s = S(), n = s.nui;
+    if (!n) return null;
+    s.nui = null;
+    const o = [], L = [], add = (q, v, t) => {
+      const a = s[q];
+      s[q] = cl(s[q] + v, 0, 100);
+      const e = Math.round(s[q] - a);
+      if (e) o.push([e, t]);
+    };
+    if (n.k === "be") {
+      if (n.pun) {
+        s.fl.puni = 1;
+        L.push("Le coach t’a vu passer. Tu commenceras le prochain match sur le banc.");
+      }
+      if (n.dis < 0 && R() < 0.4) {
+        add("fa", -3, "Famille");
+        L.push("La directrice a appelé tes parents. Ton père a ri. Il a raccroché, puis il a ri.");
+      } else if (n.dis > 0) L.push("Personne n’a rien vu. Enfin, personne n’a rien dit.");
+      else L.push("Le centre en parle encore au petit-déjeuner.");
+      return { o, L, be: 1, j: n.j };
+    }
+    const sal = s.ct ? s.ct.sal : 150;
+    if (n.deg) {
+      const v = Math.round(sal * n.deg);
+      s.ar = Math.max(0, s.ar - v);
+      if (typeof Argent !== "undefined") Argent.mvt("Dégâts de la soirée", -v);
+      o.push([-v, C.euro(v), 1]);
+      L.push("La facture des dégâts est arrivée avant le café.");
+    }
+    add("fo", -ri(8, 16), "Énergie");
+    if (n.w) {
+      Gens.bouger(n.w, ri(5, 10));
+      o.push([1, "Lien avec " + n.a]);
+    }
+    add("ve", 3, "Vestiaire");
+    const f = C.fixe(), ris = LIEU[n.k][4], p = cl(0.1 + ris * 0.07 - n.dis * 0.085 + s.re * 2e-3, 0.04, 0.93);
+    if (n.pun) {
+      s.fl.puni = 1;
+      L.push("Le coach est au courant. Tu commenceras le prochain match sur le banc.");
+    }
+    if (R() < p * (typeof Staff !== "undefined" ? Staff.nuit() : 1) && (n.ti || n.dis < 0)) {
+      affaire(n.ti || "La folle nuit de " + s.me.fn, 1, cl(36 - n.dis * 8 + ris * 4 + s.re * 0.12, 30, 92), "Des photos de ta soirée circulent partout ce matin.");
+      L.push("Au réveil, ton téléphone a 412 notifications.");
+    } else L.push(n.dis >= 2 ? "Soirée parfaite : personne n’en saura jamais rien." : "Quelques photos floues, rien de grave. Tu as eu de la chance.");
+    if (typeof Couple !== "undefined") for (const t of Couple.soiree(n)) L.push(t);
+    return { o, L, j: n.j, aff: !!s.aff };
+  }
+  const bruit = (b) => b > 74 ? "Tout le pays en parle" : b > 50 ? "Les journaux en parlent tous les jours" : b > 28 ? "On en parle encore" : "Ça se calme";
+  function affaire(t, v, b, x) {
+    const s = S();
+    if (s.aff && s.aff.b > b) return s.aff;
+    s.aff = { t, v: v ? 1 : 0, b: Math.round(b), x: x || "", n: 0, j: [], vu: 0 };
+    s.su = cl(s.su - b * 0.05, 0, 100);
+    s.di = cl(s.di - b * 0.06, 0, 100);
+    if (typeof Courrier !== "undefined") Courrier.recevoir("sca", 2);
+    s.fl.vsca = t;
+    if (typeof Potes !== "undefined") Potes.fuite(s.aff);
+    return s.aff;
+  }
+  const RP = { excuses: ["T’excuser publiquement", "Une vidéo courte, sans détour", (a) => 1], humour: ["En rire toi-même", "Ça passe ou ça casse", (a) => 1], preuve: ["Montrer la preuve que c’est faux", "Le reçu, la vraie photo, l’original", (a) => !a.v && a.n > 0], nier: ["Tout nier en bloc", "« Ce n’est pas moi »", (a) => 1], silence: ["Ne rien dire", "Attendre que ça passe", (a) => 1], terrain: ["Répondre sur le terrain", "Un but ou une grosse note au prochain match", (a) => 1], don: ["Faire un don et t’engager", "Transformer le bruit en quelque chose d’utile", (a) => S().pro], inter: ["Donner une grande interview", "Une heure, sans filtre", (a) => C.age() >= 16 && a.b > 40] };
+  const options = () => {
+    const a = S().aff;
+    return a ? Object.keys(RP).filter((k) => RP[k][2](a)) : [];
+  }, peut = () => {
+    const s = S(), a = s.aff;
+    return a && a.vu !== s.y * 100 + s.sea.i;
+  };
+  function reagir(k) {
+    const s = S(), a = s.aff;
+    if (!a || !peut() || !RP[k]) return null;
+    a.vu = s.y * 100 + s.sea.i;
+    const o = [], b0 = a.b, add = (q, v, t2) => {
+      const w = s[q];
+      s[q] = cl(s[q] + v, 0, 100);
+      const e = Math.round(s[q] - w);
+      if (e) o.push([e, t2]);
+    }, b = (v) => {
+      a.b = cl(Math.round(a.b + v), 0, 100);
+    };
+    let t = "";
+    if (k === "excuses") {
+      b(-ri(22, 38));
+      add("su", 4, "Supporters");
+      add("di", 4, "Direction");
+      add("mo", -2, "Moral");
+      t = a.v ? "Tu regardes la caméra, tu dis pardon, et tu t’arrêtes là. Les gens apprécient quand c’est court." : "Tu t’excuses pour quelque chose que tu n’as pas fait. Certains trouvent ça élégant, d’autres bizarre.";
+    } else if (k === "humour") {
+      if (R() < 0.62) {
+        b(-ri(18, 32));
+        add("su", 6, "Supporters");
+        add("mo", 4, "Moral");
+        t = "Ta blague fait plus de bruit que l’affaire. Même les journaux te citent en souriant.";
+      } else {
+        b(ri(10, 20));
+        add("di", -4, "Direction");
+        t = "Personne n’a ri. La blague a maintenant son propre article.";
+      }
+    } else if (k === "preuve") {
+      b(-ri(45, 65));
+      add("su", 6, "Supporters");
+      add("re", 1.4, "Réputation");
+      t = "La preuve est là, noir sur blanc. Trois journalistes s’excusent. Un quatrième efface son message.";
+    } else if (k === "nier") {
+      if (a.v && R() < 0.5) {
+        b(ri(16, 30));
+        add("re", -2, "Réputation");
+        add("su", -5, "Supporters");
+        t = "Une deuxième vidéo est sortie une heure après. On t’y voit très bien.";
+      } else {
+        b(-ri(8, 18));
+        t = "Le doute s’installe. Ça suffit pour aujourd’hui.";
+      }
+    } else if (k === "silence") {
+      b(-ri(5, 12));
+      add("mo", 2, "Moral");
+      t = "Tu ranges ton téléphone dans un tiroir. Le tiroir vibre.";
+    } else if (k === "terrain") {
+      a.ter = 1;
+      t = "Tu ne dis qu’une phrase : « Rendez-vous samedi. »";
+    } else if (k === "don") {
+      const v = Math.round((s.ct ? s.ct.sal : 200) * 0.8);
+      if (s.ar < v) {
+        a.vu = 0;
+        return { non: "Il te faut " + C.euro(v) + "." };
+      }
+      s.ar -= v;
+      if (typeof Argent !== "undefined") Argent.mvt("Don", -v);
+      b(-ri(16, 26));
+      add("re", 1.2, "Réputation");
+      add("mo", 4, "Moral");
+      o.push([-v, C.euro(v), 1]);
+      t = "Une association reçoit de quoi tenir un an. On parle enfin d’autre chose.";
+    } else {
+      if (R() < 0.6) {
+        b(-ri(24, 40));
+        add("re", 2, "Réputation");
+        add("fa", 3, "Famille");
+        t = "Tu racontes tout, même ce qui te gêne. À la fin, la journaliste ferme son carnet et te serre la main.";
+      } else {
+        b(ri(6, 16));
+        add("di", -3, "Direction");
+        t = "Une phrase sortie de son contexte fait le titre. La mauvaise phrase.";
+      }
+    }
+    a.j.unshift([RP[k][0], a.b - b0]);
+    a.j = a.j.slice(0, 5);
+    const fin = a.b <= 8;
+    if (fin) s.aff = null;
+    return { t, o, d: a.b - b0, fin };
+  }
+  function semaine(r) {
+    const s = S(), o = [], a = s.aff;
+    if (a) {
+      a.n++;
+      let d = -ri(7, 13);
+      if (r && r.mn) {
+        if (a.ter) {
+          d += r.b || r.n >= 7.8 ? -ri(24, 38) : ri(4, 10);
+          o.push(r.b || r.n >= 7.8 ? "Tu as répondu sur le terrain : on parle de ton match, plus de l’affaire." : "Tu avais promis de répondre sur le terrain. Ce sera pour une autre fois.");
+          a.ter = 0;
+        } else if (r.n >= 7.6) d -= ri(4, 9);
+        else if (r.n < 6) d += ri(3, 8);
+      }
+      a.b = cl(a.b + d, 0, 100);
+      s.su = cl(s.su - a.b * 0.012, 0, 100);
+      if (a.b > 66 && typeof Argent !== "undefined") {
+        const A = Argent.A();
+        if (A.sp.length && R() < 0.18) {
+          const q = A.sp.splice(R() * A.sp.length | 0, 1)[0];
+          o.push(`${q.n} arrête ton contrat de sponsor à cause de l’affaire.`);
+        }
+      }
+      if (a.b <= 8) {
+        s.aff = null;
+        o.push("L’affaire est oubliée. Un autre a pris ta place dans les journaux.");
+      }
+      return o;
+    }
+    const p = C.age() < 16 ? 0.012 : s.pro ? 0.028 + s.re * 6e-4 : 0.016;
+    if (R() < p && (s.fl.sax || 0) < s.y * 100 + s.sea.i - 9) {
+      s.fl.sax = s.y * 100 + s.sea.i;
+      const vu = s.fl.sav || [], L = SA.map((_, i2) => i2).filter((i2) => !vu.includes(i2) && (!SA[i2][4] || SA[i2][4](s))), i = L.length ? pk(L) : -1;
+      if (i >= 0) {
+        s.fl.sav = [i, ...vu].slice(0, 9);
+        const q = SA[i];
+        affaire(txt(q[0]), q[2], q[3] + s.re * 0.2 + ri(-6, 6), txt(q[1]));
+        o.push("Scandale : " + txt(q[0]).charAt(0).toLowerCase() + txt(q[0]).slice(1) + ".");
+      }
+    }
+    return o;
+  }
+  return { LIEU, RP, lieux, prix, adulte, attente, lancer, scene, choisir, finir, affaire, options, peut, reagir, semaine, bruit };
+})();
+if (typeof module !== "undefined") module.exports = Nuits;

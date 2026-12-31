@@ -1,0 +1,408 @@
+"use strict";
+const Cine = (() => {
+  const cl = (v, a, b) => v < a ? a : v > b ? b : v, lp = (a, b, t) => a + (b - a) * t, hy = Math.hypot, PI = Math.PI, R = Math.random, rd = (a, b) => a + R() * (b - a), sn = Math.sin, cs = Math.cos, pk = (a) => a[R() * a.length | 0];
+  const COOL = "danse robot telephone lunettes guitare muscles moonwalk makossa bikutsi coupe azonto pompes ventre chaise aigle archer tambour dort avion froid salut fleche boxe genoux micro roue sprint train rame coeur berceau vague ndombolo peche".split(" ").reduce((o, k) => (o[k] = 1, o), {}), COURSE = { course: 1, avion: 1, sprint: 1, train: 1 }, GLISSE = { genoux: 1, ventre: 1 };
+  function tourner(p, a, dt, k = 9) {
+    let d = a - p.a;
+    while (d > PI) d -= 2 * PI;
+    while (d < -PI) d += 2 * PI;
+    p.a += d * (1 - Math.exp(-dt * k));
+  }
+  function aller(p, x, y, v, dt, face) {
+    const dx = x - p.x, dy = y - p.y, d = hy(dx, dy), w = d < 0.06 ? 0 : Math.min(v, d * 3.4), k = 1 - Math.exp(-dt * 7);
+    p.vx += ((d ? dx / d : 0) * w - p.vx) * k;
+    p.vy += ((d ? dy / d : 0) * w - p.vy) * k;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    const s = hy(p.vx, p.vy);
+    p.ph += dt * (3.2 + s * 1.75);
+    if (s > 0.9) tourner(p, Math.atan2(p.vx, p.vy), dt, 10);
+    else if (face !== void 0 && face !== null) tourner(p, face, dt, 8);
+    return d;
+  }
+  function geste(p, k, t0 = 0) {
+    if (!k) {
+      p.an = null;
+      return;
+    }
+    if (p.an !== "joie" || p.cel !== k) {
+      p.an = "joie";
+      p.cel = k;
+      p.ti = t0;
+    }
+  }
+  const cam = (p, fa, off, d, h, tz, hf, v, T) => {
+    const X = T ? T.HW + 4 : 99, x = cl(p.x + sn(fa + off) * d, -X, X), y = cl(p.y + cs(fa + off) * d, -5.5, T ? T.L + 5.5 : 999);
+    return { x, y, h, tx: p.x, ty: p.y, tz, hf, v };
+  };
+  function fete(T, p, o) {
+    var _a;
+    const L = T.L, HW = T.HW, K = T.K, moi = T.J.find((q) => q.moi && !q.out && q.t === p.t), mien = p === moi, k0 = p.cel, F = { T, p, moi, mien, t: 0, k: o.cel || p.cel || "course", k0, eq: [], fini: 0, ph: 0, titre: "", o };
+    F.dur = o.dur || (mien ? 8.6 : 6.4);
+    F.run = (_a = o.run) != null ? _a : mien ? 1.9 : 1.7;
+    const sx = Math.sign(p.x || rd(-1, 1)) || 1, mx = HW - 5.5, D = 11 * K ** 0.4;
+    let x = cl(p.x + sx * D * 0.9, -mx, mx), y = cl(p.y + (p.y > L - 14 ? -1 : 1) * 2.5, 8, L - 7);
+    if (Math.abs(x - p.x) < 6) {
+      y = cl(p.y - 8, 8, L - 7);
+    }
+    F.g = [x, y];
+    F.fa = Math.atan2(x - p.x, y - p.y);
+    F.sx = sx;
+    const A = T.J.filter((q) => q.t === p.t && !q.gk && !q.out && q !== p);
+    A.sort((a, b) => (b.moi ? 1 : 0) - (a.moi ? 1 : 0) || hy(a.x - p.x, a.y - p.y) - hy(b.x - p.x, b.y - p.y));
+    A.slice(0, o.nb || 6).forEach((q, i) => {
+      const d = hy(q.x - p.x, q.y - p.y), m = 8 + i * 1.7 + (q.moi ? -2.5 : 0);
+      if (d > m) {
+        const a = Math.atan2(q.x - p.x, q.y - p.y);
+        const z = F.fa + PI + (i % 2 ? 1 : -1) * (0.12 + i * 0.09);
+        q.x = lp(p.x + sn(a) * m, p.x + sn(z) * m, 0.8);
+        q.y = lp(p.y + cs(a) * m, p.y + cs(z) * m, 0.8);
+        q.x = cl(q.x, -HW, HW);
+        q.y = cl(q.y, 1, L - 1);
+      }
+      q.k0 = q.cel;
+      q.vx = q.vx || 0;
+      q.vy = q.vy || 0;
+      q.sn = 0;
+      q.z = 0;
+      q.pl = 0;
+      q.an = null;
+      F.eq.push(q);
+    });
+    for (const q of T.J) {
+      if (q.out || q === p || F.eq.includes(q)) continue;
+      q.k1 = q.cel;
+      q.vx = q.vy = 0;
+      q.an = null;
+      q.pl = q.z = 0;
+      if (q.t !== p.t) {
+        q.trs = R() < 0.5 ? 1 : 0;
+      }
+      const gx = F.g[0] - p.x, gy = F.g[1] - p.y, l = gx * gx + gy * gy || 1, u = cl(((q.x - p.x) * gx + (q.y - p.y) * gy) / l, -0.2, 1.9);
+      if (!q.gk && hy(q.x - p.x - gx * u, q.y - p.y - gy * u) < 9) {
+        const a = F.fa + PI + rd(-0.95, 0.95), m = rd(13, 22);
+        q.x = cl(p.x + sn(a) * m, -HW + 1, HW - 1);
+        q.y = cl(p.y + cs(a) * m, 3, L - 3);
+      }
+    }
+    p.vx = p.vx || 0;
+    p.vy = p.vy || 0;
+    p.an = null;
+    p.pl = p.z = 0;
+    p.sn = 0;
+    F.style = o.style || "";
+    choisir(F, F.k);
+    F.off = rd(-0.25, 0.25);
+    return F;
+  }
+  function choisir(F, k) {
+    F.k = k;
+    F.hom = k === "hommage";
+    F.cool = !!COOL[k];
+    F.course = !!COURSE[k];
+    F.glisse = !!GLISSE[k];
+    if (F.hom) {
+      F.dur = Math.max(F.dur, 11.5);
+      F.run = Math.min(F.run, 1.1);
+    }
+  }
+  function place(F, i) {
+    var _a, _b;
+    const p = F.p, n = F.eq.length;
+    if (F.eq[i] === F.moi && !F.mien && !F.hom && F.mp && F.mp !== "saute") {
+      const f = (_a = F.fc) != null ? _a : F.fa;
+      return [p.x + cs(f) * 1.35 + sn(f) * 0.15, p.y - sn(f) * 1.35 + cs(f) * 0.15, f, F.mp === "copie" ? F.k : F.o.mienne || "poing"];
+    }
+    const fa = (_b = F.fc) != null ? _b : F.fa, rel = (a2, b) => [p.x + cs(fa) * a2 + sn(fa) * b, p.y - sn(fa) * a2 + cs(fa) * b];
+    if (F.hom) {
+      if (i === 0) return [...rel(0.74, -0.3), fa + PI * 1.62, "console"];
+      if (i === 1) return [...rel(-0.74, -0.36), fa + PI * 0.38, "console"];
+      const a2 = (i - 2) / Math.max(1, n - 3) - 0.5;
+      return [...rel(a2 * 4.2, -1.5 - Math.abs(a2) * -0.6), fa + a2 * 0.5, i % 2 ? "respect" : "triste"];
+    }
+    if (F.ph === 2) {
+      const a2 = PI * 2 * i / n + 0.4;
+      return [...rel(sn(a2) * 1.02, cs(a2) * 1.02), fa + a2 + PI, i % 3 === 1 ? "poing" : "saute"];
+    }
+    if (F.cool && !F.course) {
+      const e = i % 2 ? 1 : -1, r = Math.floor(i / 2) + 1;
+      return [...rel(e * r * 1.32, -0.5 * r + 0.1), fa, F.k];
+    }
+    const a = (i % 2 ? 1 : -1) * (1.12 + Math.floor(i / 2) * 0.62);
+    return [...rel(sn(a) * 1.35, cs(a) * 1.35), fa + a + PI, ["saute", "applaudit", "poing", "saute", "aigle", "poing"][i % 6]];
+  }
+  function pas(F, dt) {
+    const p = F.p, T = F.T, t = F.t += dt, run = F.run;
+    for (const q of T.J) if (!q.out) q.ti += dt;
+    if (t < run) {
+      if (F.hom) {
+        geste(p, null);
+        aller(p, F.g[0], F.g[1], 2.3, dt);
+      } else {
+        geste(p, F.course ? F.k : F.glisse || F.k === "sprint" ? null : "course");
+        aller(p, F.g[0], F.g[1], F.glisse ? 7 : 6.1, dt);
+      }
+      F.fa = Math.atan2(F.g[0] - p.x, F.g[1] - p.y);
+      if (hy(F.g[0] - p.x, F.g[1] - p.y) < 0.8) F.fa = p.a;
+    } else {
+      if (!F.dep) {
+        F.dep = 1;
+        F.fa = p.a;
+        F.v0 = hy(p.vx, p.vy);
+        F.gl = [sn(p.a), cs(p.a)];
+        if (!F.hom && !F.glisse && !F.course) {
+          const c = T.HW - Math.abs(p.x) < T.L - p.y ? Math.sign(p.x || 1) * PI / 2 : 0;
+          let d = c - F.fa;
+          while (d > PI) d -= 2 * PI;
+          while (d < -PI) d += 2 * PI;
+          F.fa += d * 0.55;
+        }
+        F.fc = F.fa;
+        if (F.course) {
+          const L = T.L;
+          F.r = [[cl(p.x, -T.HW + 5, T.HW - 5), cl(p.y - 15, 10, L - 6)], [cl(p.x - Math.sign(p.x || 1) * 7, -T.HW + 5, T.HW - 5), cl(p.y - 23, 8, L - 6)]];
+          if (p.y < 24) F.r = F.r.map((q) => [q[0], Math.min(L - 8, 2 * p.y + 8 - q[1])]);
+        }
+      }
+      if (F.course && t < F.dur - 2) {
+        geste(p, F.k);
+        const q = F.r[t < run + 2.6 ? 0 : 1];
+        aller(p, q[0], q[1], 5.4, dt);
+        F.fa = F.fc = p.a;
+      } else if (F.glisse) {
+        const u = t - run, v = F.v0 * Math.exp(-u * 2.1);
+        geste(p, t < F.dur - 1.9 ? F.k : "poing");
+        p.x = cl(p.x + F.gl[0] * v * dt, -T.HW - 1, T.HW + 1);
+        p.y = cl(p.y + F.gl[1] * v * dt, 2, T.L + 1);
+        p.vx = p.vy = 0;
+      } else {
+        p.vx *= Math.exp(-dt * 9);
+        p.vy *= Math.exp(-dt * 9);
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        tourner(p, F.fc, dt, 8);
+        if (hy(p.vx, p.vy) < 1.6 || F.hom) geste(p, F.hom && t > F.dur - 2.3 ? "ciel" : t > F.dur - 1.9 && !F.hom ? "poing" : F.k);
+      }
+      F.ph = F.hom ? 1 : t > F.dur - 1.9 ? 2 : 1;
+    }
+    if (!F.hom) {
+      const u = cl((t - F.dur + 1.75) / 0.5, 0, 1);
+      p.z = u > 0 ? u * u * (3 - 2 * u) * 0.78 + Math.abs(sn(t * 6.5)) * 0.06 * u : 0;
+    }
+    F.eq.forEach((q, i) => {
+      if (t < 0.25 + i * 0.09) {
+        aller(q, q.x, q.y, 0, dt, Math.atan2(p.x - q.x, p.y - q.y));
+        return;
+      }
+      if (!F.dep || F.course && t < F.dur - 2) {
+        const b = 1.7 + Math.floor(i / 2) * 1.45, e = (i % 2 ? 1 : -1) * (0.62 + 0.1 * i), h = p.a, x = p.x - sn(h) * b + cs(h) * e, y = p.y - cs(h) * b - sn(h) * e, d2 = hy(x - q.x, y - q.y);
+        geste(q, F.dep && F.course && F.cool && d2 < 2.6 ? F.k : i % 3 === 0 && d2 < 4 ? "course" : null);
+        aller(q, x, y, F.hom ? 4.2 : 7.3, dt);
+        return;
+      }
+      const z = place(F, i), d = aller(q, z[0], z[1], F.hom ? 3.4 : 6.6, dt, z[2]);
+      if (d < 0.5) {
+        if (F.hom) {
+          const f = t > F.dur - 2.3 && i > 1 ? "ciel" : z[3];
+          geste(q, f);
+        } else {
+          if (!q.arr) q.arr = t + 0.05 + 0.06 * i;
+          if (t >= q.arr && (q.an !== "joie" || q.cel !== z[3])) geste(q, z[3], z[3] === F.k && p.an === "joie" ? Math.max(0, p.ti - 0.1 * (i >> 1)) : 0);
+        }
+        q.vx *= 0.6;
+        q.vy *= 0.6;
+      } else if (d > 1.3) {
+        geste(q, null);
+        q.arr = 0;
+      }
+    });
+    for (const q of T.J) {
+      if (q === p || q.out || F.eq.includes(q)) continue;
+      if (q.t !== p.t && !q.gk) {
+        geste(q, q.trs ? "triste" : null);
+        if (!q.trs) aller(q, q.x * 0.96, q.y - 6, 0.9, dt);
+      } else if (q.gk && q.t !== p.t) geste(q, "triste");
+      else if (q.gk) geste(q, "poing");
+    }
+    if (t >= F.dur) F.fini = 1;
+  }
+  function plans(F) {
+    var _a;
+    const { p, T, t, run, dur } = F, fa = (_a = F.fc) != null ? _a : F.fa, m = F.off, b = (q, off, d, h, tz, hf, v) => cam(q, q === p ? fa : q.a, off, d, h, tz, hf, v, T), u = T.N < 11 ? 0.92 : 1, moi = F.mien ? p : F.moi && F.eq.includes(F.moi) ? F.moi : null, tr = sn(t * 2.9) * 0.03, L = (c) => c.map((q, i) => ({ ...q, h: q.h + tr * (i + 1), hf: q.hf * u }));
+    if (F.hom) {
+      if (t < run + 1.1) return L([b(p, 0.25, 6, 1.3, 1.1, 0.42, 0.52)]);
+      if (t < run + 4.6) return L([b(p, 0.3, 3.6, 1.25, 1.05, 0.62, 0.55), b(p, -1.15, 5.6, 1.5, 0.9, 0.46, 0.55)]);
+      if (t < dur - 2.4) return L([b(p, 0.1 + (t - run - 4.6) * 0.22, 4.6, 1.5, 0.85, 0.5, 0.55), b(p, 1.35, 3.8, 1.2, 0.8, 0.6, 0.55), b(p, PI - 0.4, 6.5, 3.2, 1, 0.42, 0.56)]);
+      return L([b(p, 0.15, 7.4, 1.7, 1.3, 0.38, 0.5)]);
+    }
+    if (t < run) return moi && !F.mien ? L([b(p, m, 6.2, 1.35, 1.05, 0.42, 0.54), b(moi, 0.35, 5.2, 1.4, 1.05, 0.5, 0.55)]) : L([b(p, m, 6.6 + t * 0.4, 1.9, 0.95, 0.43, 0.5)]);
+    const e = t - run, r = dur - 1.9 - run;
+    if (t < dur - 1.9) {
+      const z = e / r;
+      if (z < 0.42) return moi && !F.mien ? L([b(p, 0.2, 4.2, 1.5, 1.15, 0.72, 0.54), b(moi, 0.5, 4.4, 1.4, 1.1, 0.66, 0.54)]) : L([b(p, 0.32, 3.5, 1.55, 1.25, 0.86, 0.52), b(p, -1.25, 6.6, 1.6, 1, 0.52, 0.55), b(p, PI - 0.35, 6.2, 2.5, 1.15, 0.46, 0.56)]);
+      if (z < 0.68) return L([b(p, F.course ? 0.3 : F.cool ? 0.12 : 0.4 + e * 0.12, F.cool || F.course ? 7.8 : 6.4, 1.95, 0.95, F.cool || F.course ? 0.34 : 0.42, 0.5)]);
+      return moi && !F.mien ? L([b(moi, -0.3, 4.2, 1.5, 1.1, 0.7, 0.54), b(p, 0.7, 5.8, 4.5, 0.9, 0.5, 0.55)]) : L([b(p, -0.5, 3.7, 1.35, 1.15, 0.82, 0.53), b(p, 1.1, 7.4, 5.2, 0.8, 0.44, 0.56)]);
+    }
+    return L([b(p, 0.5 + (t - dur + 1.9) * 0.5, 7, 1.7, 1.45, 0.38, 0.46)]);
+  }
+  function dessiner(F, dt, o) {
+    Rendu.cine(F.T, { kits: o.kits, age: o.age || 1, ag: F.hom ? 0 : 1, fl: F.hom ? 0 : o.stade > 1 ? 7 : 0, flash: F.fl || 0 }, dt, plans(F));
+    if (F.fl > 0) F.fl -= dt * 3;
+  }
+  function finir(F) {
+    for (const q of F.T.J) {
+      if (q.out) continue;
+      q.an = null;
+      q.arr = 0;
+      if (q.k0 !== void 0) q.cel = q.k0;
+      if (q.k1 !== void 0) q.cel = q.k1;
+      delete q.k0;
+      delete q.k1;
+      q.vx = q.vy = 0;
+      q.z = q.pl = 0;
+    }
+    F.p.cel = F.k0;
+  }
+  function monde(J, o = {}) {
+    const u = o.petit ? { L: 62, W: 44, GW: 6, GH: 2.1, N: 8 } : { L: 105, W: 68, GW: 7.32, GH: 2.44, N: 11 }, L = u.L, W = u.W;
+    J.forEach((p, i) => {
+      for (const [k, v] of [["t", 0], ["k", i + 1], ["x", 0], ["y", 0], ["vx", 0], ["vy", 0], ["a", 0], ["ph", R() * 6], ["ti", 0], ["an", null], ["z", 0], ["pl", 0], ["sn", 0], ["gk", false], ["num", i + 2], ["nom", ""], ["sty", "court"], ["chev", "#17110f"], ["peau", "#8a5a3a"]]) if (p[k] === void 0) p[k] = v;
+    });
+    return { ...u, HL: L / 2, HW: W / 2, SF: L * 16.5 / 105, SW: W * 20.16 / 68, PEN: L * 11 / 105, K: L / 105, J, B: { x: 0, y: 0, z: 0.11, vx: 0, vy: 0, vz: 0, rot: 0, p: null, off: 1 }, S: { filet: null, pos: 0, du: 0, ph: "jeu", sc: [0, 0] }, cot: 0, ctl: null, mode: "moi", EQ: [J.filter((p) => !p.t), J.filter((p) => p.t)] };
+  }
+  function podium({ poly, pj, texte, X }, c1, c2, t, nom) {
+    const b = (x0, x1, y0, y1, h, a, d) => {
+      poly([[x0, y0, 0], [x1, y0, 0], [x1, y0, h], [x0, y0, h]], a);
+      poly([[x0, y0, h], [x1, y0, h], [x1, y1, h], [x0, y1, h]], d);
+      poly([[x0, y0, 0], [x0, y1, 0], [x0, y1, h], [x0, y0, h]], a);
+      poly([[x1, y0, 0], [x1, y1, 0], [x1, y1, h], [x1, y0, h]], a);
+    };
+    poly([[-7, 4.4, 0], [7, 4.4, 0], [7, 4.4, 4.4], [-7, 4.4, 4.4]], "#10131c");
+    poly([[-7, 4.36, 3.1], [7, 4.36, 3.1], [7, 4.36, 4.4], [-7, 4.36, 4.4]], c1);
+    const q = pj(0, 4.3, 3.75);
+    if (q[3] > 1 && q[2] > 9) texte("CHAMPIONS", "#fff", q[0], q[1], q[2] * 0.95, q[2] * 13);
+    const z = pj(0, 4.3, 2.55);
+    if (z[3] > 1 && z[2] > 9) texte(nom.toUpperCase(), "#ffd54a", z[0], z[1], z[2] * 0.42, z[2] * 13);
+    b(-5.6, 5.6, -0.9, 3.6, 0.42, "#c9ccd6", "#e9ebf1");
+    b(-3.6, 3.6, 0.9, 3.6, 0.8, "#aeb3c2", "#dfe2ea");
+    poly([[-5.6, -0.92, 0], [5.6, -0.92, 0], [5.6, -0.92, 0.42], [-5.6, -0.92, 0.42]], c2 === "#ffffff" || c2 === "#fff" ? "#d9dbe2" : c2);
+  }
+  function ceremonie(cfg, fin) {
+    const el = document.createElement("div");
+    el.className = "cine";
+    el.innerHTML = '<canvas></canvas><div class="cin-t" aria-live="polite"></div><div class="cin-b"><button class="gb al">Passer</button></div>';
+    document.body.append(el);
+    const c = el.querySelector("canvas"), ti = el.querySelector(".cin-t"), bt = el.querySelector("button");
+    Rendu.lier(c);
+    Rendu.options({ stade: cfg.stade, c1: cfg.c1, c2: cfg.c2, nuit: 1, pub: cfg.pub, tx1: "#fff" });
+    Rendu.taille();
+    Rendu.vider();
+    const J = cfg.j.slice(0, 14), moi = J.find((p) => p.moi) || J[0], cap = J.find((p) => p.cap) || moi, T = monde(J), aut = J.filter((p) => p !== moi && p !== cap), av = [cap, moi].filter((p, i, a) => a.indexOf(p) === i);
+    av.forEach((p, i) => {
+      p.x = av.length > 1 ? i ? 0.85 : -0.85 : 0;
+      p.y = -0.1;
+      p.z = 0.42;
+      p.a = PI;
+    });
+    aut.forEach((p, i) => {
+      const r = i < 6 ? 0 : 1, n = r ? aut.length - 6 : Math.min(6, aut.length), k = r ? i - 6 : i;
+      p.x = (k - (n - 1) / 2) * (r ? 1.02 : 1.02) + (r ? 0 : k < n / 2 ? -0.5 : 0.5);
+      p.y = r ? 2 : 0.35 + 0.1 * Math.abs(k - (n - 1) / 2);
+      p.z = r ? 0.8 : 0.42;
+      p.a = PI;
+    });
+    for (const p of J) p.z1 = p.z;
+    let t = 0, lt = performance.now(), raf = 0, fl = 0, ph = -1, porte = cap, fini = 0;
+    const deux = cap !== moi, T1 = 2.4, T2 = T1 + 3.6, T3 = deux ? T2 + 1 : T2, T4 = deux ? T3 + 3.6 : T2, DUR = T4 + 3.6;
+    const dire = (a, b) => {
+      ti.innerHTML = `<b>${a}</b>${b ? `<small>${b}</small>` : ""}`;
+      ti.classList.remove("on");
+      void ti.offsetWidth;
+      ti.classList.add("on");
+    }, esc = (s) => String(s).replace(/[<>&]/g, "");
+    const leve = (q) => {
+      fl = 1;
+      Son.but();
+      Son.trophee();
+      Rendu.fete([cfg.c1, cfg.c2, "#ffd54a", "#fff"]);
+      Rendu.fete([cfg.c1, cfg.c2, "#ffd54a", "#fff"]);
+    };
+    function pas2(dt) {
+      t += dt;
+      for (const p of J) {
+        p.ti += dt;
+        p.z = p.z1;
+      }
+      const n = t < T1 ? 0 : t < T2 ? 1 : t < T3 ? 2 : t < T4 ? 3 : 4;
+      if (n !== ph) {
+        ph = n;
+        if (n === 0) {
+          porte = cap;
+          dire("CHAMPIONS", esc(cfg.n));
+        } else if (n === 1) {
+          porte = deux ? cap : moi;
+          leve(porte);
+          dire(deux ? esc(cap.nom) + " soulève la coupe" : "TU SOULÈVES LA COUPE", esc(cfg.n));
+        } else if (n === 2) {
+          porte = moi;
+          dire("À toi !", "Le capitaine te la tend");
+        } else if (n === 3) {
+          porte = moi;
+          leve(moi);
+          dire("TU SOULÈVES LA COUPE", esc(cfg.n));
+        } else {
+          dire(esc(cfg.cl), esc(cfg.n) + (cfg.nb > 1 ? " · titre n° " + cfg.nb + " pour toi" : " · ton premier titre"));
+          bt.textContent = "Continuer";
+          bt.classList.remove("al");
+          Rendu.fete([cfg.c1, cfg.c2, "#ffd54a", "#fff"]);
+        }
+      }
+      for (const p of J) {
+        p.tro = p === porte ? 1 : 0;
+        if (p === porte) geste(p, n === 0 || n === 2 ? "coupeb" : "coupeh");
+        else if (n === 0 || n === 2) geste(p, p.k % 3 ? "applaudit" : "mains");
+        else if (n === 4) geste(p, p.k % 4 === 1 ? cfg.cel && POSE[cfg.cel] && COOL[cfg.cel] ? cfg.cel : "saute" : p.k % 2 ? "saute" : "poing");
+        else geste(p, p.k % 2 ? "saute" : "poing");
+      }
+    }
+    const P = (x, y, off, d, h, tz, hf, v) => ({ x: x + sn(PI + off) * d, y: y + cs(PI + off) * d, h, tx: x, ty: y, tz, hf, v });
+    function vues() {
+      const p = porte, s = sn(t * 2.3) * 0.03;
+      if (ph === 0) return [P(0, 1, -0.5 + t * 0.2, 13 - t * 1.1, 2.6 + s, 1.7, 0.2 + t * 0.02, 0.55)];
+      if (ph === 2) return [P(p.x, p.y, 0.3, 5.2, 2 + s, 1.6, 0.5, 0.56)];
+      if (ph === 1 || ph === 3) {
+        const u = t - (ph === 1 ? T1 : T3);
+        if (u < 1.5) return [P(p.x, p.y, 0.18, 5.4, 1.3 + s, 1.9, 0.42, 0.6)];
+        return [P(p.x, p.y, 0.35, 4.2, 1.3 + s, 2.05, 0.62, 0.62), P(p.x, p.y, -1.05, 6.2, 2.2, 1.7, 0.44, 0.58), P(0, 1, PI * 0 + 0.1, 14, 6.5, 1.2, 0.24, 0.56)];
+      }
+      return [P(0, 1, 0.5 * sn((t - T4) * 0.5), 10.5, 2.4 + s, 1.6, 0.27, 0.57)];
+    }
+    function boucle(n) {
+      if (fini) return;
+      raf = requestAnimationFrame(boucle);
+      const dt = cl((n - lt) / 1e3, 0, 0.05);
+      lt = n;
+      if (t < DUR + 60) pas2(dt);
+      if (fl > 0) fl -= dt * 2.2;
+      Rendu.cine(T, { kits: [cfg.kit, cfg.kit], age: cfg.age || 1, ag: ph ? 1 : 0.4, fl: ph ? 9 : 3, flash: Math.max(0, fl), avant: (q) => podium(q, cfg.c1, cfg.c2, t, cfg.n) }, dt, vues());
+    }
+    const sort = () => {
+      if (fini) return;
+      fini = 1;
+      cancelAnimationFrame(raf);
+      removeEventListener("resize", rz);
+      el.remove();
+      Son.silence();
+      fin && fin();
+    }, rz = () => Rendu.taille();
+    addEventListener("resize", rz);
+    bt.onclick = sort;
+    Son.ambiance(0.12);
+    raf = requestAnimationFrame(boucle);
+    return { el, sort, get t() {
+      return t;
+    } };
+  }
+  return { fete, choisir, pas, dessiner, finir, plans, cam, geste, aller, tourner, monde, ceremonie, COOL, COURSE, GLISSE };
+})();
+if (typeof module !== "undefined") module.exports = Cine;

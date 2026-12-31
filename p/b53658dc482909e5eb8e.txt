@@ -1,0 +1,264 @@
+"use strict";
+const Neuf = (() => {
+  const C = Car, S = () => C.S, E = (t) => Vis.esc(String(t != null ? t : "")), cl = (v, a, b) => v < a ? a : v > b ? b : v, pl = (n, m) => n + " " + m + (n > 1 ? "s" : "");
+  let U = {}, X = {}, der = {};
+  const hx = (h) => {
+    let s = String(h || "#888").replace("#", "");
+    if (s.length === 3) s = [...s].map((c) => c + c).join("");
+    const n = parseInt(s, 16) || 0;
+    return [n >> 16 & 255, n >> 8 & 255, n & 255];
+  }, mix = (a, b, t) => {
+    const p = hx(a), q = hx(b);
+    return "#" + p.map((v, i) => Math.round(v + (q[i] - v) * t).toString(16).padStart(2, "0")).join("");
+  }, lum = (h) => Vis.lum(mix(h, h, 0)), ecart = (a, b) => {
+    const p = hx(a), q = hx(b);
+    return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+  };
+  const RUB = (co) => [["e", "Équipe", co ? ["e", "p", "t", "z"] : ["e", "t", "z"]], ["m", "Saison", ["m", "o", "k"]], ["j", "Accueil", ["j"]], ["v", "Vie", ["v"]], ["f", "Moi", co ? ["f", "c", "r", "s"] : ["f", "p", "c", "r", "s"]]];
+  const IC = { e: '<path d="M8.2 3.5 3.6 6l1.9 4.2 2-.9V20h9V9.300l2 .9L20.400 6l-4.600-2.500C15 5.200 13.700 6 12 6S9 5.200 8.200 3.500z"/>', m: '<path d="M7.500 4h9v5.200a4.500 4.500 0 0 1-9 0zM7.500 6H4.200c0 2.900 1.200 4.700 3.700 4.900M16.500 6h3.300c0 2.900-1.200 4.700-3.700 4.900M12 13.700V17M8.500 20.200c0-2 1.400-3.200 3.500-3.200s3.500 1.200 3.500 3.200z"/>', v: '<path d="M4 11.200 12 4.500l8 6.700V20H4zM12 17.200s-3.100-1.700-3.100-3.700a1.700 1.700 0 0 1 3.100-1 1.700 1.700 0 0 1 3.100 1c0 2-3.100 3.700-3.100 3.700z"/>', f: '<circle cx="12" cy="8.200" r="3.900"/><path d="M4.500 20.200c.6-4 3.500-6.200 7.500-6.200s6.900 2.200 7.500 6.200z"/>' };
+  const rub = (t, co) => RUB(co).find((r) => r[2].includes(t)) || RUB(co)[2];
+  function barre(t, co) {
+    const s = S(), ici = rub(t, co)[0], nm = Courrier.nonlus(), B = { f: !co && s.pts > 0 ? s.pts : 0, v: nm };
+    return `<nav class="nvb" aria-label="Rubriques">${RUB(co).map(([k, n, T]) => `<button data-a="tab" data-v="${T.includes(der[k]) ? der[k] : T[0]}"${k === ici ? ' aria-current="page"' : ""} class="${k === "j" ? "mil" : ""}">${k === "j" ? `<span class="ecm">${X.cc || X.c ? Vis.ecu(X.c) : ""}</span>` : `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`}${B[k] ? `<b class="pst" aria-label="${B[k]}">${B[k] > 99 ? "99+" : B[k]}</b>` : ""}<small>${n}</small></button>`).join("")}</nav>`;
+  }
+  const sousnom = () => {
+    const s = S(), { co, cc, c } = X;
+    return co && (!cc || s.en.ph === "off") ? "Entraîneur, sans club" : `${E(c.n)}${C.prem0() ? "" : " · " + Appels.court(C.etage())}${co ? " · entraîneur" : s.pret ? " · prêt" : ""}`;
+  };
+  function tete(t, r) {
+    const s = S(), { co, cc, c, g } = X, N = Object.fromEntries(U.TABS);
+    return `<header class="tete nvt"><div class="t1">${U.visage({ cls: "" })}<div><h1>${E(s.me.fn + " " + s.me.ln)}</h1><span class="puce">${co && (!cc || s.en.ph === "off") ? "" : Vis.ecu(c)}<span>${sousnom()}</span></span></div><div class="gen"${co ? ' aria-label="Ta réputation d’entraîneur"' : ""}><b>${g}</b><small>${C.age()} ans</small></div><button class="rouage" data-a="menu" aria-label="Menu">${U.ico.c}</button></div></header>${r[2].length > 1 ? `<nav class="tete colle nvs"><div class="tabs" role="tablist">${r[2].map((k) => `<button role="tab" aria-selected="${k === t}" data-a="tab" data-v="${k}">${co && k === "p" ? "Entraîner" : N[k]}${!co && k === "p" && s.pts > 0 ? ` <i class="pst2">${s.pts > 999 ? "999+" : s.pts}</i>` : ""}</button>`).join("")}</div></nav>` : '<div class="nvs0 tete"></div>'}`;
+  }
+  function page(t, corps, x) {
+    X = x;
+    const r = rub(t, x.co);
+    der[r[0]] = t;
+    const h = corps();
+    return `${t === "j" ? "" : tete(t, r)}<main class="${t === "j" ? "nvj" : ""}">${h}</main>${barre(t, x.co)}`;
+  }
+  const PLA = { GB: [0.5, 0.9], DG: [0.14, 0.7], DD: [0.86, 0.7], DC: [0.5, 0.74], DLG: [0.12, 0.62], DLD: [0.88, 0.62], MDC: [0.5, 0.6], MC: [0.5, 0.5], MG: [0.16, 0.46], MD: [0.84, 0.46], MOC: [0.5, 0.36], AG: [0.18, 0.24], AD: [0.82, 0.24], BU: [0.5, 0.16], AT: [0.5, 0.22] };
+  function tableau(x, y, w, h, fo, moi, c1) {
+    const L = String(fo || "4-3-3").match(/\d+/g) || ["4", "3", "3"], n = L.length;
+    let d = "";
+    const p = (u, v, c, r = 2.3) => `<circle cx="${(x + 4 + u * (w - 8)).toFixed(1)}" cy="${(y + 4 + v * (h - 8)).toFixed(1)}" r="${r}" fill="${c}"/>`;
+    d += p(0.5, 0.93, "#fff");
+    L.forEach((q, i) => {
+      const k = +q, v = 0.76 - i * (0.62 / Math.max(1, n - 1));
+      for (let j = 0; j < k; j++) d += p(k === 1 ? 0.5 : 0.12 + j * 0.76 / (k - 1), v, "#fff");
+    });
+    const m = PLA[moi] || [0.5, 0.5];
+    return `<g><rect x="${x + 2}" y="${y + 3}" width="${w}" height="${h}" rx="2.500" fill="#000" opacity=".28"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2.500" fill="#e9ecef"/><rect x="${x + 3}" y="${y + 3}" width="${w - 6}" height="${h - 6}" rx="1.500" fill="#1f8a55"/><g fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".9"><path d="M${x + 3} ${y + h / 2}h${w - 6}"/><circle cx="${x + w / 2}" cy="${y + h / 2}" r="${w * 0.14}"/><path d="M${x + w * 0.3} ${y + 3}v${h * 0.12}h${w * 0.4}v-${h * 0.12}M${x + w * 0.3} ${y + h - 3}v-${h * 0.12}h${w * 0.4}v${h * 0.12}"/></g>${d}${p(m[0], m[1], "#ffd21f", 3.8)}</g>`;
+  }
+  const coupe = (x, y, h, i) => {
+    const w = h * 0.62, g = ["#f4c531", "#dfe3e8", "#e0a052"][i % 3], o = mix(g, "#5a3c00", 0.42);
+    return `<g fill="none" stroke="${o}" stroke-width="${h * 0.07}"><path d="M${x - w * 0.4} ${y - h * 0.88}c-${w * 0.36} 0-${w * 0.3} ${h * 0.36} ${w * 0.12} ${h * 0.38}M${x + w * 0.4} ${y - h * 0.88}c${w * 0.36} 0 ${w * 0.3} ${h * 0.36}-${w * 0.12} ${h * 0.38}"/></g><path d="M${x - w * 0.42} ${y - h}h${w * 0.84}c0 ${h * 0.42}-${w * 0.2} ${h * 0.58}-${w * 0.34} ${h * 0.63}v${h * 0.17}h${w * 0.2}v${h * 0.08}h-${w * 0.56}v-${h * 0.08}h${w * 0.2}v-${h * 0.17}c-${w * 0.14}-${h * 0.05}-${w * 0.34}-${h * 0.21}-${w * 0.34}-${h * 0.63}z" fill="${g}"/><path d="M${x + w * 0.08} ${y - h}h${w * 0.34}c0 ${h * 0.42}-${w * 0.2} ${h * 0.58}-${w * 0.34} ${h * 0.63}z" fill="${o}" opacity=".45"/><rect x="${x - w * 0.34}" y="${y - h * 0.13}" width="${w * 0.68}" height="${h * 0.13}" fill="#3a2a1a"/>`;
+  };
+  const ballon = (x, y, r) => `<ellipse cx="${x + 1}" cy="${y + r}" rx="${r * 0.9}" ry="${r * 0.18}" fill="#000" opacity=".3"/><circle cx="${x}" cy="${y}" r="${r}" fill="#f4f5f7"/><g fill="#23262d"><path d="M${x} ${y - r * 0.38}l${r * 0.36} ${r * 0.27}-${r * 0.14} ${r * 0.42}h-${r * 0.44}l-${r * 0.14}-${r * 0.42}z"/><path d="M${x - r * 0.98} ${y - r * 0.2}l${r * 0.36} ${r * 0.05} ${r * 0.04} ${r * 0.42}-${r * 0.3} ${r * 0.16}a${r} ${r} 0 0 1-${r * 0.1}-${r * 0.63}zM${x + r * 0.98} ${y - r * 0.2}l-${r * 0.36} ${r * 0.05}-${r * 0.04} ${r * 0.42} ${r * 0.3} ${r * 0.16}a${r} ${r} 0 0 0 ${r * 0.1}-${r * 0.63}zM${x - r * 0.32} ${y - r * 0.94}l${r * 0.32} ${r * 0.2} ${r * 0.32}-${r * 0.2}a${r} ${r} 0 0 0-${r * 0.64} 0zM${x - r * 0.5} ${y + r * 0.86}l${r * 0.16}-${r * 0.3}h${r * 0.68}l${r * 0.16} ${r * 0.3}a${r} ${r} 0 0 1-${r} 0z"/></g><path d="M${x + r * 0.2} ${y - r * 0.98}a${r} ${r} 0 0 1 0 ${r * 1.96}a${r * 1.2} ${r * 1.2} 0 0 0 0-${r * 1.96}z" fill="#000" opacity=".16"/>`;
+  function maillot(x, y, k, o, nom, num) {
+    const m = k.m, n = k.n === "transparent" ? "#fff" : k.n, b = mix(m, "#000", lum(m) > 0.6 ? 0.1 : 0.24), h = mix(m, "#fff", 0.2), d = "M-21 1C-12 7 12 7 21 1L43 9 72 45 51 60 43 47 45 126C22 131-22 131-45 126L-43 47-51 60-72 45-43 9z", nl = Math.max(1, nom.length), tn = Math.min(19, 86 / (nl * 0.47));
+    return `<g transform="translate(${x} ${y})"><path d="M0-15v7M0-15a4 4 0 1 1 4-4" fill="none" stroke="#cfd4db" stroke-width="2" stroke-linecap="round"/><path d="M-30 6C-14-6 14-6 30 6" fill="none" stroke="#a9733f" stroke-width="5" stroke-linecap="round"/><path d="${d}" transform="translate(5 6)" fill="#000" opacity=".3"/><path d="${d}" fill="${m}"/><path d="M43 9 72 45 51 60 43 47zM45 126C36 128 27 129.400 18 130L25 66 43 47z" fill="${b}"/><path d="M-43 9-72 45-65.500 49.700-38 13z" fill="${h}" opacity=".7"/><path d="M-72 45-51 60-48.600 56.200-69.400 41.500zM72 45 51 60 48.600 56.200 69.400 41.500z" fill="${n}" opacity=".9"/><path d="M-21 1C-12 7 12 7 21 1" fill="none" stroke="${n}" stroke-width="3.400"/><path d="M-26 62C-30 86-28 108-33 126M30 60C26 84 31 104 27 127" fill="none" stroke="${b}" stroke-width="1.600" opacity=".55"/><text id="nvn" y="32" text-anchor="middle" font-family="Anton,Roboto,Arial,sans-serif" font-size="${tn.toFixed(1)}" fill="${n}">${E(nom)}</text><text id="nvm0" y="101" text-anchor="middle" font-family="Anton,Roboto,Arial,sans-serif" font-size="64" fill="${n}">${E(num)}</text></g>`;
+  }
+  function veste(x, y, ini) {
+    return `<g transform="translate(${x} ${y})"><path d="M0-15v7M0-15a4 4 0 1 1 4-4" fill="none" stroke="#cfd4db" stroke-width="2" stroke-linecap="round"/><path d="M-20 0-43 9-60 92-43 96-41 60-43 128H43L41 60 43 96 60 92 43 9 20 0 0 40z" transform="translate(5 6)" fill="#000" opacity=".3"/><path d="M-20 0-43 9-60 92-43 96-41 60-43 128H43L41 60 43 96 60 92 43 9 20 0 0 40z" fill="#262b38"/><path d="M-20 0 0 52 20 0 9-4H-9z" fill="#f4f5f7"/><path d="M-5 4h10l-2 8 5 34-8 9-8-9 5-34z" fill="var(--club)"/><path d="M-20 0 0 52-6 70-30 24-24 18zM20 0 0 52 6 70 30 24 24 18z" fill="#333a4b"/><circle cy="82" r="2.200" fill="#11141b"/><circle cy="100" r="2.200" fill="#11141b"/><text x="24" y="60" text-anchor="middle" font-family="Anton,Arial,sans-serif" font-size="11" fill="#d9dde6">${E(ini)}</text></g>`;
+  }
+  function valise(x, y) {
+    return `<ellipse cx="${x}" cy="${y}" rx="52" ry="4" fill="#000" opacity=".3"/><path d="M${x - 14} ${y - 64}v-10h28v10" fill="none" stroke="#2b2f3a" stroke-width="4"/><rect x="${x - 46}" y="${y - 64}" width="92" height="64" rx="7" fill="#e8a23a"/><path d="M${x + 18} ${y - 64}h21a7 7 0 0 1 7 7v50a7 7 0 0 1-7 7h-21z" fill="#c07d1d"/><path d="M${x - 30} ${y - 64}v64M${x + 30} ${y - 64}v64" stroke="#7d4a12" stroke-width="4"/><g transform="translate(${x - 6} ${y - 34}) rotate(-8)"><rect x="-14" y="-9" width="28" height="18" rx="2" fill="#f4f5f7"/><path d="M-9-3H9M-9 2H3" stroke="#2b6cb0" stroke-width="2.200"/></g>`;
+  }
+  const POSTE = (x, y, w, h, r = 0) => `<g transform="rotate(${r} ${x + w / 2} ${y + h / 2})"><rect x="${x + 1.5}" y="${y + 2.5}" width="${w}" height="${h}" fill="#000" opacity=".25"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#ffe27a"/></g>`;
+  function casier(o) {
+    const a0 = o.a, a = lum(a0) < 0.1 ? mix(a0, "#ffffff", 0.16) : a0, mur = mix(a, "#000000", 0.5), fd = mix(a, "#000000", 0.62), cote = mix(a, "#ffffff", 0.08), bois = "#c9945c", bois2 = "#8f5f33", W = 360, H = 276;
+    let s = "";
+    if (o.fo) {
+      const b = mix(a, "#f3eee6", 0.8), b2 = mix(b, "#000000", 0.09);
+      s += `<rect width="${W}" height="${H}" fill="${b}"/><g fill="${b2}">`;
+      for (let r = 0; r < 16; r++) {
+        for (let k = 0; k < 9; k++) {
+          if ((k * 7 + r * 5) % 4 === 0) s += `<rect x="${k * 46 - (r % 2 ? 23 : 0) + 1}" y="${r * 15 + 1}" width="44" height="13"/>`;
+        }
+      }
+      s += `</g><g stroke="${mix(b, "#000000", 0.13)}" stroke-width="1">`;
+      for (let r = 1; r < 16; r++) s += `<path d="M0 ${r * 15}H${W}"/>`;
+      s += `</g><rect y="150" width="${W}" height="92" fill="${mix(a, "#000000", 0.12)}"/><rect y="150" width="${W}" height="5" fill="${mix(a, "#ffffff", 0.25)}"/><rect x="104" y="70" width="256" height="13" fill="${bois}"/><rect x="104" y="80" width="256" height="4" fill="${bois2}"/><g fill="#5a5f69">${[128, 172, 224, 266, 318].map((x) => `<path d="M${x - 3} 75h6v7a3 3 0 0 1-6 0z"/>`).join("")}</g>`;
+    } else s += `<defs><linearGradient id="nvA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mix(a, "#000000", 0.36)}"/><stop offset="1" stop-color="${fd}"/></linearGradient><linearGradient id="nvL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3d0" stop-opacity=".62"/><stop offset="1" stop-color="#fff3d0" stop-opacity="0"/></linearGradient></defs><rect width="${W}" height="${H}" fill="${mur}"/><rect width="92" height="242" fill="${mix(a, "#000000", 0.2)}"/><path d="M14 0h2v242h-2zM52 0h2v242h-2z" fill="${mix(a, "#000000", 0.34)}"/><rect x="92" width="12" height="242" fill="${cote}"/><rect x="102" width="3" height="242" fill="${mix(a, "#000000", 0.4)}"/><rect x="105" width="245" height="242" fill="url(#nvA)"/><rect x="350" width="10" height="242" fill="${mix(a, "#000000", 0.12)}"/><rect x="105" y="70" width="245" height="3" fill="#fff6dc"/><path d="M105 73h245l-26 150H131z" fill="url(#nvL)"/>`;
+    if (!o.fo) s += `<rect x="105" y="60" width="245" height="10" fill="${bois}"/><rect x="105" y="67" width="245" height="3" fill="${bois2}"/>`;
+    else s += `<rect x="104" y="58" width="256" height="8" fill="${bois}"/><rect x="104" y="64" width="256" height="3" fill="${bois2}"/>`;
+    s += `<rect y="238" width="${W}" height="38" fill="${o.fo ? "#6d7078" : "#1b1d24"}"/><rect y="238" width="${W}" height="10" fill="#000" opacity=".25"/>`;
+    const n = o.tro;
+    if (n) {
+      const k = Math.min(3, n);
+      for (let i = 0; i < k; i++) s += coupe(134 + i * 24, 58, [40, 34, 30][i], i);
+    } else s += `<path d="M116 57.500h64" stroke="#fff" stroke-opacity=".28" stroke-width="1.500" stroke-dasharray="3 4"/>`;
+    s += `<g><rect x="212" y="19" width="42" height="39" rx="2" fill="#7c5230"/><rect x="216" y="23" width="34" height="31" fill="#cfe6f3"/>${(o.fam || []).slice(0, 4).map((f, i, L) => {
+      const x = 233 + (i - (L.length - 1) / 2) * 8.4, h = f[1] ? 0 : 3.5;
+      return `<path d="M${x - 5.5} 54v-5a5.500 5.500 0 0 1 11 0v5z" fill="${f[2]}"/><circle cx="${x}" cy="${39 + h}" r="3.900" fill="${f[0]}"/><path d="M${x - 3.9} ${38 + h}a3.900 3.900 0 0 1 7.800 0z" fill="#1b1512"/>`;
+    }).join("")}</g>`;
+    s += ballon(312, 40.5, 17);
+    s += o.vac ? `<path d="M196 84v7M196 84a4 4 0 1 1 4-4" fill="none" stroke="#cfd4db" stroke-width="2" stroke-linecap="round"/><path d="M160 108 196 91l36 17z" fill="none" stroke="#a9733f" stroke-width="5" stroke-linejoin="round"/>` : o.co ? veste(196, 101, o.ini) : maillot(196, 101, o.kit, o, o.nom, o.num);
+    s += tableau(280, 90, 62, 76, o.sys, o.pos, a);
+    s += `<g><rect x="287" y="188" width="50" height="50" rx="3" fill="#000" opacity=".28"/><rect x="285" y="185" width="50" height="50" rx="3" fill="#f7f8fa"/><path d="M285 188a3 3 0 0 1 3-3h44a3 3 0 0 1 3 3v12h-50z" fill="${mix(a, "#000000", 0.05)}"/><g fill="#9aa1ab"><rect x="295" y="181.500" width="3" height="7" rx="1.500"/><rect x="322" y="181.500" width="3" height="7" rx="1.500"/></g><text x="310" y="197" text-anchor="middle" font-family="Roboto,Arial,sans-serif" font-weight="700" font-size="9.500" fill="${lum(a) > 0.6 ? "#111" : "#fff"}">${E(o.mois)}</text><text x="310" y="228" text-anchor="middle" font-family="Anton,Roboto,Arial,sans-serif" font-size="24" fill="#1b1b1b">${E(o.jour)}</text></g>`;
+    s += `<rect x="104" y="246" width="256" height="9" fill="${bois}"/><rect x="104" y="253" width="256" height="4" fill="${bois2}"/><path d="M122 257h9v19h-9zM330 257h9v19h-9z" fill="#3a3d46"/>`;
+    if (o.vac) s += valise(196, 246);
+    else {
+      const b = o.bo || "#f1f1ee", b2 = mix(b, "#000000", 0.28);
+      s += [0, 1].map((i) => `<g transform="translate(${124 + i * 30} 246)"><path d="M0-14c5-2 9-2 12 0 1 5 6 7 15 9 3 .6 4 2 4 5H-1c-1-5 0-9 1-14z" fill="${b}"/><path d="M12-14c1 5 6 7 15 9 3 .6 4 2 4 5H18C12-3 9-8 9-14.600z" fill="${b2}" opacity=".55"/><path d="M-1 0h32v2H-1z" fill="#22252d"/></g>`).join("");
+    }
+    s += `<g transform="translate(240 246) rotate(-10)"><rect x="-10" y="-34" width="20" height="35" rx="3.500" fill="#14161c"/><rect x="-8" y="-31" width="16" height="28" rx="1.500" fill="${o.nm ? "#4aa8ff" : "#39424f"}"/>${o.nm ? '<path d="M-5-25h10v7h-6l-3 3v-3h-1z" fill="#fff"/>' : ""}</g>`;
+    return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${s}</svg>`;
+  }
+  const MO = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+  function famille() {
+    try {
+      const F = Famille.F().L || [];
+      const L = F.filter((q) => !q.m && !q.dc).slice(0, 4).map((q) => [q.peau || S().me.peau, (q.a || 40) > 14, q.c || "#5f6b7d"]);
+      if (L.length) return L;
+    } catch (e) {
+    }
+    const p = S() ? S().me.peau : "#8a5a3a";
+    return [[p, 1, "#7a1f3d"], [p, 1, "#1f5f4a"], [p, 0, "#40407a"]];
+  }
+  const couleur = () => document.documentElement.style.getPropertyValue("--club") || "#c70101";
+  function hero(ph, f, reg) {
+    const s = S(), { co, cc, c, g } = X, na = f && (f.na || f.c === "N" || f.c === "T"), opp = f ? U.equ(f) : null, eq = na ? U.natC(s.me.nat) : c, kit = U.kit(eq, f && f.h === 0 && opp && opp.c1 ? opp.c1 : void 0), d = f ? f.d : s.d || "", n = (s.tro || []).length, nm = Courrier.nonlus(), num = na && s.nu && s.nu.n && s.nu.n.A ? s.nu.n.A : s.me.num, vac = ph === "ete", fo = !C.prem0() && !co;
+    const o = { a: couleur(), fo, co, vac, kit, nom: (s.me.dos || s.me.ln).toUpperCase().slice(0, 12), num, ini: s.me.fn[0] + s.me.ln[0], tro: n, fam: famille(), sys: co ? s.en && s.en.f || "4-3-3" : s.tac && s.tac.f && C.prem0() ? s.tac.f : "4-3-3", pos: co ? "" : s.slot, mois: d ? MOI(d) : "", jour: d ? +d.slice(8, 10) : "", nm, bo: Boutique.soulier(s.sty.ten) && vac ? Boutique.soulier(s.sty.ten) : s.sty.bo || "#f1f1ee" };
+    const ob = (k, a, v, t, l = "") => `<button class="ob ob-${k}" data-a="${a}" data-v="${v}" aria-label="${E(l || t)}">${t ? `<span class="sc">${t}</span>` : ""}</button>`;
+    return `<section class="ves"><header class="plq"><button class="plm" data-a="tab" data-v="f" aria-label="Ton profil">${U.visage({ cls: "" })}<span class="pln"><b>${E(s.me.fn + " " + s.me.ln)}</b><small>${sousnom()}</small></span><span class="gen"${co ? ' aria-label="Ta réputation d’entraîneur"' : ""}><b>${g}</b><small>${C.age()} ans</small></span></button><button class="rouage" data-a="menu" aria-label="Menu">${U.ico.c}</button></header><div class="cas">${casier(o)}<canvas id="nvm" aria-hidden="true"></canvas>${ob("tro", "tab", "r", n ? pl(n, "trophée") : "à remplir", n ? pl(n, "trophée") + ", voir mes récompenses" : "Étagère vide, voir les récompenses")}${ob("fam", "sub", "v:vie", "famille", "Ma vie et ma famille")}${ob("bal", "tab", "p", !co && s.pts > 0 ? pl(s.pts > 999 ? 999 : s.pts, "point") : "séance", !co && s.pts > 0 ? pl(s.pts, "point") + " à dépenser, progresser" : "Progresser")}${ob("mai", co ? "tab" : "num", co ? "f" : "", "", co ? "Mon profil" : "Mon numéro")}${ob("tab", "tab", "e", "compo", "La composition de l’équipe")}${ob("cal", "tab", "m", "", "Mes matchs")}${ob("cra", "sub", "v:bou", "boutique", "La boutique")}${ob("tel", "sub", "v:mes", nm ? pl(nm, "message") : "téléphone", nm ? pl(nm, "nouveau message").replace("nouveau message", "message non lu") : "Mes messages")}${ob("moi", "sub", "v:x", "", "Changer de style")}${reg ? `<button class="pin" data-a="nv" data-v="reg"><b>${reg}</b> à régler</button>` : ""}</div></section>`;
+  }
+  const MOI = (d) => MO[+d.slice(5, 7) - 1] || "";
+  function toi() {
+    const c = document.querySelector("#nvm"), s = S();
+    if (!c || !s) return;
+    const co = X.co, ph = s.ph, vi = ph === "ete" || ph === "fini" || co && s.en && s.en.ph === "off";
+    let k = vi ? U.ville() : Plateau.surv(X.c);
+    if (co && !vi) k = Entr.tenue ? Entr.tenue() : k;
+    const p = Plateau.moi({ kit: k, capu: vi || co ? 0 : +s.sty.capu || 0 });
+    p.acc = vi ? p.acc : { ...U.accs(), bo: "#f1f1ee" };
+    k = { ...k, nu: s.me.num };
+    try {
+      Rendu.mannequin(c, { ...p, nom: "", num: "" }, k, 3.28);
+    } catch (e) {
+      if (window.console) console.error("casier", e);
+    }
+  }
+  const champ = (c, g) => {
+    let k = c.c1 || "#5d6470", b = c.c2 || "#fff";
+    return { k, t: lum(k) > 0.6 ? "#14161a" : "#fff" };
+  };
+  function affiche(J, f) {
+    const s = S(), a = U.moiEq(f), b = U.equ(f), h = f.h !== 0, x = h ? a : b, z = h ? b : a, q = a.pays ? { ...U.natC(a.pays), ...a } : a, w = b.pays ? { ...U.natC(b.pays), ...b } : b, cx = h ? q : w, cz = h ? w : q, kx = champ(cx), kz = champ(cz);
+    if (ecart(kx.k, kz.k) < 70) {
+      const n = h ? cz : cx, alt = n.c2 && ecart(n.c2, h ? kx.k : kz.k) > 70 ? n.c2 : lum(kx.k) > 0.5 ? "#1c2333" : "#f1f3f5";
+      if (h) Object.assign(kz, champ({ c1: alt }));
+      else Object.assign(kx, champ({ c1: alt }));
+    }
+    const e = C.etatMatch();
+    const A = J.act(e);
+    Presence.evenement(f);
+    const cote = (c, k, d) => {
+      const n = E(c.n), t = `<span class="rd">${Vis.ecu(c)}</span><b class="${c.n.length > 13 ? "lo" : c.n.length > 8 ? "mo" : ""}">${n}</b>`;
+      return c.i !== void 0 && c.j ? `<button class="cp ${d}" style="--k:${k.k};--t:${k.t}" data-a="club" data-v="${c.i}" aria-label="Effectif : ${n}">${t}</button>` : `<div class="cp ${d}" style="--k:${k.k};--t:${k.t}">${t}</div>`;
+    }, en = Math.round(s.fo), ce = en >= 70 ? "#1ea55b" : en >= 45 ? "#e8a02c" : "#df4040";
+    return `<section class="c afm"><div class="cps">${cote(x, kx, "g")}${cote(z, kz, "d")}<span class="ou">${f.h === 2 ? "terrain neutre" : f.h ? "à domicile" : "à l’extérieur"}, ${U.an(f.d)}</span></div><div class="l1">${J.tag(f)}</div><div class="li l2">${J.etat(e)}<span class="ene" aria-label="Énergie ${en}"><small>Énergie ${en}</small><i><s style="width:${en}%;background:${ce}"></s></i></span></div>${J.mot(f, e)}<button class="gb go" data-a="${A.m[1]}" data-v="">${A.m[0]}</button><div class="tr3">${[...A.d, ...A.t ? [A.t] : []].map((q2) => `<button data-a="${q2[1]}" data-v="${q2[2]}">${q2[0]}</button>`).join("")}</div></section>`;
+  }
+  function fil() {
+    const s = S();
+    if (!s.sea || !s.sea.cal) return "";
+    const P = s.res.map((r, i) => [r, i]).filter(([r]) => r.d && !r.co).slice(-6), N = s.sea.cal.slice(s.sea.i, s.sea.i + 7);
+    if (!P.length && !N.length) return "";
+    const eq = (r) => r.na ? { pays: r.na, n: r.na } : r.nat && typeof r.o === "string" ? { pays: r.o, n: r.o } : r.o >= 0 && M_(r.o) ? M_(r.o) : { n: "?", s: "?", c1: "#8a8f98", c2: "#fff", i: 0 };
+    return `<section class="fil" aria-label="Le fil de la saison"><h2>Le fil de la saison</h2><div class="flr">${P.map(([r, i]) => `<button data-a="feuil" data-v="${i}" class="pa" aria-label="Feuille de match">${Vis.ecu(eq(r))}<b class="${r.v > 0 ? "v" : r.v < 0 ? "d" : "n"}">${r.gf}–${r.ga}</b></button>`).join("")}${N.map((f, i) => {
+      const b = f.o < 0 && !f.na ? { n: "?", s: "?", c1: "#8a8f98", c2: "#fff", i: 0 } : U.equ(f);
+      const t = `${Vis.ecu(b)}<b>${i ? U.jd(f.d) : "Prochain"}</b>`;
+      return b.j ? `<button data-a="club" data-v="${b.i}" class="${i ? "ve" : "ic"}" aria-label="Effectif : ${E(b.n)}">${t}</button>` : `<div class="${i ? "ve" : "ic"}">${t}</div>`;
+    }).join("")}</div></section>`;
+  }
+  const M_ = (i) => Monde.W.c[i];
+  const ouv = (k) => {
+    const o = S().opt.pli || {};
+    return o[k] === void 0 ? k === "nouv" || k === "cou" : !!o[k];
+  };
+  function pli(k, h, mot) {
+    if (!h) return "";
+    const t = (h.match(/<h2>([\s\S]*?)<\/h2>/) || [0, ""])[1], o = ouv(k), q = h.replace(/<h2>[\s\S]*?<\/h2>/, "").replace(/^<section class="c([^"]*)"/, '<section class="c pli$1"');
+    return q.replace(/^(<section[^>]*>)/, `$1<button class="plt0" data-a="nv" data-v="pli:${k}" aria-expanded="${o}"><b>${t}</b>${mot && !o ? `<small>${mot}</small>` : ""}<i></i></button><div class="plc"${o ? "" : " hidden"}>`).replace(/<\/section>$/, "</div></section>");
+  }
+  const nb = (h) => (h.match(/<section\b/g) || []).length, regler = (h) => h ? `<div id="regler" class="reg"><h2>À régler</h2>${h}</div>` : "";
+  const titre = (t, x = "") => `<div class="tit"><h1>${t}</h1>${x ? `<p>${x}</p>` : ""}</div>`;
+  function accueil(J) {
+    const s = S();
+    if (Entr.on()) {
+      const e = J.evC();
+      const h2 = Entr.jouer();
+      let f2 = null;
+      if (s.en.ph === "sai") try {
+        f2 = Entr.prochain();
+      } catch (x) {
+      }
+      return hero("coach", f2, nb(e)) + (e ? regler(e) : "") + h2;
+    }
+    const ev = J.ev(), n0 = nb(ev);
+    if (s.ph === "fini") return hero("fini", null, n0) + regler(ev) + (s.rt ? J.retraite() : "") + J.fin();
+    if (s.ph === "bilan") return hero("bilan", null, n0) + titre("La saison est finie", U.sais(s.y) + ", les comptes sont faits.") + J.bilan() + regler(ev) + J.etatC();
+    if (s.ph === "ete" || s.ph === "hiver") return hero(s.ph, null, n0) + titre(s.ph === "ete" ? "C’est l’été" : "C’est l’hiver", s.ph === "ete" ? "Le casier est vide, le téléphone sonne." : "Dans le vestiaire, on parle surtout de départs.") + J.merc() + regler(ev) + J.nouv();
+    const pr = J.prop();
+    if (Base.du()) {
+      const b = J.base();
+      return hero("match", null, nb(ev + pr)) + b + regler(ev + pr) + fil() + pli("cat", J.cat(), motCat()) + pli("pros", J.pros(), motPros()) + pli("etat", J.etatC(), motEtat()) + pli("nouv", J.nouv(), "");
+    }
+    const f = C.preparer();
+    if (!f) {
+      J.avancer();
+      return accueil(J);
+    }
+    const av = J.avant(f), h = ev + pr + av + J.aff(), A = affiche(J, f);
+    return hero("match", f, nb(h)) + A + regler(h) + fil() + J.mes() + J.vid() + J.grp() + pli("cou", J.cou(), "") + pli("cat", J.cat(), motCat()) + pli("pros", J.pros(), motPros()) + pli("etat", J.etatC(), motEtat()) + pli("nouv", J.nouv(), "") + pli("suite", J.suite(), "Tes cinq matchs d’après");
+  }
+  const motCat = () => C.prem0() ? "" : Appels.court(C.etage()), motPros = () => {
+    const a = S().apl;
+    return a && a.g ? pl(a.g, "appel") + ", " + pl(a.m || 0, "match").replace("matchs", "matchs") : "Pas encore appelé";
+  }, motEtat = () => `Énergie ${Math.round(S().fo)}, moral ${Math.round(S().mo)}, ${S().pro ? "coach" : "éducateur"} ${Math.round(S().co)}`;
+  function creation(cr) {
+    const M_c = cr.k >= 0 ? Monde.D.clubs[cr.k] : null, a = M_c ? M_c[3] : "#c70101", c = M_c ? { c1: M_c[3], c2: M_c[4] } : { c1: "#c70101", c2: "#ffffff" }, k = U.kit(c), o = { a: lum(a) > 0.7 ? lum(c.c2) < 0.6 ? c.c2 : "#1f2a44" : a, fo: 1, kit: k, nom: (cr.dos || cr.ln || "").trim().toUpperCase().slice(0, 12) || "TON NOM", num: cr.num, tro: 0, fam: [[cr.peau, 1, "#7a1f3d"], [cr.peau, 1, "#1f5f4a"], [cr.peau, 0, "#40407a"]], sys: "4-3-3", pos: cr.pos, mois: MO[(+cr.mo || 1) - 1], jour: cr.jo, nm: 0, bo: "#f1f1ee" };
+    Promise.resolve().then(() => {
+      const q = document.querySelector("#nvm");
+      if (!q || S()) return;
+      const kk = Plateau.surv({ c1: c.c1, c2: c.c2 });
+      try {
+        Rendu.mannequin(q, { num: "", nom: "", dos: "", moi: 1, peau: cr.peau, chev: C.CHEV[cr.chev] || cr.chev, sty: cr.sty, ech: 0.86, acc: { bo: "#f1f1ee" } }, kk, 3.28);
+      } catch (e) {
+        if (window.console) console.error("casier", e);
+      }
+    });
+    return `<div class="ves cr0"><div class="cas">${casier(o)}<canvas id="nvm" aria-hidden="true"></canvas></div></div>`;
+  }
+  function vif(cr) {
+    const n = document.querySelector("#nvn"), m = document.querySelector("#nvm0");
+    if (n) {
+      const t = (cr.dos || cr.ln || "").trim().toUpperCase().slice(0, 12) || "TON NOM";
+      n.textContent = t;
+      n.setAttribute("font-size", Math.min(19, 86 / (t.length * 0.47)).toFixed(1));
+    }
+    if (m) m.textContent = cr.num;
+  }
+  function apres(t) {
+    if (t === "j") toi();
+    const f = document.querySelector(".flr"), i = f && f.querySelector(".ic");
+    if (i) f.scrollLeft = Math.max(0, i.offsetLeft - f.offsetLeft - f.clientWidth / 2 + i.offsetWidth / 2);
+  }
+  function ac(v) {
+    if (v === "reg") {
+      const r = document.querySelector("#regler");
+      if (r) r.scrollIntoView({ behavior: Rendu.calme ? "auto" : "smooth", block: "start" });
+      return;
+    }
+    if (v.startsWith("pli:")) {
+      const k = v.slice(4), o = S().opt;
+      o.pli = { ...o.pli || {}, [k]: ouv(k) ? 0 : 1 };
+      U.garder();
+      U.page();
+    }
+  }
+  return { brancher: (u) => {
+    U = u;
+  }, page, accueil, creation, vif, apres, ac, toi };
+})();
+if (typeof module !== "undefined") module.exports = Neuf;

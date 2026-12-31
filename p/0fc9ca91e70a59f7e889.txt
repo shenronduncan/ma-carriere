@@ -1,0 +1,275 @@
+"use strict";
+const Base = (() => {
+  const C = Car, M = Monde, S = () => C.S, W = () => M.W, R = () => Math.random(), cl = (v, a, b) => v < a ? a : v > b ? b : v, E = (t) => Vis.esc(String(t)), ri = (a, b) => Math.floor(a + R() * (b - a + 1)), pk = (a) => a[Math.floor(R() * a.length)];
+  const actif = () => !!(S() && S().bas), nomE = (e) => e === "pro" ? "l’équipe première" : e.length < 2 ? "l’équipe " + e : "les " + e;
+  function partir(faire, w) {
+    const s = S();
+    if (s.bas || !s.sea || s.sea.clos) return false;
+    const b = s.sea, d = s.d;
+    const e0 = C.etage(), j0 = s.jc;
+    s.bas = { e: e0, sea: b, n: 0, w: w || "" };
+    s.eqs = null;
+    faire();
+    C.vestiaire(e0, j0);
+    C.saison();
+    const n = s.sea;
+    n.i = n.cal.findIndex((f) => f.d >= d);
+    if (n.i < 0) n.i = n.cal.length;
+    n.hiv = b.hiv;
+    n.tv = b.tv;
+    for (const c of ["JC", "YE", "YC"]) if (n.cal.some((f, i) => i < n.i && f.c === c)) {
+      for (let i = n.cal.length - 1; i >= n.i; i--) if (n.cal[i].c === c) n.cal.splice(i, 1);
+      n.vie[c] = 0;
+    }
+    C.date();
+    return true;
+  }
+  function du() {
+    const s = S(), b = s.bas;
+    if (!b || s.ph !== "saison" || s.swp) return null;
+    const z = b.sea;
+    while (z.cal[z.i] && (z.cal[z.i].c === "N" || z.cal[z.i].c === "T")) z.i++;
+    const f = z.cal[z.i], m = s.sea.cal[s.sea.i];
+    if (!f || m && f.d > m.d || !m && false) return null;
+    return f;
+  }
+  function dedans(g) {
+    const s = S(), k = { sea: s.sea, eqi: s.eqi, catr: s.catr, d: s.d, fl: s.fl.puni, jc: s.jc, eqs: s.eqs, slot: s.slot, nq: s.nq };
+    s.sea = s.bas.sea;
+    s.eqi = null;
+    s.catr = null;
+    s.vu = 1;
+    let r = null;
+    try {
+      r = g();
+    } finally {
+      s.bas.sea = s.sea;
+      s.sea = k.sea;
+      s.eqi = k.eqi;
+      s.catr = k.catr;
+      s.d = k.d;
+      s.fl.puni = k.fl;
+      s.jc = k.jc;
+      s.eqs = k.eqs;
+      s.slot = k.slot;
+      s.nq = k.nq;
+      s.vu = 0;
+    }
+    return r;
+  }
+  const prochain = () => du() ? dedans(() => {
+    const f = C.preparer();
+    return f ? { f, e: C.etage(), L: S().sea.L } : null;
+  }) : null;
+  function sans() {
+    const s = S();
+    if (!du()) return null;
+    return dedans(() => {
+      const f = C.preparer();
+      if (!f) return null;
+      f.dc = "hors";
+      f.wy = "Tu joues avec une autre équipe en ce moment.";
+      const r = C.simuler();
+      if (r) r.e = "ret";
+      return r;
+    });
+  }
+  function rattraper(tout) {
+    let r = null, n = 0;
+    const s = S();
+    if (!s.bas) return 0;
+    while (n < 90) {
+      const z = s.bas.sea;
+      if (!tout && !du()) break;
+      if (tout) {
+        while (z.cal[z.i] && (z.cal[z.i].c === "N" || z.cal[z.i].c === "T")) z.i++;
+        if (!z.cal[z.i]) break;
+        r = dedans(() => {
+          const f = C.preparer();
+          if (!f) return null;
+          f.dc = "hors";
+          f.wy = "Tu joues avec une autre équipe en ce moment.";
+          const x = C.simuler();
+          if (x) x.e = "ret";
+          return x;
+        });
+      } else r = sans();
+      if (!r) break;
+      n++;
+    }
+    return n;
+  }
+  function ranger(k) {
+    const s = S(), t = C.cumul(k.st);
+    if (t.m) s.his.push({ y: s.y, k: k.k0, e: k.e, L: k.L.id, d: k.L.d, pr: 0, rg: 0, mi: 1, m: t.m, mn: t.mn, b: t.b, p: t.p, n: Math.round(t.n / t.m * 100) / 100, hm: t.hm, cj: t.cj, cr: t.cr, st: {}, nat: C.cumul(k.st, ["N", "T"]), ac: Palma.abrege(k.st), nu: s.me.num, g: C.general(), g0: k.deb.g, val: C.valeur() });
+  }
+  function revenir() {
+    const s = S(), b = s.bas;
+    if (!b) return false;
+    if (s.swp) {
+      ranger(s.swp.sea);
+      s.swp = null;
+      s.bas = null;
+      s.eqi = null;
+      s.catr = null;
+      s.eqs = null;
+      s.nq = null;
+      C.date();
+      return true;
+    }
+    rattraper();
+    const eb = C.etage(), jb = s.jc, d = s.d, z = b.sea, k = s.sea;
+    ranger(k);
+    s.bas = null;
+    s.eqi = null;
+    s.catr = null;
+    s.eqs = null;
+    s.sea = z;
+    while (z.cal[z.i] && z.cal[z.i].d < d) z.i++;
+    if (s.ph === "saison") {
+      for (const f of z.cal.slice(z.i)) if (f.c === "N" && k.cal.some((q, i) => i < k.i && q.c === "N" && q.d === f.d)) f.nul = 1;
+      for (let i = z.cal.length - 1; i >= z.i; i--) if (z.cal[i].nul) z.cal.splice(i, 1);
+    }
+    C.vestiaire(eb, jb);
+    C.date();
+    return true;
+  }
+  function appeler() {
+    const s = S(), b = s.bas;
+    if (!b || s.swp || !du()) return null;
+    s.swp = { sea: s.sea, eqi: s.eqi, catr: s.catr, d: s.d, nu: s.me.num, jc: s.jc };
+    s.sea = b.sea;
+    s.eqi = null;
+    s.catr = null;
+    s.eqs = null;
+    const f = C.preparer();
+    C.date();
+    return f;
+  }
+  function rentrer() {
+    const s = S(), k = s.swp;
+    if (!k) return;
+    if (!s.bas) {
+      s.swp = null;
+      return;
+    }
+    s.bas.sea = s.sea;
+    s.sea = k.sea;
+    s.eqi = k.eqi;
+    s.catr = k.catr;
+    s.jc = k.jc;
+    s.eqs = null;
+    if (s.nu) {
+      s.nu.t = s.k + ":" + C.etage();
+      s.me.num = k.nu;
+      s.nq = null;
+    }
+    s.swp = null;
+    C.date();
+  }
+  function fermer(depart) {
+    const s = S(), b = s.bas;
+    if (!b) return;
+    if (s.swp) rentrer();
+    if (!depart) rattraper(1);
+    const z = b.sea, c = W().c[z.k0], t = C.cumul(z.st);
+    let rg = 0;
+    if (!depart) dedans(() => {
+      const T = C.tableau();
+      rg = T.findIndex((q) => q.i === z.k0) + 1;
+      if (z.e === "pro") s.mesB = { L: z.L.id, d: z.L.d, tab: T };
+      if (rg === 1 && t.m >= 5) C.trophee(z.e === "pro" ? C.comp("L", z.L) : Coupes.nom("Y", z.L.id, z.e), "L");
+    });
+    if (t.m) s.his.push({ y: s.y, k: z.k0, e: z.e, L: z.L.id, d: z.L.d, pr: 0, rg, nb: 0, m: t.m, mn: t.mn, b: t.b, p: t.p, n: Math.round(t.n / t.m * 100) / 100, hm: t.hm, cj: t.cj, cr: t.cr, st: {}, nat: C.cumul(z.st, ["N", "T"]), ac: Palma.abrege(z.st), nu: s.me.num, g: C.general(), g0: z.deb.g, val: C.valeur() });
+    s.bas = null;
+    s.catr = null;
+  }
+  function descendreJ(w) {
+    const s = S(), i = C.cat();
+    if (s.pro || s.bas || i < 1) return null;
+    const e = C.etage();
+    if (!partir(() => {
+      s.catr = i - 1;
+    }, w)) return null;
+    return `Tu joues maintenant avec les ${C.CATS[i - 1]}. Avant chacun de tes matchs, tu suis celui des ${e}. Quatre bons matchs, et tu remontes.`;
+  }
+  function apres(r) {
+    const s = S(), b = s.bas;
+    if (!b || b.vol || s.pro || r.nat || r.lv !== s.sea.e) return null;
+    b.n++;
+    if (r.mn && r.n >= 7.2) b.n += 0.6;
+    const L = s.res.filter((x) => x.lv === s.sea.e && x.mn).slice(-4), n = L.length ? L.reduce((a, x) => a + x.n, 0) / L.length : 0;
+    if (L.length >= 4 && n >= 6.9 && b.n >= 4 && R() < 0.6 || b.n >= 9) {
+      const e = b.e;
+      revenir();
+      s.fl.rem = { e, m: Math.round(b.n), n: Math.round(n * 10) / 10 };
+      s.mo = cl(s.mo + 8, 0, 100);
+      s.co = cl(Math.max(s.co, 48), 0, 100);
+      return `Tu remontes avec les ${e} : tu as regagné ta place.`;
+    }
+    return null;
+  }
+  function carteRem(gb, ca) {
+    const s = S(), q = s.fl.rem;
+    if (!q) return "";
+    const p = q.e === "pro", w = p ? (C.club().k || { n: "Le coach" }).n : "Ton éducateur";
+    return ca(p ? "Tu remontes avec les pros" : "Tu remontes avec les " + q.e, "", `<div class="ech"><span class="ici">${p ? "Pros" : q.e}</span></div><p class="dit">${p ? "« Prends tes affaires : tu reviens dans mon vestiaire dès aujourd’hui. »" : q.vol ? "« Content de te revoir. Ta place dans le vestiaire n’a pas bougé, on reprend où on en était. »" : "« Tu as fait ce que je voulais voir. Demain, tu t’entraînes de nouveau avec nous. »"}</p><p class="s">${E(w)}${q.n ? `. Tes derniers matchs en bas : note ${String(q.n).replace(".", ",")}` : ""}.</p>${gb("Je suis prêt", "rmo")}`);
+  }
+  function carte(gb, ca, aff) {
+    const s = S(), q = prochain();
+    if (!q) return "";
+    const n = nomE(q.e);
+    return `<section class="c"><h2>D’abord, le match de ton équipe de base</h2><p class="s">${s.pro ? "Tu es descendu jouer " + (Appels.NOM[s.eqi] || ["", "", ""])[2] : "Tu es descendu avec les " + C.etage()}, mais ${n} ${/^les/.test(n) ? "jouent" : "joue"} avant toi.</p>${aff(q.f, `<time>${q.f.h === 2 ? "neutre" : q.f.h ? "domicile" : "extérieur"}</time>`)}<p class="s" style="text-align:center">${E(q.f.c === "L" ? C.comp("L", q.L) : Coupes.nom(q.f.c, q.L.id, q.e))}${q.f.j ? " · Journée " + q.f.j : q.f.r !== void 0 ? " · " + C.tourN({ c: q.f.c, r: q.f.r, L: q.L.id }) : ""}</p>${gb("Suivre le match", "bsv")}${gb("Voir juste le résultat", "bsr", "", "al pt")}</section>`;
+  }
+  let mi = 0;
+  function direct(r, fin, o = {}) {
+    clearInterval(mi);
+    const v = document.createElement("div"), a = r.nat ? { pays: S().me.nat, n: M.D.pays[S().me.nat][0] } : W().c[r.k], b = r.nat ? { pays: r.o, n: M.D.pays[r.o][0] } : W().c[r.o], h = r.h !== 0, X = h ? [a, b] : [b, a], evs = (r.bt || []).slice().sort((x, y) => x[0] - y[0]);
+    v.className = "dir0";
+    v.innerHTML = `<div class="dirs"><div>${Vis.ecu(X[0])}<b>${E(X[0].n)}</b></div><strong id="dsc">0 - 0</strong><div>${Vis.ecu(X[1])}<b>${E(X[1].n)}</b></div></div><div class="dirt"><i><s id="dba"></s></i><b id="dmn">1’</b></div><ol class="dirl" id="dli"></ol>`;
+    let m = 0, g = [0, 0], k = 0;
+    const $ = (q2) => v.querySelector(q2), L = [["Le match commence.", 1], ...o.calme ? [] : [[pk(["Grosse occasion, le gardien sort une main ferme.", "Une frappe passe tout près du poteau.", "Le ballon ne sort plus du milieu."]), ri(8, 34)], ["C’est la mi-temps.", 45], [pk(["Le rythme monte, le public pousse.", "Un carton jaune, le match se tend.", "Le coach fait deux changements d’un coup."]), ri(56, 82)]]].sort((x, y) => x[1] - y[1]);
+    let q = 0;
+    const dit = (t, c) => {
+      const l = document.createElement("li");
+      l.className = c || "";
+      l.innerHTML = t;
+      $("#dli").prepend(l);
+    }, pas = () => {
+      m += 1;
+      while (q < L.length && L[q][1] <= m) dit(`<em>${L[q][1]}’</em>${E(L[q++][0])}`);
+      while (k < evs.length && evs[k][0] <= m) {
+        const e = evs[k++], moi = e[2] === 0, cote = moi === h ? 0 : 1;
+        g[cote]++;
+        $("#dsc").textContent = g[0] + " - " + g[1];
+        $("#dsc").classList.remove("bat");
+        void $("#dsc").offsetWidth;
+        $("#dsc").classList.add("bat");
+        dit(`<em>${e[0]}’</em><b>But ${E(Scn.de(X[cote].n))}</b>${e[1] ? " · " + E(e[1]) : ""}`, moi ? "pour" : "contre");
+      }
+      $("#dmn").textContent = Math.min(90, m) + "’";
+      $("#dba").style.width = Math.min(100, m / 90 * 100) + "%";
+      if (m >= 91) {
+        clearInterval(mi);
+        dit(`<b>Terminé${r.tab ? ", " + r.tab + " aux tirs au but" : ""}</b>`);
+        if (fin) fin(v);
+      }
+    };
+    v.lancer = () => {
+      clearInterval(mi);
+      mi = setInterval(() => {
+        if (!v.isConnected) {
+          clearInterval(mi);
+          return;
+        }
+        pas();
+      }, o.vite || 95);
+    };
+    v.finir = () => {
+      while (m < 91) pas();
+    };
+    return v;
+  }
+  return { carteRem, actif, partir, du, prochain, sans, rattraper, revenir, appeler, rentrer, fermer, descendreJ, apres, carte, direct, nomE };
+})();
+if (typeof module !== "undefined") module.exports = Base;

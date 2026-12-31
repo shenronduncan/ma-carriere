@@ -1,0 +1,179 @@
+"use strict";
+const Conseils = (() => {
+  const C = Car, M = Monde, S = () => C.S, W = () => M.W, R = () => Math.random(), cl = (v, a, b) => v < a ? a : v > b ? b : v, ri = (a, b) => Math.floor(a + R() * (b - a + 1)), pk = (a) => a[Math.floor(R() * a.length)], E = (t) => Vis.esc(String(t)), pl = (n, m, p) => n + " " + (n > 1 ? p || m + "s" : m), v1 = (n) => (Math.round(n * 10) / 10).toFixed(1).replace(".", ",");
+  const peut = () => {
+    const s = S();
+    return !!s && (s.pro || C.cat() >= 4);
+  };
+  const chef = () => {
+    if (C.prem0()) return C.club().k;
+    const c = C.club(), h = M.hz(c.i, C.cat(), 3), f = M.FO || ["4-3-3"], k = c.k || { f: "4-3-3", f2: "4-4-2" };
+    return { n: Scn.perso("e2").n, ou: Math.round(48 + h * 34), f: k.f, f2: f[Math.floor(M.hz(c.i, C.cat(), 9) * f.length)] || k.f2, ph: -1 };
+  };
+  function valeur(f) {
+    const J = (S().jc || []).slice();
+    let t = 0, moi = 0;
+    for (const p of C.slots(f)) {
+      if (p === S().slot && !moi) {
+        moi = 1;
+        continue;
+      }
+      let b = -1, v = 99;
+      for (let i = 0; i < J.length; i++) {
+        const d = (M.APT[p] || M.APT.MC)[J[i].p] - J[i].d * 0.35;
+        if (d < v) {
+          v = d;
+          b = i;
+        }
+      }
+      if (b < 0) break;
+      J.splice(b, 1);
+      t -= v;
+    }
+    return t / 11;
+  }
+  const ecart = (f) => valeur(f) - valeur(S().tac.f);
+  const niv = () => C.etage() === "pro" ? 4 : Math.max(4, C.cat()), AUT = [1, 5, 8, 4, 2, 3], PARTI = () => S().rcp || [], cle = (c, q) => S().y + ":" + c + ":" + (niv() * 10 + q);
+  function un(c, q, t) {
+    const lv = niv() * 10 + q, h = (i) => M.hz(W().y, c.i, lv, i), pro = niv() >= 6, a = (pro ? 19 : C.ACAT[niv()] - 1) + Math.round(h(21) * (pro ? 2 : 1)), p = q < 3 ? [9, 6, 7][q] : AUT[Math.floor(h(22) * AUT.length)], na = (M.ligue(c.L) || { p: c.p || "fr" }).p, n = Stats.nomFixe(c, lv), b0 = C.nivJ(a, c.r), g = Math.round(cl(q < 3 ? b0 + 4 - q * 1.5 + h(41) * 3 : b0 + 3.5 - (q - 3) * 1.2 + h(41) * 4, 30, 82)), pot = Math.round(cl(g + 3 + Math.pow(h(23), 1.8) * 20, g + 2, 94)), j = t.j, mm = Math.round(j * (0.8 + 0.2 * h(3))), de = p < 4 || p === 4, bu = q < 3 ? Math.floor(t.bp * [0.3, 0.16, 0.09][q] * (0.7 + 0.6 * h(4)) + h(5)) : Math.floor(mm * (de ? 0.05 : 0.12) * h(6) * 1.6), pd = q < 3 ? Math.floor(t.bp * [0.08, 0.2, 0.13][q] * (0.7 + 0.6 * h(6)) + h(7)) : Math.floor(mm * (de ? 0.07 : 0.16) * h(7) * 1.6);
+    return { v: "y" + q, q, n, c: c.i, p, a, g, pot, na, m: mm, b: bu, pd, no: mm ? cl(6.72 + (bu + pd * 0.8) / mm * 0.75 + (h(8) - 0.4) * 0.4 + (de ? (1.35 - t.enc / Math.max(1, j)) * 0.18 : 0), 6, 8.6) : 0 };
+  }
+  function ligneDe(c, T) {
+    var _a;
+    const t = T && T.find((x) => x.i === c.i);
+    if (t) return { j: t.j, bp: t.bp, enc: (_a = t.bc) != null ? _a : t.j * 1.3 };
+    const j = Math.max(1, S().sea.i > 2 ? Math.round(S().sea.i * 0.7) : 1);
+    return { j, bp: Math.round(j * (1.1 + (c.r - 60) * 0.012 + M.hz(c.i, S().y, 31) * 0.6)), enc: j * (1.7 - (c.r - 60) * 0.01) };
+  }
+  function liste(z, po) {
+    const s = S(), moi = C.club(), T = C.etage() === "pro" ? null : C.tableau(), ici = T ? new Set(T.map((t) => t.i)) : new Set(M.equipes(moi.L, moi.d)), pays = (c) => (M.ligue(c.L) || { p: c.p }).p, p0 = pays(moi);
+    let L = z === "l" ? [...ici].map((i) => W().c[i]) : W().c.filter((c) => c.d === 0 && !ici.has(c.i) && (z === "p" ? pays(c) === p0 : pays(c) !== p0 && M.ligue(c.L) && Math.abs(c.r - moi.r) < 16 && c.r > 58));
+    if (z === "m") L = L.map((c) => [M.hz(c.i, s.y * 50 + Math.floor(s.sea.i / 6), 61), c]).sort((a, b) => a[0] - b[0]).slice(0, 18).map((x) => x[1]);
+    const o = [], pa = PARTI();
+    for (const c of L) {
+      if (!c || c.i === s.k) continue;
+      const t = ligneDe(c, T);
+      for (let q = 0; q < 6; q++) {
+        if (pa.includes(cle(c.i, q))) continue;
+        const x = un(c, q, t);
+        if (po === "" || po === void 0 || po === null || x.p === +po) o.push(x);
+      }
+    }
+    return o.sort((a, b) => b.g + b.pot * 0.25 + b.no * 2 - a.g - a.pot * 0.25 - a.no * 2).slice(0, 24);
+  }
+  const trouver = (v) => {
+    const [c, q] = v.split(":").map(Number), k = W().c[c];
+    if (!k) return null;
+    const T = C.etage() === "pro" ? null : C.tableau();
+    return un(k, q, ligneDe(k, T));
+  };
+  function arguments_(x) {
+    const n = Math.round(Appels.niveau(Math.min(7, niv()))), moy = x.m ? (x.b + x.pd) / x.m : 0, J = C.etage() === "pro" ? C.club().j.filter((j) => j.p === x.p).map((j) => j.o) : (S().jc || []).filter((j) => j.p === x.p).map((j) => n + j.d), be = J.length < 2 || x.g > Math.max(...J) - 1;
+    return [
+      ["but", x.p < 5 ? "Il ne perd presque aucun duel" : "Il est décisif", x.p < 5 ? x.no >= 6.9 : moy >= 0.45, x.p < 5 ? `Note moyenne ${v1(x.no)} en ${pl(x.m, "match")}.` : `${pl(x.b, "but")} et ${pl(x.pd, "passe")} en ${pl(x.m, "match")}.`],
+      ["pot", "Il va devenir très fort", x.pot >= cl(C.club().r - 4, 78, 86), x.pot >= 88 ? "Potentiel immense." : x.pot >= 80 ? "Beau potentiel." : "Potentiel moyen pour ce club."],
+      ["bes", "On a besoin de lui à ce poste", be, be ? J.length < 2 ? "Vous êtes trop peu nombreux à ce poste." : "Il serait déjà le meilleur du groupe à ce poste." : "Vous avez déjà mieux à ce poste."],
+      ["niv", "Il est déjà au niveau", x.g >= n - 1, C.etage() === "pro" ? `Il est à ${x.g}. Pour un jeune du groupe pro, il faut environ ${n}.` : `Il est à ${x.g}, ton équipe à ${n}.`],
+      ["pay", "Il parle la même langue que nous", x.na === S().me.nat || x.na === (M.ligue(C.club().L) || {}).p, x.na === S().me.nat ? "Il vient de ton pays." : x.na === (M.ligue(C.club().L) || {}).p ? "Il est d’ici." : "Il faudrait un traducteur."]
+    ];
+  }
+  const compte = () => {
+    const s = S();
+    return s.y * 1e3 + s.sea.i;
+  }, attente = () => {
+    const s = S();
+    return s.rcq ? 99 : cl((s.rct || 0) - compte(), 0, 6);
+  };
+  function chance(x, ok) {
+    const s = S(), n = Appels.niveau(Math.min(7, niv())), moi = C.club(), c = W().c[x.c], loin = (M.ligue(c.L) || {}).p !== (M.ligue(moi.L) || {}).p;
+    return cl(0.33 + (x.g - n) * 0.035 + (x.pot - 82) * 0.012 + (s.co - 50) * 6e-3 + (s.di - 50) * 3e-3 + Math.min(0.12, (s.rcn || 0) * 0.04) + (moi.r - c.r) * 0.012 - (loin ? 0.08 : 0) + (s.cap ? 0.06 : 0) + (ok === 1 ? 0.17 : ok === 0 ? -0.12 : 0), 0.03, 0.94);
+  }
+  function conseiller(v, k) {
+    const s = S(), x = trouver(v);
+    if (!x || attente()) return null;
+    const a = arguments_(x).find((z) => z[0] === k) || arguments_(x)[0], ok = a[2] ? 1 : 0, p = chance(x, ok), n = ri(2, 3);
+    s.rcq = { ...x, p0: p, at: n, k, ok };
+    s.rct = compte() + 6;
+    if (!ok) s.co = cl(s.co - 1, 0, 100);
+    else s.co = cl(s.co + 1, 0, 100);
+    return { x, ok, arg: a, n, p };
+  }
+  function semaine() {
+    const s = S(), q = s.rcq;
+    if (!q || --q.at > 0) return null;
+    s.rcq = null;
+    const c = W().c[q.c], moi = C.club(), L = [], f = Math.cbrt(q.p0), non = (w, t) => {
+      L.push([w, 0, t]);
+      s.rcr = { x: q, L, ok: 0 };
+      return { t: `${q.n} (${c.n}) ne viendra pas : ${t.charAt(0).toLowerCase() + t.slice(1)}`, o: "Réponse du recruteur" };
+    };
+    if (R() > f) return non("Le recruteur", pk(q.g < Appels.niveau(Math.min(7, niv())) - 3 ? ["Il le trouve encore trop juste."] : ["Il l’a vu passer à côté de son match.", "Il préfère un autre profil à ce poste."]));
+    L.push(["Le recruteur", 1, pk(["Il a rempli deux pages de notes. Que du bien.", "Il est resté jusqu’à la fin, sous la pluie.", "« Ton œil est bon », a-t-il dit au coach."])]);
+    if (R() > f) return non(c.n, pk(["Son centre refuse de le laisser partir.", "Son centre vient de le prolonger.", "Son centre demande beaucoup trop."]));
+    L.push([c.n, 1, pk(["Son centre accepte, contre une indemnité de formation.", "Son centre ne peut pas le retenir."])]);
+    if (R() > f) return non(q.n, pk(["Il veut rester près de sa famille.", "Il préfère jouer chaque semaine là où il est.", "Il a choisi un autre club."]));
+    L.push([q.n, 1, pk(["Il a dit oui avant la fin de la phrase.", "Il a appelé sa mère, puis il a signé.", "Il avait déjà fait son sac."])]);
+    s.rcn = (s.rcn || 0) + 1;
+    s.rcp = [...PARTI(), cle(q.c, q.q)].slice(-40);
+    s.ve = cl(s.ve + 3, 0, 100);
+    s.di = cl(s.di + 2, 0, 100);
+    s.co = cl(s.co + 2, 0, 100);
+    let j;
+    if (C.etage() === "pro") {
+      const y = s.y, p = M.gene(moi, q.p, q.g, q.a, y, q.pot);
+      p.n = q.n;
+      p.c = q.na;
+      p.e = y + 3;
+      moi.j.push(p);
+      const px = Math.max(0.1, M.valeur(p, y, c) * 0.6);
+      moi.b = Math.max(0, moi.b - px);
+      c.b += px;
+      M.note(s.mk.ph === "hiver" ? "h" : "e", p, c.i, moi.i, px, "achat");
+      M.forces();
+      j = { u: p.u, n: p.n, c: p.c };
+      s.am.push({ n: p.n, u: p.u, y });
+    } else {
+      const J = s.jc, d = cl(Math.round(q.g - C.nivJ(C.ageJ(), moi.r)), -3, 14), m = J.map((x, i) => [x, i]).filter(([x]) => x.p === q.p).sort((a, b) => a[0].d - b[0].d);
+      j = { n: q.n, p: q.p, c: q.na, u: ri(1, 1e6), d, rc: 1 };
+      if (m.length > 1) J[m[0][1]] = j;
+      else if (J.length < 30) J.push(j);
+      else J[J.length - 1] = j;
+    }
+    s.cop = s.cop || {};
+    s.cop[(C.etage() === "pro" ? "p" : "j") + j.u] = { r: 66, n: j.n };
+    s.rcr = { x: q, L, ok: 1 };
+    Proches.noter("arr", { ...j, jn: C.etage() === "pro" ? 0 : 1 }, `${q.n} arrive de ${c.n}, sur ton conseil.`);
+    return { t: `${q.n} (${c.n}) rejoint ${C.etage() === "pro" ? "le groupe pro" : Appels.NOM[C.etage()][0]} : c’est toi qui l’as conseillé.`, o: "Ta recrue arrive : " + q.n };
+  }
+  const ET = ["le recruteur", "son centre", "lui"];
+  const POT = (p) => p >= 88 ? "potentiel immense" : p >= 82 ? "gros potentiel" : p >= 75 ? "bon potentiel" : "potentiel moyen";
+  function ligne(x, at) {
+    const c = W().c[x.c];
+    return `<div class="lm rcj">${Vis.ecu(c)}<div><button class="nu lij" data-a="jou" data-v="${x.c}:y${x.q}"><b>${E(x.n)}</b></button><small>${Vis.drapeau(x.na)} ${M.PO[x.p]} · ${x.a} ans · ${E(c.n)}<br>${pl(x.m, "match")}, ${pl(x.b, "but")}, ${pl(x.pd, "passe")} · note ${v1(x.no)}<br>${POT(x.pot)}</small></div><em>${x.g}</em><button class="et ${at ? "" : "v"}" style="border:0;min-height:.8rem" data-a="rcj" data-v="${x.c}:${x.q}" ${at ? "disabled" : ""}>Conseiller</button></div>`;
+  }
+  function ecran(o) {
+    var _a;
+    const s = S(), { gb, ca, sub } = o, z = sub.rz || "l", po = (_a = sub.rp) != null ? _a : "", at = attente(), e = C.etage(), L = liste(z, po);
+    const seg = `<div class="seg">${[["l", "Ton championnat"], ["p", "Ton pays"], ["m", "Ailleurs"]].map(([k, n]) => `<button data-a="sub" data-v="rz:${k}" aria-pressed="${k === z}">${n === "Ton pays" ? "Le même pays" : n}</button>`).join("")}</div>`, pos = `<div class="gr rpo">${[["", "Tous"], ["9", "BU"], ["7", "AG"], ["8", "AD"], ["6", "MOC"], ["5", "MC"], ["4", "MDC"], ["1", "DC"], ["2", "DG"], ["3", "DD"]].map(([k, n]) => `<button class="ch" data-a="sub" data-v="rp:${k}" aria-pressed="${String(po) === k}">${n}</button>`).join("")}</div>`;
+    return ca("Conseiller un jeune d’un autre centre", `${e === "pro" ? "Il rejoindrait le groupe pro." : "Il rejoindrait " + Appels.NOM[e][0] + ", avec toi."} Le recruteur va le voir, puis son centre et lui doivent dire oui.`, `${s.rcq ? `<p class="evj"><b>Le recruteur suit ${E(s.rcq.n)}.</b> Réponse dans ${pl(Math.max(1, s.rcq.at), "match")}.</p>` : at ? `<p class="s">Tu pourras conseiller un autre joueur dans ${pl(at, "match")}.</p>` : `<p class="s">${s.rcn ? `${pl(s.rcn, "recrue arrivée", "recrues arrivées")} grâce à toi : on t’écoute mieux.` : "Un conseil tous les six matchs. S’il réussit, on t’écoutera mieux."}</p>`}${seg}${pos}${L.map((x) => ligne(x, at)).join("") || '<p class="s">Personne à ce poste pour l’instant.</p>'}`);
+  }
+  function fiche(v, gb, fx) {
+    const x = trouver(v);
+    if (!x) return "";
+    const c = W().c[x.c];
+    return `${fx("Conseiller " + E(x.n) + " ?")}<p>${M.PN[x.p]}, ${x.a} ans, ${E(c.n)} (${M.lieu(c)}). Général ${x.g}, ${POT(x.pot)}.</p><label>Ce que tu dis au coach</label>${arguments_(x).map((a) => `<button class="rai ${a[2] ? "ok" : "ko"}" data-a="rck" data-v="${v}:${a[0]}"><span><b>${a[1]}</b><small>${a[3]}</small></span><i>${Math.round(chance(x, a[2] ? 1 : 0) * 100)} %</i></button>`).join("")}${gb("Pas lui", "fermer", "", "al pt")}`;
+  }
+  function reponse(v, gb, fx) {
+    const i = v.lastIndexOf(":"), r = conseiller(v.slice(0, i), v.slice(i + 1));
+    if (!r) return "";
+    return `${fx(r.ok ? "C’est noté" : "Il fait la moue")}<p class="moi">${E(r.x.n)}. ${r.arg[1]}.</p><p class="dit">${r.ok ? pk(["Bien vu. J’envoie quelqu’un le regarder.", "Je l’avais dans un coin de la tête. On va le voir."]) : pk(["Mouais. On ira le voir, mais je ne promets rien.", "Ce n’est pas le meilleur argument. On jettera un œil."])}</p><p class="s">Réponse dans ${pl(r.n, "match")} environ. Chances : ${Math.round(r.p * 100)} %.</p>${gb("Continuer", "fermer")}`;
+  }
+  function carte(gb, ca) {
+    const s = S(), r = s.rcr;
+    if (!r) return "";
+    const c = W().c[r.x.c];
+    return ca(r.ok ? "Ta recrue arrive" : "Réponse du recruteur", "", `<div class="lm">${Vis.ecu(c)}<div><b>${E(r.x.n)}</b><small>${Vis.drapeau(r.x.na)} ${M.PO[r.x.p]} · ${r.x.a} ans · ${E(c.n)}</small></div><em>${r.x.g}</em></div>${r.L.map((l) => `<div class="et0 ${l[1] ? "" : "no0"}"><i>${l[1] ? "✓" : "✕"}</i><div><b>${E(l[0])}</b><span class="s">${E(l[2])}</span></div></div>`).join("")}<p class="s">${r.ok ? "Il s’entraîne avec vous dès demain. Il sait que c’est toi qui as donné son nom." : "Tu pourras conseiller quelqu’un d’autre dans quelques matchs."}</p>${gb("Compris", "rcx", "", "al pt")}`);
+  }
+  return { peut, chef, valeur, ecart, liste, trouver, un, arguments: arguments_, chance, conseiller, semaine, ecran, fiche, reponse, carte, attente };
+})();
+if (typeof module !== "undefined") module.exports = Conseils;

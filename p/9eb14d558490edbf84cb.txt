@@ -1,0 +1,190 @@
+"use strict";
+const Staff = (() => {
+  const C = Car, M = Monde, S = () => C.S, R = () => Math.random(), cl = (v, a2, b) => v < a2 ? a2 : v > b ? b : v, ri = (a2, b) => Math.floor(a2 + R() * (b - a2 + 1)), pk = (a2) => a2[Math.floor(R() * a2.length)], E = (t) => Vis.esc(String(t != null ? t : "")), pl = (n, m) => n + " " + m + (n > 1 ? "s" : "");
+  const PO = {
+    bras: ["Bras droit", "vie", "Il s’occupe de tout : tu gagnes du temps libre", 900],
+    sec: ["Garde du corps", "vie", "Moins d’ennuis pendant les soirées", 1100],
+    chf: ["Chauffeur", "vie", "Tu arrives reposé, et à l’heure", 650],
+    int: ["Intendante de maison", "vie", "La maison tourne : moins de disputes pour les corvées", 560],
+    nou: ["Nounou", "vie", "Tes enfants l’adorent, et toi aussi", 600],
+    pro: ["Professeur particulier", "vie", "Ta moyenne monte", 420],
+    lan: ["Professeur de langue", "vie", "Tu t’adaptes plus vite dans un nouveau pays", 380],
+    voy: ["Voyante", "vie", "Elle voit l’avenir. Le tien, ou celui du voisin", 240],
+    com: ["Chargée de communication", "ima", "Les scandales s’éteignent plus vite", 1e3],
+    sty: ["Styliste", "ima", "Tes sponsors paient mieux, et tes chaussettes vont ensemble", 850],
+    cmm: ["Responsable des réseaux", "ima", "Tu gagnes des abonnés chaque semaine", 520],
+    pho: ["Photographe", "ima", "Tes vidéos sont plus vues", 480],
+    rea: ["Réalisateur de documentaire", "ima", "Il filme tout. Ta réputation monte doucement", 1300],
+    bio: ["Biographe", "ima", "Il écrit ta vie pendant que tu la vis", 360],
+    avo: ["Avocate", "arg", "Des suspensions plus courtes", 1500],
+    cpt: ["Comptable", "arg", "Tu paies moins d’impôts, sans rien cacher", 700],
+    fin: ["Conseillère en placements", "arg", "Tes placements montent un peu plus", 950],
+    osr: ["Ostéopathe", "cor", "Tes blessures durent moins longtemps", 620],
+    med: ["Médecin personnel", "cor", "Moins de blessures", 1250],
+    som: ["Coach du sommeil", "cor", "Tu récupères mieux", 430],
+    yog: ["Professeure de yoga", "cor", "Ton moral et ton dos se tiennent droits", 340],
+    fra: ["Coach de frappe", "jeu", "Ton tir progresse plus vite", 780],
+    dri: ["Coach de dribble", "jeu", "Ton dribble progresse plus vite", 740],
+    pas: ["Coach de passe", "jeu", "Tes passes progressent plus vite", 700],
+    def: ["Coach de défense", "jeu", "Ta défense progresse plus vite", 700],
+    vit: ["Entraîneur de sprint", "jeu", "Ta vitesse progresse plus vite", 760]
+  };
+  const FA = { jeu: "Ton jeu", cor: "Ton corps", ima: "Ton image", arg: "Ton argent", vie: "Ta vie" };
+  const TR = { ponc: ["ponctuel", "Il est là avant l’heure. Avant l’avance aussi.", "Elle est là avant l’heure. Avant l’avance aussi.", 1.05], bav: ["bavard", "Il raconte tout. Même à sa boulangère.", "Elle raconte tout. Même à sa boulangère.", 0.86], gen: ["génial, mais en retard", "Il a une idée par heure, avec une heure de retard.", "Elle a une idée par heure, avec une heure de retard.", 1], cal: ["calme", "Il parle si doucement que tout le monde se tait.", "Elle parle si doucement que tout le monde se tait.", 1.06], fan: ["fan de toi", "Il connaît ton poids à la naissance.", "Elle connaît ton poids à la naissance.", 0.9], rad: ["près des sous", "Il réutilise les enveloppes.", "Elle réutilise les enveloppes.", 0.94], anc: ["ancien joueur", "Il a joué trois matchs pro. Il en parle comme de trois cents.", "Elle a joué en équipe nationale. Elle n’en parle jamais.", 1.1] };
+  const NIV = ["", "Débute", "Confirmé", "Le meilleur du métier"];
+  const FEM = ["int", "nou", "voy", "com", "avo", "fin", "yog"], HO = ["bras", "sec", "chf", "rea", "cpt", "anc"];
+  const L = () => {
+    const s = S();
+    return s.stf = s.stf || {};
+  }, a = (k) => {
+    const s = S();
+    return s && s.stf && s.stf[k] ? s.stf[k].v : 0;
+  }, qui = (k) => L()[k];
+  const PE = ["#8a5a3a", "#dba987", "#5a3825", "#c68e63", "#f1c9a5", "#7a4c34"], HA = ["#23262f", "#1f5f8a", "#7a1f3d", "#1f5f4a", "#40407a", "#8a5a12"];
+  function candidats(k) {
+    const s = S(), f = s.stc = s.stc || {}, t = f[k];
+    if (t && t.y === s.y) return t.l;
+    const p = (M.ligue(C.club().L) || { p: "fr" }).p, l = [1, 2, 3].map((v) => {
+      const x = FEM.includes(k) ? 1 : HO.includes(k) ? 0 : R() < 0.45 ? 1 : 0, n = M.nomAlea(pk([p, p, "fr", s.me.nat]), x), t2 = pk(Object.keys(TR));
+      return { n, x, v, t: t2, p: pk(PE), s: x ? pk(["long", "chignon", "tresses", "boucle"]) : pk(["court", "ras", "degrade", "court"]), c: pk(["#17110f", "#3b2416", "#7a4a22", "#8a8a90"]), b: x ? "" : pk(["", "", "courte"]), h: pk(HA), a: ri(26, 58), l: pk([0, 0, 1]), c0: prix(k, v, t2) };
+    });
+    f[k] = { y: s.y, l };
+    return l;
+  }
+  const prix = (k, v, t) => {
+    const x = PO[k][3] * [0, 1, 1.9, 3.4][v] * TR[t][3] * cl(Vie.fz(), 0.05, 1.4);
+    return x < 100 ? Math.max(8, Math.round(x / 5) * 5) : x < 1e3 ? Math.round(x / 10) * 10 : Math.round(x / 50) * 50;
+  };
+  const cout = () => Object.values(L()).reduce((x, q) => x + q.c0, 0);
+  function engager(k, i) {
+    const s = S(), q = candidats(k)[i];
+    if (!q || L()[k]) return null;
+    L()[k] = { ...q, y: s.y, r: 60, d: s.d };
+    s.stc[k].l = s.stc[k].l.filter((_, z) => z !== +i);
+    return L()[k];
+  }
+  function virer(k) {
+    const q = L()[k];
+    if (!q) return null;
+    delete L()[k];
+    return q;
+  }
+  function prime(k) {
+    const s = S(), q = L()[k], p = q && q.c0 * 4;
+    if (!q || s.ar < p || q.pr === s.y * 100 + s.sea.i) return null;
+    s.ar -= p;
+    Argent.mvt("Prime pour " + q.n.split(" ")[0], -p);
+    q.r = cl(q.r + 14, 0, 100);
+    q.pr = s.y * 100 + s.sea.i;
+    return p;
+  }
+  const PRG = { tir: "fra", dri: "dri", pas: "pas", def: "def", vit: "vit" }, prog = (f) => 1 + 0.07 * a(PRG[f] || "_"), ener = () => 1 + 0.035 * a("som") + 0.02 * a("chf") + 0.015 * a("yog"), bles = () => 1 - 0.07 * a("med") - 0.02 * a("yog"), duree = (n) => a("osr") && n > 2 ? Math.max(1, Math.round(n * (1 - 0.09 * a("osr")))) : n, susp = (n) => n > 1 && R() < 0.22 * a("avo") ? n - 1 : n, impot = () => 1 - 0.03 * a("cpt"), place = () => 0.01 * a("fin"), spon = () => 1 + 0.07 * a("sty"), nuit = () => 1 - 0.14 * a("sec"), vues = () => 1 + 0.12 * a("pho");
+  function semaine(r) {
+    var _a, _b;
+    const s = S(), v = Vie.V(), o = [], n = s.y * 100 + s.sea.i;
+    if (!Object.keys(L()).length) return o;
+    s.stn = (s.stn || 0) + 1;
+    const q = s.stn;
+    if (a("bras") && q % (8 - 2 * a("bras")) === 0) v.tl = Math.min(3, ((_a = v.tl) != null ? _a : 1) + 1);
+    if (a("com") && s.aff) s.aff.b = Math.max(0, s.aff.b - 2.5 * a("com"));
+    if (a("cmm")) v.ab = Math.round(v.ab * (1 + 16e-4 * a("cmm")) + a("cmm") * 2);
+    if (a("rea")) s.re = cl((s.re || 0) + 0.05 * a("rea"), 0, 100);
+    if (a("int") && v.cp && v.cp.e) v.cp.l = cl(v.cp.l + 0.16 * a("int"), 0, 100);
+    if (a("nou")) for (const e of v.enf || []) e.l = cl(((_b = e.l) != null ? _b : 70) + 0.25 * a("nou"), 0, 100);
+    if (a("pro") && s.etu && !s.etu.fini) s.etu.moy = Math.min(19.5, s.etu.moy + 0.022 * a("pro"));
+    const ad = Famille.F().ada;
+    if (a("lan") && ad && ad.k === s.k && ad.v < 100) ad.v = Math.min(100, ad.v + 1.2 * a("lan"));
+    if (a("yog")) s.mo = cl(s.mo + 0.22 * a("yog"), 0, 100);
+    if (a("voy")) s.mo = cl(s.mo + (R() < 0.55 ? 1 : -1) * a("voy") * 0.5, 0, 100);
+    for (const k in L()) {
+      const e = L()[k];
+      e.r = cl(e.r + (e.t === "fan" ? 0.12 : 0.04) + (r && r.v > 0 ? 0.06 : -0.03), 0, 100);
+      if (e.t === "bav" && s.aff) s.aff.b = Math.min(100, s.aff.b + 0.8);
+    }
+    if (!Famille.F().q.length && n - (s.sts || 0) > 5 && R() < 0.05) {
+      const K = Object.keys(L()), k = pk(K), e = L()[k], P = Object.keys(EV).filter((z) => (!EV[z].si || EV[z].si(k, e, K)) && (s.stv || []).indexOf(z) < 0);
+      if (P.length) {
+        const z = pk(P);
+        s.sts = n;
+        s.stv = [z, ...s.stv || []].slice(0, 7);
+        Famille.file(z, { s: k, z: pk(K.filter((x) => x !== k)) || "" });
+      }
+    }
+    return o;
+  }
+  const nn = (k) => {
+    const q = L()[k];
+    return q ? q.n.split(" ")[0] : "";
+  }, lien = (k, d) => {
+    const q = L()[k];
+    if (q) q.r = cl(q.r + d, 0, 100);
+  };
+  const EV = {
+    st_aug: { si: (k, e) => S().y > e.y, t: "La feuille de calcul", x: (k) => `${nn(k)} a préparé une présentation de onze pages. La dernière dit : « Augmentation ». Il y a une photo de ses enfants. Puis une photo de ton salaire.`, o: (k) => [["Augmenter de 15 %", "", "C’est fait. Les onze pages sont encadrées dans le bureau.", () => {
+      const q = L()[k];
+      q.c0 = Math.round(q.c0 * 1.15);
+      lien(k, 16);
+    }], ["Proposer une prime, une fois", "ar-1s", "« C’est un début », dit la page douze.", () => lien(k, 5)], ["Refuser", "mo-1", "La présentation a été renvoyée à la page un.", () => lien(k, -14)]] },
+    st_riv: { si: (k, e) => e.v > 1, t: "Une offre venue d’en face", d: 1, x: (k) => `Un autre joueur veut m’engager. Il paie plus. Il a une piscine. Je voulais t’en parler avant.`, o: (k) => [["T’aligner sur l’offre", "", "« De toute façon, je ne sais pas nager. »", () => {
+      const q = L()[k];
+      q.c0 = Math.round(q.c0 * 1.25);
+      lien(k, 20);
+    }], ["Lui dire que tu tiens à son travail", "mo+2", "Un long silence. Puis : « La piscine est froide, il paraît. »", () => {
+      if (L()[k].r < 48 && R() < 0.6) return partir(k);
+      lien(k, 8);
+    }], ["Souhaiter bonne chance", "mo-3", "Le bureau a été vidé en vingt minutes. Même la plante.", () => partir(k)]] },
+    st_dis: { si: (k, e, K) => K.length > 1, t: "Guerre au bureau", x: (k, z) => `${nn(k)} et ${nn(z)} ne se parlent plus. C’est à cause d’une place de parking. Ils communiquent par toi.`, o: (k, z) => [["Les enfermer avec des sandwichs", "mo+3", "Deux heures plus tard, ils avaient un projet commun. Et plus de sandwichs.", () => {
+      lien(k, 8);
+      lien(z, 8);
+    }], ["Donner la place à une troisième personne", "mo+2", "Ils se sont ligués contre elle. L’ambiance est excellente.", () => {
+      lien(k, 4);
+      lien(z, 4);
+    }], ["Dire à chacun qu’il a raison", "mo-2", "Ils ont comparé leurs messages.", () => {
+      lien(k, -9);
+      lien(z, -9);
+    }]] },
+    st_err: { t: "Une petite erreur", d: 1, x: (k) => `Je me suis trompé de jour, de ville et de personne. Mais l’hôtel est très bien. Tu veux des photos ?`, o: (k) => [["En rire", "mo+3", "Les photos étaient belles. C’est devenu une blague entre vous.", () => lien(k, 8)], ["Demander que ça n’arrive plus", "", "C’est noté. Sur le mauvais carnet.", () => lien(k, -3)], ["Retirer la journée de son salaire", "mo-1", "Le salaire est arrivé. Sans la journée. Sans le sourire non plus.", () => lien(k, -12)]] },
+    st_ide: { t: "L’idée de 3 h du matin", d: 1, x: (k) => `Je sais qu’il est 3 h. Mais écoute : toi, un hélicoptère, et des croissants. Je t’explique ?`, o: (k) => [["Écouter jusqu’au bout", "mo+4 fo-1", "L’hélicoptère était trop cher. Les croissants, non. Tout le vestiaire en a eu.", () => {
+      lien(k, 9);
+      S().ve = cl(S().ve + 3, 0, 100);
+    }], ["Répondre demain", "", "Demain, il n’y avait plus d’idée. Il y avait un regret.", () => lien(k, -4)]] },
+    st_ann: { t: "Un gâteau dans le couloir", x: (k) => `C’est l’anniversaire de ${nn(k)}. Personne n’y a pensé. Sauf ton téléphone, à l’instant.`, o: (k) => [["Improviser une fête", "mo+4", "Un gâteau, onze bougies, et un briquet emprunté au gardien.", () => lien(k, 15)], ["Offrir ton maillot signé", "mo+2", "Il est accroché dans son salon. À côté du mariage. Au-dessus du mariage.", () => lien(k, 11)]] },
+    st_sec: { si: (k, e) => e.t === "bav", t: "Trop de détails", x: (k) => `Un journal connaît la couleur de ton pyjama. ${nn(k)} regarde ses chaussures avec beaucoup d’intérêt.`, o: (k) => [["Une vraie discussion", "co+1", "Il y a eu des excuses. Le journal n’a plus que la taille du pyjama.", () => lien(k, 4)], ["Te séparer de cette personne", "mo-1", "Le journal a perdu sa source. Toi, tu as perdu ton pyjama : il est parti avec.", () => partir(k)], ["Acheter un pyjama à ton numéro", "mo+4 su+3", "La photo a été vue deux millions de fois. Le pyjama est en rupture.", () => lien(k, 6)]] },
+    st_voy: { si: (k) => k === "voy", t: "La vision", d: 1, x: (k) => `Je vois… un ballon. Je vois… un poteau. Je vois… du riz. Ça te parle ?`, o: (k) => [["Lui demander quel poteau", "mo+3", "« Le bon. » Elle a fermé les yeux. Puis la porte.", () => lien(k, 6)], ["Lui dire que c’est lundi, et qu’il y a du riz", "mo+4", "« Tu vois. »", () => lien(k, 3)]] },
+    st_bio: { si: (k) => k === "bio", t: "Chapitre 7", d: 1, x: (k) => `J’en suis à ton enfance. Est-ce qu’il y a eu un orage ? Un livre a besoin d’un orage.`, o: (k) => [["Inventer un orage", "mo+3", "Le chapitre s’appelle « L’Orage ». Ta mère demande lequel.", () => lien(k, 7)], ["Raconter la vérité : il faisait beau", "mo+2", "Le chapitre s’appelle « Il faisait beau ». C’est le meilleur du livre.", () => lien(k, 9)]] },
+    st_sty: { si: (k) => k === "sty", t: "La veste", x: (k) => `${nn(k)} a apporté une veste pour ce soir. Elle a des épaules. Beaucoup d’épaules. Elles passent la porte avant toi.`, o: (k) => [["La porter", "su+4 mo+3", "Trois magazines, deux moqueries, une mode. Tout le monde a des épaules, maintenant.", () => lien(k, 12)], ["Demander quelque chose de simple", "mo+1", "Un tee-shirt blanc. Il coûte plus cher que la veste.", () => lien(k, -2)]] },
+    st_gar: { si: (k) => k === "sec", t: "Très bien gardé", x: (k) => `${nn(k)} a refusé l’entrée à quelqu’un devant ta porte. C’était ta mère.`, o: (k) => [["Aller t’excuser avec des fleurs", "fa+4 mo+2", "Elle a dit : « Il fait bien son travail. » Puis elle l’a invité à manger.", () => lien(k, 6)], ["Lui donner une liste avec des photos", "mo+3", "Il l’a apprise par cœur. Il salue maintenant ton cousin par son deuxième prénom.", () => lien(k, 4)]] },
+    st_lon: { si: (k, e) => S().y - e.y >= 5, t: "Cinq ans déjà", d: 1, x: (k) => `Cinq ans que je travaille pour toi. J’ai compté : 340 cafés, 12 clés perdues, et une seule fois où tu as été à l’heure.`, o: (k) => [["Lui offrir un vrai voyage", "ar-1s mo+4", "Une carte postale est arrivée. « Il fait beau. Je pense au planning. »", () => lien(k, 22)], ["Arriver à l’heure pendant une semaine", "mo+3 fo-1", "Personne ne t’attendait. Tu as fait 5 cafés.", () => lien(k, 17)]] }
+  };
+  const partir = (k) => {
+    const q = virer(k);
+    return q ? `${q.n.split(" ")[0]} ne travaille plus pour toi.` : null;
+  };
+  for (const z in EV) Famille.EV[z] = (q) => {
+    const e = EV[z];
+    if (!L()[q.s]) return { t: "", w: "staff", x: "", o: [] };
+    return { t: e.t, w: "staff", d: e.d, x: e.x(q.s, q.z), o: e.o(q.s, q.z) };
+  };
+  const visage = (q) => Vis.face({ peau: q.p, sty: q.s, chev: q.c, barbe: q.b, lun: q.l, fem: q.x, age: q.a, haut: q.h, fond: "#dfe3ea" }), tete = (k) => {
+    const q = L()[k];
+    return q ? { n: q.n.split(" ")[0], t: PO[k][0], svg: visage(q) } : { n: "", t: "", svg: "" };
+  };
+  const et = (v) => "★".repeat(v) + "☆".repeat(3 - v);
+  function carte({ ca, gb }) {
+    const s = S(), K = Object.keys(L());
+    return (K.length ? ca("Ton équipe", `${pl(K.length, "personne")}, ${C.euro(cout())} par semaine.`, K.map((k) => {
+      const q = L()[k];
+      return `<button class="lm stl" data-a="stv" data-v="${k}"><span class="av">${visage(q)}</span><div><b>${E(q.n)}</b><small>${PO[k][0]} · ${et(q.v)}</small></div><span class="s">${q.r > 75 ? "Fidèle" : q.r > 45 ? "Bien" : "Hésite"}</span></button>`;
+    }).join("")) : "") + Object.entries(FA).map(([f, t]) => {
+      const P = Object.entries(PO).filter(([k, p]) => p[1] === f && !L()[k]);
+      return P.length ? ca(t, "", P.map(([k, p]) => `<div class="st"><div><b>${p[0]}</b><small>${p[2]}</small></div><button class="et v" style="border:0;min-height:.8rem" data-a="stc" data-v="${k}">Recruter</button></div>`).join("")) : "";
+    }).join("");
+  }
+  const feuilleC = (k, { gb, fx }) => `${fx(PO[k][0])}<p class="s">${PO[k][2]}. Trois candidats, renouvelés chaque saison.</p>${candidats(k).map((q, i) => `<div class="lm"><span class="av">${visage(q)}</span><div><b>${E(q.n)}</b><small>${NIV[q.v]} · ${et(q.v)} · ${TR[q.t][0]}</small><small>${TR[q.t][q.x ? 2 : 1]}</small><small>${C.euro(q.c0)} par semaine</small></div><button class="et v" style="border:0;min-height:.8rem" data-a="ste" data-v="${k}:${i}">Engager</button></div>`).join("")}${gb("Fermer", "fermer", "", "al pt")}`;
+  const feuilleV = (k, { gb, jau }) => {
+    const q = L()[k], s = S();
+    return `<div class="qui"><span class="av">${visage(q)}</span><div><b>${E(q.n)}</b><small>${PO[k][0]} · ${NIV[q.v].toLowerCase()}, ${TR[q.t][0]}</small></div></div><p style="margin:.14rem 0">${TR[q.t][q.x ? 2 : 1]} ${PO[k][2]}.</p>${jau("Envie de rester", q.r)}<p class="s">${C.euro(q.c0)} par semaine, depuis ${q.y}.</p>${gb("Donner une prime de " + C.euro(q.c0 * 4), "stp", k, s.ar < q.c0 * 4 || q.pr === s.y * 100 + s.sea.i ? "al" : "")}${gb("Se séparer", "stx", k, "al pt")}${gb("Fermer", "fermer", "", "al pt")}`;
+  };
+  return { PO, a, L, qui, candidats, engager, virer, prime, cout, prog, ener, bles, duree, susp, impot, place, spon, nuit, vues, semaine, carte, feuilleC, feuilleV, tete, EV };
+})();
+if (typeof module !== "undefined") module.exports = Staff;

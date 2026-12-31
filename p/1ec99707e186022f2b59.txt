@@ -1,0 +1,291 @@
+"use strict";
+const Gens = (() => {
+  const cl = (v, a, b) => v < a ? a : v > b ? b : v, R = () => Math.random(), ri = (a, b) => Math.floor(a + R() * (b - a + 1)), pk = (a) => a[Math.floor(R() * a.length)], C = Car, M = Monde, S = () => C.S, G = () => {
+    const s = S();
+    return s.lien = s.lien || { r: {}, v: {}, b: {}, am: [], n: 0 };
+  };
+  const GR = { ma: "fam", pa: "fam", so: "soeur", gf: "fam", gm: "fam", on: "fam", am: "ami", co: "ami", f2: "soeur", f3: "soeur", f4: "soeur", f5: "soeur", f6: "soeur", f7: "soeur", f8: "soeur", ch: "coach", ds: "club", di: "club", me: "club", ag: "agent", ri: "rival", cp: "cpl" };
+  const DEF = { ma: 74, pa: 66, so: 70, gf: 72, gm: 76, on: 58, am: 68, co: 52, me: 50, ag: 55, ri: 22 };
+  const sem = () => S().y * 100 + S().sea.i;
+  const liste = () => {
+    const s = S(), a = C.age(), L = ["ma", "pa", ...Foyer.ids(), "gf", "gm", "on", "am", "co", "ch"].filter((w) => !(s.dcd && s.dcd[w]));
+    if (s.pro) L.push("ds");
+    else L.push("di");
+    if (s.bl) L.push("me");
+    if (a >= 16) L.push("ag");
+    L.push("ri");
+    if (s.vie && s.vie.cp) L.unshift("cp");
+    for (const x of G().am) L.push(x.id);
+    return L;
+  };
+  const grp = (w) => /^(so|f[2-8])$/.test(w) ? Foyer.age(w) < 13 ? "soeur" : "ami" : GR[w] || "ami", nouveau = (w) => G().am.find((x) => x.id === w);
+  function lien(w) {
+    var _a, _b;
+    const s = S();
+    if (w === "ch") return s.co;
+    if (w === "ds" || w === "di") return s.di;
+    if (w === "cp") return s.vie.cp ? s.vie.cp.l : 50;
+    const n = nouveau(w);
+    if (n) return n.r;
+    return (_b = (_a = G().r[w]) != null ? _a : DEF[w]) != null ? _b : /^f[2-8]$/.test(w) ? 68 : 50;
+  }
+  function bouger(w, d) {
+    const s = S(), a = lien(w);
+    if (w === "ch") s.co = cl(s.co + d * 0.5, 0, 100);
+    else if (w === "ds" || w === "di") s.di = cl(s.di + d * 0.5, 0, 100);
+    else if (w === "cp") {
+      if (s.vie.cp) s.vie.cp.l = cl(s.vie.cp.l + d, 0, 100);
+    } else {
+      const n = nouveau(w);
+      if (n) n.r = cl(n.r + d, 0, 100);
+      else G().r[w] = cl(a + d, 0, 100);
+    }
+    return Math.round(lien(w) - a);
+  }
+  function qui(w) {
+    if (w === "cp") {
+      const c = S().vie && S().vie.cp || S().fam && S().fam.exp;
+      if (!c) return { n: "Une ancienne connaissance", t: "", svg: Vis.face({ peau: "#a9714b", sty: "chignon", chev: "#17110f", age: 28, fem: 1, haut: "#5a2a6b", fond: "#e4dcf5" }) };
+      if (!S().vie.cp) return { n: c.n.split(" ")[0], t: "Ton ex", svg: Vis.face({ peau: c.peau, sty: c.sty, chev: c.chev, age: c.a + S().y - c.y, fem: 1, haut: c.haut, fond: c.fond }) };
+      return { n: c.n.split(" ")[0], t: c.m ? "Ta femme" : c.e ? "Ta compagne" : "Ta copine", svg: Vis.face({ peau: c.peau, sty: c.sty, chev: c.chev, age: c.a + S().y - c.y, fem: 1, haut: c.haut, fond: c.fond }) };
+    }
+    const n = nouveau(w);
+    if (n) return { n: n.n, t: n.t, svg: Vis.face({ peau: n.peau, sty: n.sty, chev: n.chev, age: n.a + S().y - n.y, fem: n.x === "f", haut: n.haut, fond: n.fond }) };
+    return Scn.perso(w);
+  }
+  const boude = (w) => (G().b[w] || 0) > sem(), occupe = (w) => G().v[w] === sem();
+  const etat = (w) => {
+    const v = lien(w);
+    return boude(w) ? "Ne te répond plus" : v > 78 ? "Très proche" : v > 58 ? "Proche" : v > 40 ? "Ça va" : v > 22 ? "Distant" : "Fâché";
+  };
+  const dernier = () => S().res.filter((r) => r.mn).slice(-1)[0];
+  const SUJ = { nouv: ["Prendre des nouvelles", () => 1], match: ["Parler de ton dernier match", (w) => !!dernier() && w !== "me"], conseil: ["Demander un conseil", (w) => w !== "ri" && !(/^(so|f[2-8])$/.test(w) && Foyer.age(w) < 14)], merci: ["Dire merci", (w) => w !== "ri"], plus: [(w) => ({ ma: "Lui demander un peu d’argent", pa: "Lui demander un peu d’argent", ch: "Demander à jouer plus", ds: "Parler de ton avenir", di: "Parler de ton avenir", ag: "Lui demander de trouver un club", co: "Lui proposer du travail en plus", ri: "Le défier", me: "Demander à reprendre plus tôt", cp: "Parler de vous deux", am: "Lui confier un secret" })[w] || "Lui confier un secret", (w) => !(/^(ma|pa)$/.test(w) && S().pro) && !(/^(so|f[2-8])$/.test(w) && Foyer.age(w) < 14) && w !== "gf" && w !== "gm" && w !== "on"], excuse: ["T’excuser", (w) => lien(w) < 48 || boude(w) || w === "ch" && !!S().ec] };
+  const sujets = (w) => boude(w) ? [["excuse", "T’excuser"]] : Object.entries(SUJ).filter(([k, x]) => x[1](w)).map(([k, x]) => [k, typeof x[0] === "function" ? x[0](w) : x[0]]);
+  const TON = { g: "Gentil", d: "Drôle", f: "Froid", m: "Méchant" };
+  const PH = {
+    nouv: { g: ["Je pensais à toi. Raconte-moi ta journée.", "Ça fait longtemps, tu me manques un peu."], d: ["Je vérifie juste que tu respires encore.", "Allô, ici la star du quartier."], f: ["Ça va ? Moi, oui.", "J’ai deux minutes. Quoi de neuf ?"], m: ["J’appelle parce que je m’ennuie, c’est tout.", "Ne t’emballe pas, c’est juste par politesse."] },
+    match: { g: ["Tu as vu le match ? Dis-moi ce que tu en penses vraiment.", "J’ai pensé à toi avant le coup d’envoi."], d: ["Avoue, tu as pleuré devant mon match.", "On m’a demandé ma recette. C’est le riz."], f: ["J’ai joué. Voilà.", "Le match est passé, on n’en parle pas longtemps."], m: ["Tu n’y connais rien au foot, mais donne ton avis.", "Au moins, moi, je fais quelque chose de mes week-ends."] },
+    conseil: { g: ["J’ai besoin de ton avis. Je t’écoute.", "Tu ferais quoi à ma place ?"], d: ["Conseille-moi, comme ça j’aurai quelqu’un à accuser.", "Donne-moi un conseil, un vrai, pas un proverbe."], f: ["Tu as un avis ? Vite.", "Dis ce que tu penses, je verrai."], m: ["Même toi, tu dois bien avoir une idée.", "Donne ton avis, que je fasse le contraire."] },
+    merci: { g: ["Merci. Sans toi, je n’en serais pas là.", "Je ne le dis pas assez : merci d’être là."], d: ["Merci. Tu auras un pourcentage. Zéro, mais un pourcentage.", "Je te dois un repas. Ou douze."], f: ["Merci pour tout, à plus.", "Bon, merci."], m: ["Merci, même si tu n’as pas servi à grand-chose.", "Merci, enfin, façon de parler."] },
+    excuse: { g: ["Je t’ai mal parlé, et je m’en veux. Pardon.", "J’ai été dur avec toi. Tu ne méritais pas ça."], d: ["J’ai été nul. Encore plus nul que mon pied gauche en hiver.", "Je plaide coupable. Peine maximum : t’inviter à manger."], f: ["Désolé, voilà.", "On oublie, d’accord ?"], m: ["Je m’excuse, mais tu l’avais un peu cherché.", "Pardon si tu es trop sensible."] },
+    plus: { ma: { g: ["Maman, il me manque un peu d’argent de poche. Je te rembourserai."], d: ["Investis dans une future star. Petit billet, gros retour."], f: ["Il me faut un peu d’argent."], m: ["Tu pourrais m’aider sans faire la tête, pour une fois."] }, pa: { g: ["Papa, tu peux me dépanner ? Je note tout dans un carnet."], d: ["Papa, le Fonds d’aide aux jeunes talents, c’est toi."], f: ["J’ai besoin d’un peu d’argent."], m: ["Toi au moins, essaie de servir à quelque chose."] }, ch: { g: ["Coach, qu’est-ce que je dois améliorer pour jouer plus ?"], d: ["Coach, le banc est confortable, mais je préfère l’herbe."], f: ["Je veux jouer plus."], m: ["Si je ne joue pas, c’est que vous ne voyez rien."] }, ds: { g: ["J’aimerais savoir comment le club voit mon avenir."], d: ["Dites-moi si je dois acheter une maison ici ou une valise."], f: ["Je reste ou je pars ?"], m: ["Votre club n’a aucun projet, tout le monde le sait."] }, ag: { g: ["Tu peux regarder si un club cherche mon profil ?"], d: ["Trouve-moi un club avec du soleil et un bon cuisinier."], f: ["Trouve-moi un club."], m: ["À quoi tu sers, au juste ? Trouve-moi un club."] }, co: { g: ["On reste vingt minutes après l’entraînement, tous les deux ?"], d: ["Perdant paie le goûter : frappes de vingt mètres, tout de suite."], f: ["Entraînement en plus, ce soir."], m: ["Tu en as besoin plus que moi, alors reste après."] }, ri: { g: ["Tu joues bien en ce moment. Ça me pousse à travailler."], d: ["Prépare un mouchoir pour notre prochain match."], f: ["On se verra sur le terrain."], m: ["Tu parles beaucoup pour quelqu’un que personne ne connaît."] }, me: { g: ["Docteure, est-ce que je peux reprendre un peu plus tôt sans risque ?"], d: ["Regardez, je marche presque droit."], f: ["Je veux reprendre."], m: ["Vous êtes trop lente, j’ai des matchs, moi."] }, cp: { g: ["J’aimerais qu’on passe plus de temps ensemble."], d: ["Sur une échelle de un à dix, je suis à combien comme compagnon ?"], f: ["On fait comment, nous deux ?"], m: ["Tu te plains tout le temps, c’est fatigant."] }, am: { g: ["Je peux te dire un truc que je n’ai dit à personne ?"], d: ["Promets de ne pas rire. Bon, tu peux rire un peu."], f: ["Garde ça pour toi."], m: ["Je te le dis, mais je sais que tu vas tout répéter."] } }
+  };
+  const RE = {
+    fam: { g: ["Ça me fait plaisir de t’entendre. Ici on va bien, et ton assiette t’attend.", "Tu as la voix fatiguée. Dors, et rappelle dimanche.", "On a parlé de toi à table. En bien, rassure-toi."], d: ["Tu n’as pas changé. Continue à me faire rire, ça vaut un but.", "Je ris, mais range quand même ta chambre.", "Ah, le comique de la famille. Tu nous manques."], f: ["D’accord. Appelle quand tu auras le temps, alors.", "Tu es pressé, je vois. Une autre fois.", "Bon. Prends soin de toi."], m: ["Je t’ai changé tes couches, alors baisse d’un ton.", "Tu m’as fait de la peine. Je raccroche.", "Le foot t’a donné du souffle, pas de l’éducation."], match: { b: ["J’ai crié si fort que la voisine est venue voir.", "Ta passe, là, je l’ai racontée à tout le marché."], n: ["Ça arrive. Tu as gardé la tête haute, c’est ça que je regarde.", "Un mauvais match n’enlève rien. Mange et recommence."] }, conseil: ["Écoute deux fois, réponds une fois. Ça marche au foot aussi.", "Ne décide rien quand tu es en colère.", "Choisis des gens qui te disent la vérité, même quand elle pique."], plus: ["Tiens. Et achète à manger avec, pas des bêtises.", "C’est peu, mais c’est de bon cœur."], excuse: ["C’est oublié. Mais ne recommence pas.", "Je n’étais pas en colère, j’étais triste. Merci d’avoir appelé."] },
+    soeur: { g: ["Tu rentres quand ? J’ai appris à jongler. Trois fois.", "J’ai gardé ton lit. Enfin, j’ai mis mes peluches dessus."], d: ["Tu es bête ! Recommence !", "Je l’ai racontée à toute ma classe, personne n’a compris."], f: ["Tu parles comme un grand. C’est nul.", "Bon, moi j’ai mes dessins à finir."], m: ["Je vais le dire à maman.", "Tu es méchant. Je te rends ton maillot."], match: { b: ["Tu as gagné ! J’ai fait un dessin avec toi dessus, tu as quatre bras."], n: ["C’est pas grave. Moi aussi j’ai raté ma dictée."] }, excuse: ["D’accord, mais tu me dois une glace. Deux boules.", "Pardon accepté. Viens voir ma jonglerie."] },
+    ami: { g: ["Franchement, ça fait plaisir. On se voit quand ?", "Toi, au moins, tu n’as pas pris la grosse tête.", "Je te garde la dernière part de pizza. Dix minutes."], d: ["Je ris tout seul dans le bus, les gens me regardent.", "Tu es bête. Continue.", "Celle-là, je la note."], f: ["Ok. T’as l’air ailleurs.", "Bon, on se parle quand tu veux vraiment parler.", "D’accord, monsieur l’important."], m: ["Tu te prends pour qui ? Je te connais depuis tes chaussettes trouées.", "Garde ton mépris pour les défenseurs.", "Très bien. Trouve-toi un autre ami pour porter ton sac."], match: { b: ["Tu les as rendus fous. J’ai perdu ma voix.", "Le numéro {num}, c’est mon pote, je l’ai dit à tout le monde."], n: ["T’as raté un match, pas ta vie.", "Même les grands font des matchs comme ça. Pas souvent, mais bon."] }, conseil: ["Fais simple. Tu compliques tout quand tu stresses.", "Demande-toi ce que tu dirais à moi.", "Ne lis pas les commentaires. Jamais."], plus: ["Ça reste entre nous. Promis.", "Merci de me faire confiance. Je ne dirai rien."], excuse: ["Allez, c’est bon. Mais tu paies à manger.", "Je t’en ai voulu une semaine. Là, ça va."] },
+    coach: { g: ["J’aime qu’un joueur vienne me parler. Continue à travailler, je te regarde.", "Bon état d’esprit. Ça compte plus que tu ne crois."], d: ["Garde ton humour pour la mi-temps, on en aura besoin.", "Pas mal. Maintenant, dix tours de terrain."], f: ["Quand tu voudras vraiment parler, ma porte est ouverte.", "Je note le ton."], m: ["Dehors. Et samedi, tu regarderas le match assis.", "Personne ne me parle comme ça dans mon vestiaire.", "Tu viens de perdre plus qu’une place."], match: { b: ["Match sérieux. Refais-le trois fois et on en reparle.", "Tu as compris ce que je demandais."], n: ["Tu étais trop loin du ballon. Regarde la vidéo avant de discuter.", "Mauvais soir. La réponse, c’est à l’entraînement."] }, conseil: ["Regarde autour de toi avant de recevoir. Tout part de là.", "Moins de touches, plus de courses."], plus: ["Gagne tes duels cette semaine, et on verra samedi.", "Je préfère un joueur qui demande à un joueur qui boude."], excuse: ["J’accepte. On repart de zéro, une seule fois.", "Il fallait du courage pour venir. C’est réglé."] },
+    club: { g: ["Merci d’être venu me voir. Le club compte sur des gens comme toi.", "C’est noté. On avance ensemble."], d: ["Vous avez de l’humour. Le comptable, moins.", "Je la raconterai au conseil."], f: ["Bien. Je note que vous êtes pressé.", "Entendu."], m: ["Faites attention à ce que vous dites dans ce bureau.", "Ce genre de phrase se paie au moment des contrats."], match: { b: ["Très bon match. On m’a appelé trois fois pour me parler de vous."], n: ["Tout le monde a droit à un jour sans. Un seul."] }, conseil: ["Signez moins vite, lisez plus longtemps.", "La régularité rapporte plus que les exploits."], plus: ["Votre avenir dépend de vos dix prochains matchs.", "On a un projet pour vous, si vous restez patient."], excuse: ["N’en parlons plus.", "Je préfère ça. Au travail."] },
+    agent: { g: ["Toujours un plaisir. J’ai des appels toute la journée, mais toi, je décroche.", "Je m’en occupe dès demain matin."], d: ["Je note : soleil, cuisinier, et un miroir.", "Tu ferais un bon agent. Pour les blagues."], f: ["D’accord. Je t’envoie un message.", "Message reçu."], m: ["Je travaille pour toi, pas sous tes insultes.", "Parle-moi encore comme ça et tu négocieras tout seul."], match: { b: ["Deux recruteurs m’ont écrit pendant le match.", "Avec un match pareil, mon téléphone chauffe."], n: ["Un match moyen, ça se rattrape. Dix, ça se paie."] }, conseil: ["Ne signe jamais le jour même.", "Un club qui te veut vraiment t’appelle deux fois."], plus: ["Je passe des coups de fil. Tu auras des nouvelles à la prochaine fenêtre.", "J’ai deux idées. Laisse-moi la semaine."], excuse: ["C’est bon. On a du travail.", "Oublié. Mais je l’ai noté quelque part."] },
+    rival: { g: ["Je ne m’attendais pas à ça. Merci. Je te battrai quand même.", "Respect. On se voit sur le terrain."], d: ["Apporte aussi une chaise, tu vas passer du temps à regarder.", "Très drôle. Rendez-vous au match."], f: ["C’est tout ce que tu as ?", "On verra."], m: ["Garde ça pour le terrain, si tu arrives à me rattraper.", "Je l’imprime et je le colle dans mon casier."], match: { b: ["Pas mal. J’ai fait mieux."], n: ["J’ai vu. J’ai presque eu de la peine."] }, plus: ["Défi accepté.", "Je serai prêt. Et toi ?"], excuse: ["Laisse tomber. Entre nous, ça se règle avec un ballon."] },
+    cpl: { g: ["Ça me touche. Rentre tôt ce soir.", "C’est pour ça que je suis avec toi."], d: ["Huit sur dix. Neuf si tu fais la vaisselle.", "Tu me fais rire, même quand je ne veux pas."], f: ["Tu es là sans être là, en ce moment.", "D’accord. On en reparle quand tu auras la tête à ça."], m: ["Je ne suis pas ton sac de frappe. Je vais dormir chez ma sœur.", "Tu ne parles pas comme ça à tes adversaires. Pourquoi à moi ?"], match: { b: ["Je n’ai rien compris au hors-jeu, mais tu étais beau à voir."], n: ["Viens, on ne parle pas de foot ce soir."] }, conseil: ["Fais ce qui te laisse dormir la nuit.", "Tu sais déjà. Tu veux juste l’entendre."], plus: ["On prend un week-end, rien que nous deux ?", "Merci d’en parler. C’est tout ce que je voulais."], excuse: ["Viens là. Mais ne recommence pas.", "J’accepte. J’avais besoin de l’entendre."] }
+  };
+  function parler(w, su, to, X = {}) {
+    const s = S(), g = grp(w), r = RE[g], last = dernier(), k = su === "plus" ? PH.plus[w] || PH.plus[w === "di" ? "ds" : "am"] : PH[su], dit = X.dit || pk(k[to]);
+    G().v[w] = sem();
+    G().n++;
+    let rep, d = 0;
+    const o = [], add = (q, v) => {
+      if (!v) return;
+      const a = s[q];
+      s[q] = cl(s[q] + v, 0, 100);
+      const e2 = Math.round(s[q] - a);
+      if (e2) o.push([e2, { co: "Coach", ve: "Vestiaire", mo: "Moral", fa: "Famille", di: "Direction", su: "Supporters", re: "Réputation", fo: "Énergie" }[q]]);
+    };
+    if (to === "g") {
+      d = ri(5, 9);
+      rep = su === "match" && last ? pk(r.match[last.n >= 6.9 ? "b" : "n"]) : su === "excuse" ? pk(r.excuse) : su === "conseil" && r.conseil ? pk(r.conseil) : su === "plus" && r.plus ? pk(r.plus) : pk(r.g);
+    } else if (to === "d") {
+      const ok = R() < 0.74;
+      d = ok ? ri(4, 8) : -ri(1, 4);
+      rep = ok ? su === "excuse" ? pk(r.excuse) : pk(r.d) : pk(r.f);
+    } else if (to === "f") {
+      d = su === "excuse" ? ri(1, 4) : -ri(2, 6);
+      rep = pk(r.f);
+    } else {
+      d = -ri(12, 21);
+      rep = pk(r.m);
+    }
+    if (X.rep) rep = X.rep;
+    if (su === "excuse" && (to === "g" || to === "d" && d > 0)) {
+      d += ri(6, 12);
+      delete G().b[w];
+    }
+    if (g === "fam" || g === "soeur") {
+      add("fa", to === "g" ? 4 : to === "d" ? 3 : to === "f" ? -2 : -9);
+      add("mo", to === "m" ? -3 : d > 0 ? 3 : 0);
+    } else if (g === "ami") {
+      add("mo", d > 0 ? 4 : to === "m" ? -1 : 0);
+      if (w === "co") add("ve", d > 0 ? 3 : to === "m" ? -7 : -1);
+    } else if (g === "cpl") add("mo", d > 0 ? 4 : to === "m" ? -6 : -1);
+    else if (g === "rival") {
+      const v = to === "g" ? -7 : to === "m" ? 12 : 4;
+      s.riv.o = cl((s.riv.o || 0) + v, 0, 100);
+      o.push([v, "Rivalité"]);
+      add("mo", to === "m" ? 3 : 1);
+    }
+    const plus = [];
+    if (su === "plus" && (to === "g" || to === "d" && d > 0)) {
+      if (w === "ma" || w === "pa") {
+        const v = Math.max(3, Math.round(ri(12, 35) * Vie.fz()));
+        s.ar += v;
+        o.push([v, C.euro(v), 1]);
+      } else if (w === "ag") {
+        s.mk.iv.slice(0, 3).forEach((v) => v.s = cl(v.s + 12, 0, 100));
+        if (s.mk.iv.length < 4) Marche.surveiller();
+        plus.push("Des clubs te suivent de plus près.");
+      } else if (w === "ch") {
+        s.fl.promis = 1;
+        plus.push("Il pensera à toi pour le prochain match.");
+      } else if (w === "co") {
+        const L = ["con", "cou", "fin", "acc"].filter((q) => s.at[q] !== void 0 && s.at[q] < 99);
+        if (L.length && R() < 0.6) {
+          const q = pk(L);
+          s.at[q] = Math.min(99, s.at[q] + 1);
+          o.push([1, C.AN[q]]);
+        }
+        add("fo", -5);
+      } else if (w === "me" && s.bl && R() < 0.45) {
+        s.bl.n--;
+        plus.push("Tu gagnes un match sur ton retour.");
+        if (s.bl.n <= 0) s.bl = null;
+      }
+    }
+    if (w === "ch" && su === "excuse" && s.ec) {
+      if (d > 6) {
+        s.ec.n -= to === "g" ? 2 : 1;
+        if (s.ec.n <= 0) {
+          s.ec = null;
+          plus.push("Il te reprend dans le groupe dès le prochain match.");
+        } else plus.push(`Il réduit ta mise à l’écart : encore ${s.ec.n} match${s.ec.n > 1 ? "s" : ""}.`);
+      } else plus.push("Il ne change rien à sa décision.");
+    }
+    if (su === "conseil" && to === "g" && R() < 0.3) {
+      s.pts++;
+      o.push([1, "Point à dépenser"]);
+    }
+    const e = bouger(w, d);
+    if (to === "m") {
+      const b = R();
+      if (w === "ch" && b < 0.6) {
+        s.fl.puni = 1;
+        plus.push("Tu commenceras le prochain match sur le banc.");
+      } else if (w === "ds" && b < 0.3 && s.pro && !s.mk.li) {
+        s.mk.li = 2;
+        s.mk.lw = "dir";
+        s.fl.liste = 1;
+        plus.push("Il te met sur la liste des transferts.");
+      } else if (w !== "ch" && w !== "ds" && w !== "di" && w !== "ri" && (b < 0.5 || lien(w) < 25)) {
+        G().b[w] = sem() + ri(3, 6);
+        plus.push(qui(w).n + " ne te répondra plus pendant quelques matchs.");
+      }
+    }
+    return { dit, rep: rep.replace("{num}", s.me.num), o, e, plus };
+  }
+  const mot = (w, su, to) => {
+    const r = RE[grp(w)], l = dernier();
+    return pk(su === "excuse" ? r.excuse : su === "match" && l && to === "g" ? r.match[l.n >= 6.9 ? "b" : "n"] : su === "conseil" && r.conseil ? r.conseil : r[to]).replace("{num}", S().me.num);
+  };
+  const SEC = { F: [["Laisse-moi tranquille, j’ai autre chose à penser.", "D’accord. J’espère que tu te sens mieux après ça.", "fa-9 mo-2"], ["Tu ne comprends rien à ma vie.", "Peut-être. Mais je suis la seule personne qui appelle.", "fa-10 mo-3"]], C: [["Je n’ai pas besoin de vos leçons.", "Très bien. On verra qui aura besoin de qui.", "co-6 ve-4 mo+1"], ["Occupe-toi de tes affaires.", "Le vestiaire est petit. Tout le monde l’a entendu.", "ve-8 mo+1"]], K: [["Vous vous trompez, et tout le monde le sait.", "Alors tu réfléchiras depuis le banc.", "co-11 mo+1 fl:puni"]], X: [["Tu me fais perdre mon temps.", "Je me souviendrai de cette phrase.", "re-1 mo+1"]], R: [["Tu es jaloux, ça se voit d’ici.", "On se retrouve sur le terrain. Prépare-toi.", "riv+12 mo+3"]], P: [["Question suivante. Celle-là est nulle.", "Ce sera le titre de demain, merci.", "su-6 re+.0 di-4 mo+1"]] };
+  const mechant = (w) => {
+    const p = Scn.PER[w], k = /^(jo|cr|st)$/.test(w) ? "P" : /^f[2-8]$/.test(w) ? "F" : p ? p[3] : "C", q = pk(SEC[k] || SEC.C);
+    if (GR[w] && w !== "ch" && w !== "ds" && w !== "di") bouger(w, -ri(9, 15));
+    return [q[0], q[1], q[2].replace(" re+.0", "")];
+  };
+  function semaine() {
+    var _a, _b;
+    const s = S(), g = G();
+    for (const w of ["ma", "pa", ...Foyer.ids(), "gf", "gm", "on", "am", "co"]) g.r[w] = cl(((_b = (_a = g.r[w]) != null ? _a : DEF[w]) != null ? _b : 68) - 0.35, 0, 100);
+    for (const n of g.am) n.r = cl(n.r - 0.5, 0, 100);
+    g.am = g.am.filter((n) => n.r > 4);
+    const L = ["ma", "am", "gf", "gm"].filter((w) => {
+      var _a2;
+      return !(s.dcd && s.dcd[w]) && ((_a2 = g.r[w]) != null ? _a2 : 99) < 34 && (g.nn || 0) < sem() - 8;
+    });
+    if (L.length && R() < 0.3) {
+      g.nn = sem();
+      const p = qui(L[0]);
+      return `${p.n} trouve que tu ne donnes plus de nouvelles.`;
+    }
+    return null;
+  }
+  const OU = { foot: ["Taper le ballon au quartier", "Cages en pierres, ballon usé", 12, 0, -6, 7, "jour"], glace: ["Manger une glace", "Deux boules, trois si tu insistes", 12, 4, 2, 5, "jour"], chez: ["Inviter à la maison", "Une console, des pâtes, un canapé trop petit", 12, 3, 2, 7, "calme"], dodo: ["Soirée pyjama", "On se couche à minuit. On dit tous minuit.", 12, 5, -4, 9, "soir"], film: ["Soirée film", "Deux heures pour choisir, dix minutes de film", 12, 4, 3, 6, "calme"], cine: ["Cinéma", "Rangée du milieu, pop-corn sucré", 12, 10, 2, 6, "calme"], plage: ["Aller à la plage", "Serviette, soleil, et du sable partout", 12, 3, 4, 8, "jour"], bowling: ["Bowling", "Les chaussures sont horribles", 12, 14, -2, 7, "jour"], parc: ["Parc d’attractions", "Le grand huit, deux fois", 12, 32, -6, 11, "jour"], stade: ["Voir un match au stade", "En tribune, pour une fois", 12, 20, 0, 7, "foot"], musee: ["Musée", "Plus drôle que prévu", 12, 7, 2, 4, "calme"], boutique: ["Faire les boutiques", "Une paire de baskets, encore", 12, 55, -3, 7, "jour"], karting: ["Karting", "Celui qui perd paie", 14, 24, -4, 9, "jour"], concert: ["Concert", "Tu connais toutes les paroles", 14, 38, -7, 11, "soir"], resto: ["Restaurant", "La carte n’a pas de prix. Mauvais signe.", 14, 30, 1, 7, "soir"], fete: ["Fête chez toi", "Tout le monde devait rentrer à 23 heures", 16, 18, -9, 11, "soir"], boite: ["Boîte de nuit", "La musique s’entend depuis la rue", 18, 45, -14, 12, "nuit"], mer: ["Week-end à la mer", "Deux jours sans ballon", 18, 190, 9, 12, "loin"], voyage: ["Voyage à l’étranger", "Un tampon de plus sur le passeport", 20, 900, 6, 15, "loin"] };
+  const prixS = (k, n) => {
+    const v = OU[k][3] * (n + 1) * Vie.fz();
+    return v ? Math.max(1, Math.round(v)) : 0;
+  };
+  const EV = [
+    [(x) => x.n, "{a} te demande si tout ça, le foot, ne te fait pas un peu peur.", [["Dire la vérité", "Vous avez parlé longtemps. Ça t’a fait du bien.", "mo+6", 10], ["En rire", "{a} rit aussi, mais te regarde bizarrement.", "mo+3", 3], ["« Ça ne te regarde pas »", "La fin de la sortie a été très calme.", "mo-3", -13]]],
+    [(x) => x.n > 1, "{a} et {b} ne sont pas d’accord et ça monte un peu. On se tourne vers toi.", [["Calmer tout le monde", "Tu as trouvé les mots. Dix minutes après, vous rigoliez.", "mo+4 ve+2", 7], ["Changer de sujet", "Personne n’est dupe, mais ça passe.", "mo+2", 2], ["Te moquer de {b}", "{b} est parti sans dire au revoir.", "mo-2", -11]]],
+    [(x) => x.k !== "foot", "Un petit garçon t’a reconnu. Il tremble un peu en tendant son cahier.", [["Signer et discuter avec lui", "Il a raconté ça à toute son école.", "su+6 mo+4", 3], ["Signer vite", "Il est reparti en courant, ravi.", "su+3", 0], ["« Pas maintenant »", "Sa mère a tout vu. Elle a posté un message le soir même.", "su-6 re-1", -5]]],
+    [(x) => x.n, "Au moment de payer, tout le monde regarde ses chaussures.", [["Payer pour tout le monde", "« La prochaine, c’est pour moi », dit {a}.", "ar-1s mo+2", 7], ["Partager", "Normal. Personne n’a rien dit.", "mo+1", 2], ["« Vous profitez de moi »", "Un silence. {a} a posé un billet sur la table.", "mo-3", -14]]],
+    [(x) => x.ty === "nuit", "Quelqu’un filme avec son téléphone. Tu danses très mal.", [["Sourire à la caméra", "La vidéo fait rire tout le monde. Le coach aussi, presque.", "su+5 co-2 mo+3", 3], ["Rentrer dormir", "Tu as bien fait. Demain, tu cours.", "fo+7 co+2", 0], ["Prendre le téléphone", "Mauvaise idée : une autre personne filmait aussi.", "re-2 di-6 su-5", -4]]],
+    [(x) => x.ty === "nuit" || x.ty === "soir", "Il est tard, et l’entraînement est à neuf heures.", [["Rentrer maintenant", "Tu as dormi sept heures. Tu te remercies.", "fo+6 co+1", 1], ["Encore une chanson", "Tu bâilles pendant l’échauffement.", "fo-5 mo+5", 4], ["Rester jusqu’à la fin", "Tu es arrivé en retard. Le coach n’a rien dit, et c’était pire.", "fo-10 mo+7 co-6", 6]]],
+    [(x) => x.k === "foot", "Un plus grand te met deux petits ponts devant tout le monde.", [["Lui demander comment il fait", "Il t’a montré vingt minutes. Tu as compris le truc.", "a:drb+1 mo+4", 3], ["Lui rendre", "Le troisième petit pont, c’était le tien. La rue a crié.", "mo+7 fo-3", 5], ["Le pousser", "Le match s’est arrêté là. Dommage.", "mo-4 su-2", -6]]],
+    [(x) => x.k === "stade", "Tu regardes ton poste pendant tout le match. Le numéro 8 se retourne sans arrêt avant de recevoir.", [["Le noter dans ton téléphone", "Tu l’as essayé dès le lendemain.", "a:vis+1", 2], ["Chanter avec la tribune", "Tu n’as plus de voix.", "mo+7 su+3", 4], ["Critiquer tout le monde", "{a} a mis ses écouteurs.", "mo-1", -8]]],
+    [(x) => x.k === "karting", "Dernier virage. {a} est juste devant.", [["Freiner et laisser gagner", "{a} en parlera encore à Noël.", "mo+3", 9], ["Tenter le dépassement", "Photo d’arrivée. Tu gagnes d’un capot.", "mo+7", 2], ["Le pousser dehors", "Le gérant vous a demandé de partir.", "mo-2 re-1", -12]]],
+    [(x) => x.k === "boutique", "Une veste te va très bien. Elle coûte une semaine de salaire.", [["La reposer", "Tu l’as regardée une dernière fois.", "mo+1", 0], ["L’acheter", "{a} dit qu’elle est horrible. {a} a peut-être raison.", "ar-1s mo+7", 1], ["Offrir quelque chose à {a}", "{a} ne savait plus quoi dire.", "ar-1s mo+3", 13]]],
+    [(x) => x.k === "resto" || x.k === "glace", "{a} renverse tout sur ta chemise.", [["Rire", "C’est devenu l’histoire de la soirée.", "mo+6", 8], ["Dire que ce n’est rien", "Tu as frotté pendant dix minutes.", "mo+1", 3], ["T’énerver", "Toute la salle s’est retournée.", "mo-4 su-3", -13]]],
+    [(x) => x.k === "plage" || x.k === "mer", "Des gens jouent au foot sur le sable et t’ont reconnu.", [["Jouer pieds nus avec eux", "Trois buts, un coup de soleil.", "su+5 mo+7 fo-5", 4], ["Regarder en mangeant", "Tu as commenté tout le match. Ils t’ont adoré quand même.", "mo+4", 4], ["Dire que c’est trop dangereux", "Le kiné te remerciera. Eux, moins.", "fo+5 su-2", 0]]],
+    [(x) => x.k === "concert" || x.k === "fete", "Quelqu’un te demande si tu connais « le footballeur là-bas ». C’est toi.", [["Avouer", "Fou rire, puis photo.", "su+3 mo+5", 3], ["Dire que tu es son cousin", "Tu as tenu une heure. {a} pleurait de rire.", "mo+8", 8], ["« Tu ne sais pas qui je suis ? »", "Ça a fait le tour de la soirée. Pas en bien.", "su-5 re-1", -9]]],
+    [(x) => x.k === "cine" || x.k === "musee", "Ton téléphone vibre. C’est le club.", [["Le laisser dans ta poche", "C’était pour le menu de demain. Rien de grave.", "mo+4", 7], ["Sortir répondre", "Tu as raté la fin. {a} te l’a racontée, mal.", "di+3", -4], ["Râler à voix haute", "Un gardien t’a demandé de sortir.", "mo-3", -9]]],
+    [(x) => !x.n, "Tu es seul, et pour une fois, personne ne te demande rien.", [["Profiter du silence", "Tu rentres plus léger.", "fo+7 mo+5", 0], ["Marcher longtemps", "Tu as pensé à ton jeu. Une idée est venue.", "pt+1 fo-2", 0], ["Appeler quelqu’un", "Trois quarts d’heure au téléphone, assis sur un muret.", "fa+6 mo+3", 0]]],
+    [(x) => !x.n, "Une vieille dame t’explique le football pendant vingt minutes. Elle a raison sur presque tout.", [["L’écouter jusqu’au bout", "« Lève la tête, petit. » Tu n’oublieras pas.", "a:vis+1 mo+3", 0], ["La remercier et filer", "Elle a haussé les épaules.", "mo+1", 0], ["La couper", "Elle a quand même fini sa phrase.", "mo-2 su-2", 0]]],
+    [(x) => x.k === "parc" || x.k === "bowling", "{a} a peur mais fait semblant.", [["Lui tenir compagnie en bas", "Vous avez mangé des gaufres à la place.", "mo+4", 10], ["L’encourager", "Vous y êtes allés. Deux fois.", "mo+7", 7], ["Te moquer", "{a} n’a plus parlé pendant une heure.", "mo-1", -12]]],
+    [(x) => x.k === "voyage" || x.k === "mer", "Ici, presque personne ne te connaît.", [["Faire le touriste", "Quarante photos, toutes floues.", "mo+9 fo+4", 7], ["Apprendre dix mots de la langue", "Tu as commandé trois cafés sans faire exprès.", "mo+6 a:cnc+1", 5], ["Rester à l’hôtel", "{a} est sorti sans toi.", "fo+10", -7]]]
+  ];
+  function ami() {
+    const g = G(), s = S(), x = R() < 0.45 ? "f" : "h", na = R() < 0.55 ? Marche.pays(C.club()) : s.me.nat, l = C.look({ u: ri(1, 1e6) }, na);
+    const n = { id: "n" + Date.now().toString(36) + ri(1, 99), n: M.nomAlea(na, x === "f"), x, a: C.age() + ri(-1, 1), y: s.y, r: ri(34, 48), peau: l.peau, chev: l.chev, sty: x === "f" ? pk(["long", "tresses", "boucle", "afro"]) : l.sty === "long" ? "court" : l.sty, haut: pk(["#2b3a67", "#7a1f3d", "#1f5f4a", "#0f6b78", "#8a3b12"]), fond: pk(["#cfe6f3", "#fbe8a6", "#dcead0", "#e4dcf5"]) };
+    g.am.push(n);
+    if (typeof Potes !== "undefined") Potes.ranger();
+    else g.am = g.am.sort((a, b) => b.r - a.r).slice(0, 8);
+    return n;
+  }
+  const OUN = { foot: "au quartier", glace: "chez le glacier", cine: "au cinéma", chez: "chez toi", dodo: "à une soirée pyjama", film: "à une soirée film", plage: "à la plage", bowling: "au bowling", parc: "au parc d’attractions", stade: "en tribune", musee: "au musée", boutique: "dans une boutique", karting: "au karting", concert: "à un concert", resto: "au restaurant", fete: "à une fête", boite: "en boîte", mer: "à la mer", voyage: "en voyage" };
+  const peutSortir = (w) => !/^(ch|ds|di|me|ri)$/.test(w) && !boude(w);
+  function sortir(k, L) {
+    const s = S(), q = OU[k], n = L.length, p = prixS(k, n);
+    if (!q || C.age() < q[2] || s.ar < p) return null;
+    s.ar -= p;
+    if (p && typeof Argent !== "undefined") Argent.mvt(q[0], -p);
+    s.fo = cl(s.fo + q[4], 0, 100);
+    s.mo = cl(s.mo + q[5] * (n ? 1 : 0.7), 0, 100);
+    for (const w of L) {
+      bouger(w, ri(3, 6));
+      if (/^(fam|soeur)$/.test(grp(w))) s.fa = cl(s.fa + 3, 0, 100);
+      if (w === "co") s.ve = cl(s.ve + 2, 0, 100);
+    }
+    const x = { k, n, ty: q[6] }, E = EV.map((e, i2) => i2).filter((i2) => EV[i2][0](x) && !(G().ev || []).includes(i2)), sp = E.filter((i2) => /x\.k===/.test(String(EV[i2][0]))), i = E.length ? pk(sp.length && R() < 0.6 ? sp : E) : pk(EV.map((e, i2) => i2).filter((i2) => EV[i2][0](x)));
+    G().ev = [...G().ev || [], i].slice(-7);
+    const nm = L.map((w) => qui(w).n.split(" ")[0]);
+    s.tmpe = { i, k, L, a: nm[0] || "Quelqu’un", b: nm[1] || nm[0] || "l’autre" };
+    let nv = null;
+    if (R() < (n < 2 ? 0.3 : 0.14) && G().am.filter((x2) => !x2.bp).length < 8 && k !== "voyage") {
+      nv = ami();
+      nv.t = "Rencontré" + (nv.x === "f" ? "e " : " ") + OUN[k];
+    }
+    return { p, q, nv: nv ? nv.id : 0 };
+  }
+  const txt = (t) => {
+    const e = S().tmpe || {};
+    return t.replace(/\{a\}/g, e.a).replace(/\{b\}/g, e.b);
+  };
+  const scene = () => {
+    const e = S().tmpe;
+    return e ? EV[e.i] : null;
+  };
+  function choix(j) {
+    const s = S(), e = s.tmpe;
+    if (!e) return null;
+    const c = EV[e.i][2][j], o = Scn.appliquer(c[2]), r = { t: txt(c[1]), b: txt(c[0]), o, l: c[3], L: e.L };
+    for (const w of e.L) bouger(w, c[3]);
+    r.am = C.age() >= 18 && !(s.vie && s.vie.cp) && R() < 0.3 && !/^(ma|pa|gf|gm|so|on)$/.test(e.L[0] || "");
+    s.tmpe = null;
+    return r;
+  }
+  return { mot, bouger, liste, grp, lien, qui, etat, boude, occupe, sujets, PH, TON, parler, mechant, semaine, OU, prixS, peutSortir, sortir, scene, choix, txt, G, ami, phrases(w, su) {
+    return su === "plus" ? PH.plus[w] || PH.plus[w === "di" ? "ds" : "am"] : PH[su];
+  } };
+})();
+if (typeof module !== "undefined") module.exports = Gens;

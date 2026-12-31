@@ -1,0 +1,227 @@
+"use strict";
+const Commente = (() => {
+  const C = Car, S = () => C.S, R = () => Math.random(), cl = (v, a, b) => v < a ? a : v > b ? b : v, E = (t) => Vis.esc(String(t != null ? t : ""));
+  const PAYS = { fr: "fr cm ci sn ma dz tn ml gn bf cd cg ga tg bj ne mr cf td km mg bi lu ht be ch", en: "en sc wa ni ie us ca au nz ng gh za gm sl lr zm zw ug ke tz et sd rw bw na jm in", es: "es ar uy co ec pe cl py ve bo mx cr hn pa cw gq", pt: "pt br ao mz cv gw", it: "it", de: "de at", nl: "nl sr" }, NOML = { fr: "en français", en: "en anglais", es: "en espagnol", pt: "en portugais", it: "en italien", de: "en allemand", nl: "en néerlandais" };
+  const langue = (p) => {
+    for (const l in PAYS) if ((" " + PAYS[l] + " ").includes(" " + p + " ")) return l;
+    return "en";
+  };
+  const GENS = { fr: [["Marc Delorme", "Idriss Kaboré"], ["Claire Vasseur", "Nadège Mbarga"]], en: [["Tom Ashworth", "Declan Pryce"], ["Holly Carver", "Grace Adebola"]], es: [["Iván Robledo", "Julián Cárdenas"], ["Marta Villalba", "Lucía Ferreyra"]], pt: [["Caio Meireles", "Rui Salgado"], ["Bianca Moura", "Inês Valadares"]], it: [["Dario Contarini", "Matteo Ferrante"], ["Giulia Serrano", "Elena Marchesi"]], de: [["Jonas Reiter", "Karl Weidmann"], ["Lena Hartwig", "Svenja Brandt"]], nl: [["Bram Verhoef", "Sjoerd Kuiper"], ["Femke Vosman", "Lotte Dijkman"]] };
+  function duo(l) {
+    const s = S(), n = s.fl.cmn = (s.fl.cmn || 0) + 1, k = n % 4, G = GENS[l] || GENS.en, h = n % 2, H = { n: G[0][h], q: "H1" }, h2 = { n: G[0][1 - h], q: "H2" }, F = { n: G[1][h], q: "F1" }, f2 = { n: G[1][1 - h], q: "F2" };
+    return k === 1 ? [F, H] : k === 2 ? [H, h2] : k === 3 ? [H, F] : [F, f2];
+  }
+  const TX = {
+    fr: {
+      deb: ["Bonsoir à tous, et bienvenue ! {c} contre {a}, c’est parti !", "Le ballon roule enfin. {c}, {a}, et tout un match devant nous.", "Coup d’envoi ! Installez-vous, et attention aux chips."],
+      debB: ["Je garde un œil sur {n}, {y} ans. Retenez ce nom.", "Regardez {n} dès les premières minutes. Il ne tient pas en place."],
+      moi: ["Quel dribble de {n} !", "{n} s’en va ! Il l’a laissé sur place !", "Oh, la feinte de {n} ! Le défenseur cherche encore."],
+      arr: ["Arrêt du gardien ! {n} y était presque !", "Quelle parade ! {n} se prend la tête.", "Le gardien sort ça, et on ne sait pas comment !"],
+      arrn: ["{j} frappe ! Arrêté !", "Le gardien repousse la frappe de {j} !"],
+      arre: ["Il sauve {c} ! Quel arrêt !", "Énorme ! {a} y croyait déjà !"],
+      rate: ["À côté ! {j} n’en revient pas.", "Ça passe tout près !", "Au-dessus ! Le ballon est quelque part au deuxième rang."],
+      pot: ["Le poteau ! Oh là là, le poteau !", "Sur le montant ! Tout le stade retient son souffle."],
+      but: ["Buuut ! {n} ! But de {n} !", "Et buuut ! Mais quel joueur, ce {n} !", "Il l’a fait ! {n} marque, et le stade explose !"],
+      butB: ["Un sang-froid incroyable, à {y} ans.", "Regardez le ralenti. Il a vu l’espace avant tout le monde.", "Déjà {g} buts cette saison. Les chiffres parlent."],
+      pd: ["But de {j} ! Et quelle passe de {n} !", "{n} trouve {j}, et c’est au fond !"],
+      pdB: ["La moitié de ce but appartient à {n}.", "Le ballon au bon endroit, au bon moment. C’est tout le football."],
+      bm: ["But ! {j} ! {c} explose !", "Et c’est {j} qui marque ! {s} !"],
+      bmB: ["Superbe mouvement collectif.", "Ils le méritent, ils poussent depuis un moment."],
+      bc: ["But pour {a}. Coup de froid ici.", "{a} marque ! {s}."],
+      bcB: ["Il y avait un trou dans le dos de la défense, et ils l’ont vu.", "Il va falloir réagir, et vite."],
+      fau: ["Faute sur {n} ! C’était la seule façon de l’arrêter.", "{n} est au sol. L’arbitre siffle."],
+      jau: ["Carton jaune pour {j}.", "L’arbitre sort le jaune pour {j}."],
+      rou: ["Carton rouge ! {j} est expulsé !", "Rouge ! C’est terminé pour {j} !"],
+      rouB: ["C’est sévère, mais il n’a pas le choix.", "Toute la soirée vient de changer."],
+      pen: ["Penalty ! L’arbitre n’hésite pas !", "Il montre le point ! Penalty !"],
+      penB: ["Onze mètres, et deux cœurs qui battent très vite.", "Moi, à cet instant, je regarderais ailleurs."],
+      ent: ["Et voilà {n} qui entre en jeu ! Écoutez le stade !", "Changement : {n} fait son entrée."],
+      sor: ["{n} sort, sous les applaudissements.", "C’est fini pour {n}. Le public est debout."],
+      mt: ["C’est la mi-temps. {s}.", "Tout le monde rentre au vestiaire. {s}."],
+      mtB: ["Un café, et on se retrouve.", "Quarante-cinq minutes, et j’ai déjà mal à la voix."],
+      fg: ["C’est fini ! {c} gagne, {s} !", "Coup de sifflet final ! Victoire de {c} !"],
+      fgB: ["Ce soir, {n} peut dormir tranquille.", "On s’en souviendra, de celui-là."],
+      fn: ["Terminé. {s}, personne ne gagne.", "C’est fini, {s}. On se quitte bons amis."],
+      fnB: ["Un point chacun, et beaucoup de regrets.", "Le nul est logique. Personne ne sera d’accord avec moi."],
+      fp: ["C’est terminé. {a} s’impose, {s}.", "Fin du match. {a} gagne, {s}."],
+      fpB: ["La tête haute, quand même.", "Il y aura un prochain match. Il y en a toujours un."],
+      inf: ["{n}, {y} ans. À son âge, je ratais encore mon bus.", "Le public se lève à chaque fois que {n} touche le ballon.", "On me dit que la mère de {n} est dans les tribunes. Elle ne s’assoit plus.", "Ce qui me plaît chez {n}, c’est qu’il lève toujours la tête."],
+      prs: ["Dix minutes à jouer. Tout est encore possible !", "Plus personne n’est assis dans ce stade."],
+      hj: ["Hors-jeu ! Parti un tout petit peu trop tôt.", "Le drapeau est levé. Hors-jeu."]
+    },
+    en: {
+      deb: ["Good evening everyone, and welcome! {c} against {a}, and we are under way!", "The ball is finally rolling. {c}, {a}, and a whole match ahead of us.", "Kick-off! Get comfortable, and mind the crisps."],
+      debB: ["I’m keeping an eye on {n}, {y} years old. Remember that name.", "Watch {n} from the first minute. He just can’t stand still."],
+      moi: ["What a dribble from {n}!", "{n} is away! He left him standing!", "Oh, the feint from {n}! The defender is still looking."],
+      arr: ["Saved by the keeper! {n} was so close!", "What a stop! {n} has his head in his hands.", "The keeper keeps it out, and nobody knows how!"],
+      arrn: ["{j} shoots! Saved!", "The keeper pushes away the shot from {j}!"],
+      arre: ["He saves {c}! What a stop!", "Huge! {a} thought it was in!"],
+      rate: ["Wide! {j} can’t believe it.", "So close!", "Over the bar! That ball is somewhere in row two."],
+      pot: ["Off the post! Oh my word, the post!", "It hits the woodwork! The whole stadium holds its breath."],
+      but: ["Goooal! {n}! {n} scores!", "And it’s a gooooal! What a player, this {n}!", "He’s done it! {n} scores, and this place goes wild!"],
+      butB: ["Incredible composure, at {y} years old.", "Look at the replay. He saw the space before anyone else.", "That’s {g} goals this season. The numbers speak for themselves."],
+      pd: ["Goal from {j}! And what a pass from {n}!", "{n} finds {j}, and it’s in the net!"],
+      pdB: ["Half of that goal belongs to {n}.", "The right ball, at the right time. That’s football."],
+      bm: ["Goal! {j}! {c} erupts!", "And it’s {j} who scores! {s}!"],
+      bmB: ["A superb team move.", "They deserve it, they’ve been pushing for a while."],
+      bc: ["Goal for {a}. It’s gone quiet here.", "{a} score! {s}."],
+      bcB: ["There was a gap behind the defence, and they saw it.", "They have to react, and quickly."],
+      fau: ["Foul on {n}! That was the only way to stop him.", "{n} is down. The referee blows."],
+      jau: ["Yellow card for {j}.", "The referee shows yellow to {j}."],
+      rou: ["Red card! {j} is off!", "Red! It’s all over for {j}!"],
+      rouB: ["It’s harsh, but he had no choice.", "The whole evening has just changed."],
+      pen: ["Penalty! No hesitation from the referee!", "He points to the spot! Penalty!"],
+      penB: ["Twelve yards, and two hearts beating very fast.", "Me, right now, I’d be looking away."],
+      ent: ["And here comes {n}! Listen to this crowd!", "Substitution: {n} comes on."],
+      sor: ["{n} goes off, to a standing ovation.", "That’s it for {n}. The crowd is on its feet."],
+      mt: ["And that’s half-time. {s}.", "Everyone back to the dressing room. {s}."],
+      mtB: ["A cup of tea, and we’ll be right back.", "Forty-five minutes, and my voice is already gone."],
+      fg: ["It’s all over! {c} win it, {s}!", "Full time! Victory for {c}!"],
+      fgB: ["{n} can sleep well tonight.", "We will remember this one."],
+      fn: ["Full time. {s}, nobody wins.", "It’s over, {s}. We part as friends."],
+      fnB: ["A point each, and plenty of regrets.", "A fair draw. Nobody will agree with me."],
+      fp: ["It’s all over. {a} take it, {s}.", "Full time. {a} win, {s}."],
+      fpB: ["Heads up, all the same.", "There will be another match. There always is."],
+      inf: ["{n}, {y} years old. At his age, I was still missing my bus.", "The crowd gets up every time {n} touches the ball.", "I’m told his mother is in the stands. She hasn’t sat down once.", "What I like about {n} is that he always looks up."],
+      prs: ["Ten minutes to go. Anything can happen!", "Nobody is sitting down in this stadium."],
+      hj: ["Offside! He went just a little too early.", "The flag is up. Offside."]
+    },
+    es: { deb: ["¡Buenas noches a todos! {c} contra {a}, ¡empieza el partido!", "Rueda el balón. {c}, {a}, y todo un partido por delante."], debB: ["Ojo con {n}, {y} años. Recuerden ese nombre.", "Miren a {n} desde el primer minuto. No para quieto."], moi: ["¡Qué regate de {n}!", "¡Se va {n}! ¡Lo ha dejado clavado!"], arr: ["¡Paradón! ¡{n} casi lo tenía!", "¡Qué parada! {n} se lleva las manos a la cabeza."], arrn: ["¡Dispara {j}! ¡Parada!", "¡El portero rechaza el tiro de {j}!"], arre: ["¡Salva a {c}! ¡Qué parada!", "¡Enorme! ¡{a} ya lo celebraba!"], rate: ["¡Fuera! {j} no se lo cree.", "¡Qué cerca!"], pot: ["¡Al palo! ¡Madre mía, al palo!", "¡Pega en la madera! El estadio contiene la respiración."], but: ["¡Goool! ¡{n}! ¡Gol de {n}!", "¡Y goool! ¡Pero qué jugador es {n}!"], butB: ["Una sangre fría increíble, con {y} años.", "Miren la repetición. Vio el espacio antes que nadie."], pd: ["¡Gol de {j}! ¡Y qué pase de {n}!", "¡{n} encuentra a {j}, y está dentro!"], pdB: ["La mitad de este gol es de {n}.", "El balón justo, en el momento justo. Eso es el fútbol."], bm: ["¡Gol! ¡{j}! ¡Estalla {c}!", "¡Y marca {j}! ¡{s}!"], bmB: ["Una jugada colectiva preciosa.", "Se lo merecen, llevaban un rato empujando."], bc: ["Gol de {a}. Jarro de agua fría.", "¡Marca {a}! {s}."], bcB: ["Había un hueco a la espalda de la defensa, y lo vieron.", "Hay que reaccionar, y rápido."], fau: ["¡Falta sobre {n}! Era la única forma de pararlo.", "{n} está en el suelo. Pita el árbitro."], jau: ["Tarjeta amarilla para {j}.", "El árbitro saca la amarilla a {j}."], rou: ["¡Tarjeta roja! ¡{j} expulsado!", "¡Roja! ¡Se acabó para {j}!"], rouB: ["Es dura, pero no tenía otra opción.", "Acaba de cambiar toda la noche."], pen: ["¡Penalti! ¡El árbitro no lo duda!", "¡Señala el punto! ¡Penalti!"], penB: ["Once metros, y dos corazones a mil.", "Yo, ahora mismo, miraría a otro lado."], ent: ["¡Y entra {n}! ¡Escuchen el estadio!", "Cambio: entra {n}."], sor: ["Se va {n}, entre aplausos.", "Se acabó para {n}. El público, en pie."], mt: ["Descanso. {s}.", "Todos al vestuario. {s}."], mtB: ["Un café, y volvemos.", "Cuarenta y cinco minutos, y ya no tengo voz."], fg: ["¡Se acabó! ¡Gana {c}, {s}!", "¡Final del partido! ¡Victoria de {c}!"], fgB: ["Esta noche {n} puede dormir tranquilo.", "De este nos acordaremos."], fn: ["Final. {s}, no gana nadie.", "Se acabó, {s}. Y tan amigos."], fnB: ["Un punto para cada uno, y muchos lamentos.", "Un empate justo. Nadie me va a dar la razón."], fp: ["Se acabó. Gana {a}, {s}.", "Final del partido. Victoria de {a}, {s}."], fpB: ["Con la cabeza alta, eso sí.", "Habrá otro partido. Siempre lo hay."], inf: ["{n}, {y} años. A su edad, yo todavía perdía el autobús.", "El público se levanta cada vez que {n} toca el balón."], prs: ["Quedan diez minutos. ¡Todo puede pasar!", "Ya nadie está sentado en este estadio."], hj: ["¡Fuera de juego! Salió un pelín antes.", "Bandera arriba. Fuera de juego."] },
+    pt: { deb: ["Boa noite a todos! {c} contra {a}, começa o jogo!", "A bola rola. {c}, {a}, e um jogo inteiro pela frente."], debB: ["Estou de olho em {n}, {y} anos. Guardem esse nome.", "Reparem em {n} desde o primeiro minuto. Ele não para."], moi: ["Que drible de {n}!", "Lá vai {n}! Deixou o marcador parado!"], arr: ["Defesa do goleiro! {n} ficou no quase!", "Que defesa! {n} leva as mãos à cabeça."], arrn: ["{j} chuta! Defendeu!", "O goleiro rebate o chute de {j}!"], arre: ["Ele salva {c}! Que defesa!", "Gigante! {a} já comemorava!"], rate: ["Para fora! {j} não acredita.", "Passou perto!"], pot: ["Na trave! Meu Deus, na trave!", "Bateu na trave! O estádio prende a respiração."], but: ["Goool! {n}! Gol de {n}!", "É goool! Mas que jogador é esse {n}!"], butB: ["Uma frieza incrível, com {y} anos.", "Olhem a repetição. Ele viu o espaço antes de todos."], pd: ["Gol de {j}! E que passe de {n}!", "{n} encontra {j}, e está na rede!"], pdB: ["Metade desse gol é de {n}.", "A bola certa, na hora certa. Isso é futebol."], bm: ["Gol! {j}! Explode {c}!", "E é {j} quem marca! {s}!"], bmB: ["Uma jogada coletiva linda.", "Eles merecem, já pressionavam há tempo."], bc: ["Gol de {a}. Silêncio por aqui.", "{a} marca! {s}."], bcB: ["Havia um buraco nas costas da defesa, e eles viram.", "É preciso reagir, e depressa."], fau: ["Falta em {n}! Era o único jeito de parar.", "{n} está no chão. O árbitro apita."], jau: ["Cartão amarelo para {j}.", "O árbitro mostra o amarelo a {j}."], rou: ["Cartão vermelho! {j} está expulso!", "Vermelho! Acabou para {j}!"], rouB: ["É duro, mas ele não tinha escolha.", "A noite inteira acaba de mudar."], pen: ["Pênalti! O árbitro não tem dúvida!", "Ele aponta para a marca! Pênalti!"], penB: ["Onze metros, e dois corações disparados.", "Eu, agora, estaria olhando para o outro lado."], ent: ["E lá vem {n}! Escutem o estádio!", "Substituição: entra {n}."], sor: ["{n} sai, debaixo de aplausos.", "Acabou para {n}. O público está de pé."], mt: ["Intervalo. {s}.", "Todos para o vestiário. {s}."], mtB: ["Um cafezinho, e a gente volta.", "Quarenta e cinco minutos, e já fiquei sem voz."], fg: ["Acabou! {c} vence, {s}!", "Fim de jogo! Vitória de {c}!"], fgB: ["Hoje {n} pode dormir tranquilo.", "Desse jogo a gente vai lembrar."], fn: ["Fim de jogo. {s}, ninguém vence.", "Acabou, {s}. E todos amigos."], fnB: ["Um ponto para cada um, e muita lamentação.", "Empate justo. Ninguém vai concordar comigo."], fp: ["Acabou. {a} vence, {s}.", "Fim de jogo. {a} ganha, {s}."], fpB: ["De cabeça erguida, mesmo assim.", "Vai haver outro jogo. Sempre há."], inf: ["{n}, {y} anos. Na idade dele, eu ainda perdia o ônibus.", "O público se levanta cada vez que {n} toca na bola."], prs: ["Faltam dez minutos. Tudo pode acontecer!", "Ninguém mais está sentado neste estádio."], hj: ["Impedido! Saiu um pouquinho antes.", "Bandeira levantada. Impedimento."] },
+    it: { deb: ["Buonasera a tutti! {c} contro {a}, si comincia!", "Il pallone rotola. {c}, {a}, e una partita intera davanti a noi."], debB: ["Tengo d’occhio {n}, {y} anni. Ricordatevi questo nome.", "Guardate {n} dal primo minuto. Non sta mai fermo."], moi: ["Che dribbling di {n}!", "{n} se ne va! Lo ha lasciato sul posto!"], arr: ["Parata! {n} ci era quasi!", "Che parata! {n} si mette le mani nei capelli."], arrn: ["{j} tira! Parato!", "Il portiere respinge il tiro di {j}!"], arre: ["Salva {c}! Che parata!", "Enorme! {a} ci credeva già!"], rate: ["Fuori! {j} non ci crede.", "Di pochissimo!"], pot: ["Palo! Mamma mia, il palo!", "Colpisce il legno! Tutto lo stadio trattiene il fiato."], but: ["Gooool! {n}! Gol di {n}!", "Ed è gooool! Ma che giocatore, questo {n}!"], butB: ["Una freddezza incredibile, a {y} anni.", "Guardate il replay. Ha visto lo spazio prima di tutti."], pd: ["Gol di {j}! E che passaggio di {n}!", "{n} trova {j}, ed è dentro!"], pdB: ["Metà di questo gol è di {n}.", "La palla giusta, al momento giusto. Il calcio è questo."], bm: ["Gol! {j}! Esplode {c}!", "E segna {j}! {s}!"], bmB: ["Una splendida azione di squadra.", "Se lo meritano, spingevano da un po’."], bc: ["Gol di {a}. Doccia fredda qui.", "{a} segna! {s}."], bcB: ["C’era un buco alle spalle della difesa, e l’hanno visto.", "Bisogna reagire, e in fretta."], fau: ["Fallo su {n}! Era l’unico modo per fermarlo.", "{n} è a terra. L’arbitro fischia."], jau: ["Cartellino giallo per {j}.", "L’arbitro mostra il giallo a {j}."], rou: ["Cartellino rosso! {j} è espulso!", "Rosso! È finita per {j}!"], rouB: ["È severo, ma non aveva scelta.", "Tutta la serata è appena cambiata."], pen: ["Rigore! L’arbitro non ha dubbi!", "Indica il dischetto! Rigore!"], penB: ["Undici metri, e due cuori che battono forte.", "Io, in questo momento, guarderei altrove."], ent: ["Ed ecco {n}! Sentite lo stadio!", "Cambio: entra {n}."], sor: ["{n} esce, tra gli applausi.", "È finita per {n}. Il pubblico è in piedi."], mt: ["Intervallo. {s}.", "Tutti negli spogliatoi. {s}."], mtB: ["Un caffè, e torniamo.", "Quarantacinque minuti, e sono già senza voce."], fg: ["È finita! Vince {c}, {s}!", "Fischio finale! Vittoria di {c}!"], fgB: ["Stasera {n} può dormire tranquillo.", "Di questa ci ricorderemo."], fn: ["Finita. {s}, non vince nessuno.", "È finita, {s}. E amici come prima."], fnB: ["Un punto a testa, e tanti rimpianti.", "Il pari è giusto. Nessuno sarà d’accordo con me."], fp: ["È finita. Vince {a}, {s}.", "Fine della partita. {a} vince, {s}."], fpB: ["A testa alta, comunque.", "Ci sarà un’altra partita. C’è sempre."], inf: ["{n}, {y} anni. Alla sua età, io perdevo ancora l’autobus.", "Il pubblico si alza ogni volta che {n} tocca palla."], prs: ["Dieci minuti alla fine. Può succedere di tutto!", "Nessuno è più seduto in questo stadio."], hj: ["Fuorigioco! È partito un attimo prima.", "Bandierina alzata. Fuorigioco."] },
+    de: { deb: ["Guten Abend zusammen! {c} gegen {a}, es geht los!", "Der Ball rollt. {c}, {a}, und ein ganzes Spiel vor uns."], debB: ["Ich achte auf {n}, {y} Jahre alt. Merken Sie sich den Namen.", "Schauen Sie auf {n}, von der ersten Minute an. Er steht nie still."], moi: ["Was für ein Dribbling von {n}!", "{n} ist weg! Er hat ihn einfach stehen lassen!"], arr: ["Gehalten! {n} war ganz nah dran!", "Was für eine Parade! {n} fasst sich an den Kopf."], arrn: ["{j} schießt! Gehalten!", "Der Torwart wehrt den Schuss von {j} ab!"], arre: ["Er rettet {c}! Was für eine Parade!", "Riesig! {a} hat schon gejubelt!"], rate: ["Vorbei! {j} kann es nicht fassen.", "Ganz knapp!"], pot: ["Pfosten! Meine Güte, der Pfosten!", "An das Aluminium! Das ganze Stadion hält den Atem an."], but: ["Tooor! {n}! Tor von {n}!", "Und tooor! Was für ein Spieler, dieser {n}!"], butB: ["Unglaublich ruhig, mit {y} Jahren.", "Schauen Sie die Wiederholung. Er hat den Raum als Erster gesehen."], pd: ["Tor von {j}! Und was für ein Pass von {n}!", "{n} findet {j}, und der Ball ist drin!"], pdB: ["Die Hälfte von diesem Tor gehört {n}.", "Der richtige Ball, im richtigen Moment. Das ist Fußball."], bm: ["Tor! {j}! {c} jubelt!", "Und {j} trifft! {s}!"], bmB: ["Ein herrlicher Spielzug.", "Verdient, sie drücken schon eine Weile."], bc: ["Tor für {a}. Es ist still geworden.", "{a} trifft! {s}."], bcB: ["Hinter der Abwehr war Platz, und sie haben ihn gesehen.", "Jetzt müssen sie reagieren, und zwar schnell."], fau: ["Foul an {n}! Anders war er nicht zu stoppen.", "{n} liegt am Boden. Der Schiedsrichter pfeift."], jau: ["Gelbe Karte für {j}.", "Der Schiedsrichter zeigt {j} Gelb."], rou: ["Rote Karte! {j} muss runter!", "Rot! Es ist vorbei für {j}!"], rouB: ["Hart, aber er hatte keine Wahl.", "Der ganze Abend hat sich gerade gedreht."], pen: ["Elfmeter! Der Schiedsrichter zögert nicht!", "Er zeigt auf den Punkt! Elfmeter!"], penB: ["Elf Meter, und zwei Herzen, die rasen.", "Ich würde jetzt lieber wegschauen."], ent: ["Und da kommt {n}! Hören Sie das Stadion!", "Wechsel: {n} kommt ins Spiel."], sor: ["{n} geht raus, unter großem Applaus.", "Feierabend für {n}. Das Publikum steht."], mt: ["Halbzeit. {s}.", "Alle in die Kabine. {s}."], mtB: ["Ein Kaffee, und wir sind wieder da.", "Fünfundvierzig Minuten, und meine Stimme ist weg."], fg: ["Schluss! {c} gewinnt, {s}!", "Abpfiff! Sieg für {c}!"], fgB: ["Heute kann {n} ruhig schlafen.", "An dieses Spiel werden wir uns erinnern."], fn: ["Schluss. {s}, keiner gewinnt.", "Es ist vorbei, {s}. Wir bleiben Freunde."], fnB: ["Ein Punkt für jeden, und viel Ärger.", "Ein gerechtes Remis. Keiner wird mir zustimmen."], fp: ["Es ist vorbei. {a} gewinnt, {s}.", "Abpfiff. {a} siegt, {s}."], fpB: ["Kopf hoch, trotzdem.", "Es gibt ein nächstes Spiel. Es gibt immer eins."], inf: ["{n}, {y} Jahre alt. In dem Alter habe ich noch den Bus verpasst.", "Das Publikum steht auf, sobald {n} den Ball berührt."], prs: ["Noch zehn Minuten. Alles ist möglich!", "In diesem Stadion sitzt keiner mehr."], hj: ["Abseits! Einen Tick zu früh gestartet.", "Die Fahne ist oben. Abseits."] },
+    nl: { deb: ["Goedenavond allemaal! {c} tegen {a}, we zijn begonnen!", "De bal rolt. {c}, {a}, en een hele wedstrijd voor ons."], debB: ["Ik let op {n}, {y} jaar. Onthoud die naam.", "Kijk naar {n} vanaf de eerste minuut. Hij staat nooit stil."], moi: ["Wat een dribbel van {n}!", "{n} is weg! Hij liet hem gewoon staan!"], arr: ["Gered! {n} was er zo dichtbij!", "Wat een redding! {n} grijpt naar zijn hoofd."], arrn: ["{j} schiet! Gered!", "De keeper stopt het schot van {j}!"], arre: ["Hij redt {c}! Wat een redding!", "Geweldig! {a} juichte al!"], rate: ["Naast! {j} kan het niet geloven.", "Rakelings naast!"], pot: ["Op de paal! Tjonge, de paal!", "Tegen de paal! Het hele stadion houdt de adem in."], but: ["Gooool! {n}! Doelpunt van {n}!", "En gooool! Wat een speler, die {n}!"], butB: ["Ongelooflijk koel, met {y} jaar.", "Kijk de herhaling. Hij zag de ruimte als eerste."], pd: ["Doelpunt van {j}! En wat een pass van {n}!", "{n} vindt {j}, en hij zit!"], pdB: ["De helft van dit doelpunt is van {n}.", "De juiste bal, op het juiste moment. Dat is voetbal."], bm: ["Goal! {j}! {c} ontploft!", "En {j} scoort! {s}!"], bmB: ["Een prachtige aanval van het hele team.", "Verdiend, ze drukten al een tijdje."], bc: ["Doelpunt voor {a}. Het is hier stil.", "{a} scoort! {s}."], bcB: ["Er lag ruimte achter de verdediging, en ze zagen het.", "Ze moeten reageren, en snel."], fau: ["Overtreding op {n}! Anders was hij niet te stoppen.", "{n} ligt op de grond. De scheidsrechter fluit."], jau: ["Gele kaart voor {j}.", "De scheidsrechter geeft geel aan {j}."], rou: ["Rode kaart! {j} moet eraf!", "Rood! Het is klaar voor {j}!"], rouB: ["Streng, maar hij had geen keuze.", "De hele avond is net veranderd."], pen: ["Penalty! De scheidsrechter twijfelt niet!", "Hij wijst naar de stip! Penalty!"], penB: ["Elf meter, en twee harten die bonzen.", "Ik zou nu liever wegkijken."], ent: ["En daar is {n}! Luister naar het stadion!", "Wissel: {n} komt erin."], sor: ["{n} gaat eraf, onder groot applaus.", "Klaar voor {n}. Het publiek staat."], mt: ["Rust. {s}.", "Iedereen naar de kleedkamer. {s}."], mtB: ["Een kop koffie, en we zijn terug.", "Vijfenveertig minuten, en mijn stem is weg."], fg: ["Afgelopen! {c} wint, {s}!", "Einde wedstrijd! Winst voor {c}!"], fgB: ["Vanavond kan {n} rustig slapen.", "Deze zullen we onthouden."], fn: ["Afgelopen. {s}, niemand wint.", "Het is klaar, {s}. We blijven vrienden."], fnB: ["Ieder een punt, en veel spijt.", "Een eerlijk gelijkspel. Niemand is het met me eens."], fp: ["Afgelopen. {a} wint, {s}.", "Einde wedstrijd. {a} wint, {s}."], fpB: ["Met opgeheven hoofd, dat wel.", "Er komt een volgende wedstrijd. Die komt er altijd."], inf: ["{n}, {y} jaar. Op die leeftijd miste ik nog steeds mijn bus.", "Het publiek gaat staan zodra {n} de bal raakt."], prs: ["Nog tien minuten. Alles kan nog!", "Niemand zit nog in dit stadion."], hj: ["Buitenspel! Net iets te vroeg vertrokken.", "De vlag gaat omhoog. Buitenspel."] }
+  };
+  const PR = { but: [10, 1], pd: [9, 0.9], bm: [8, 0.8], bc: [8, 0.45], pen: [8, 0.85], rou: [8, 0.7], fg: [9, 0.7], fn: [9, 0.2], fp: [9, 0.15], mt: [7, 0.1], pot: [6, 0.85], ent: [6, 0.4], sor: [6, 0.3], arr: [5, 0.65], arre: [5, 0.7], arrn: [4, 0.5], rate: [4, 0.45], moi: [4, 0.55], fau: [4, 0.35], jau: [4, 0.2], deb: [7, 0.35], hj: [3, 0.15], prs: [3, 0.5], inf: [1, 0.05] };
+  const lie = { fr: " à ", en: " ", es: " a ", pt: " a ", it: " a ", de: " zu ", nl: " " }, titre = (t) => String(t || "").toLowerCase().replace(/(^|[ '’-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+  const etat = () => {
+    const v = S().opt && S().opt.cm;
+    return v === "non" || v === "txt" ? v : "voix";
+  }, ETAT = { voix: "voix et texte", txt: "texte seulement", non: "coupés" }, tourner = () => {
+    const o = S().opt;
+    o.cm = { voix: "txt", txt: "non", non: "voix" }[etat()];
+    return o.cm;
+  };
+  function creer(V, o) {
+    if (etat() === "non" && !o.attente) return null;
+    const s = S(), l = langue(o.pays), D = duo(l), T = TX[l] || TX.en, el = document.createElement("div");
+    el.className = "cmt " + (o.cls || "");
+    el.setAttribute("aria-live", "polite");
+    V.append(el);
+    let cour = 0, pf = 0, file = null, tm = 0, ouv = 1, der = -99, vus = {}, dern = performance.now(), na = 0;
+    const st = s.sea && s.sea.st || {}, base = { n: titre(s.me.dos || s.me.ln), c: o.eq[0], a: o.eq[1], y: C.age(), g: (C.total && C.total(st) || [])[1] || 0 };
+    const rem = (t, x, vo) => {
+      const q = o.sc(), inv = /^(bc|fp)/.test(x.k) || !/^(bm|fg)/.test(x.k) && o.dom === 0, sc = (inv ? q[1] : q[0]) + (vo ? lie[l] : "-") + (inv ? q[0] : q[1]);
+      return t.replace(/\{(\w)\}/g, (m, k) => {
+        var _a;
+        return k === "s" ? sc : k === "j" ? titre(x.j || "") : (_a = base[k]) != null ? _a : "";
+      });
+    };
+    function choix(k, B) {
+      const K = B ? k + "B" : k, L = T[K];
+      if (!L) return null;
+      let I = L.map((_, i2) => i2).filter((i2) => !(k === "but" && B && i2 === 2 && base.g < 2));
+      const v = vus[K] = vus[K] || [], J = I.filter((i2) => !v.includes(i2));
+      if (!J.length) {
+        vus[K] = [];
+        J.push(...I);
+      }
+      const i = J[Math.floor(R() * J.length)];
+      vus[K].push(i);
+      return [L[i], (TX.fr[K] || [])[i]];
+    }
+    function montre(q, t, f, dur) {
+      el.innerHTML = `<b>${E(q.n)}</b><p>${E(t)}</p>${l !== "fr" && f ? `<small>${E(f)}</small>` : ""}`;
+      el.classList.add("on");
+      clearTimeout(tm);
+      tm = setTimeout(() => el.classList.remove("on"), dur);
+    }
+    function lire(k, x, B) {
+      x = { ...x, k };
+      const p = choix(k, B);
+      if (!p || !ouv) return 0;
+      const q = D[B ? 1 : 0], t = rem(p[0], x), f = p[1] ? rem(p[1], x) : "", ex = PR[k][1] * (B ? 0.35 : 1), n = ++na, dur = 1300 + t.length * 62;
+      dern = performance.now();
+      pf = PR[k][0] - (B ? 5 : 0);
+      cour = n;
+      montre(q, t, f, dur + 900);
+      const suite = () => {
+        if (cour !== n) return;
+        cour = 0;
+        if (!ouv) return;
+        if (file) {
+          const z = file;
+          file = null;
+          lire(...z);
+          return;
+        }
+        if (!B && T[k + "B"]) setTimeout(() => {
+          if (!cour && ouv && performance.now() - dern < 9e3) lire(k, x, 1);
+        }, 180);
+      };
+      const muet = etat() !== "voix" || o.son && !o.son();
+      const X = muet ? null : Voix.parler([{ t: rem(p[0], x, 1), q: q.q, l, r: 1.04 + ex * 0.1, x: ex }], { force: 1, fin: () => {
+        clearTimeout(tm);
+        tm = setTimeout(() => {
+          if (cour === n || !cour) el.classList.remove("on");
+        }, 1100);
+        suite();
+      } });
+      if (!X) setTimeout(suite, dur);
+      return 1;
+    }
+    const A = {
+      dit(k, x = {}) {
+        if (!ouv || !PR[k] || etat() === "non") return;
+        const p = PR[k][0], t = performance.now();
+        if (cour) {
+          if (p <= pf) {
+            if (p >= 7) file = [k, x, 0];
+            return;
+          }
+          Voix.taire();
+          cour = 0;
+        } else if (p < 6 && t - der < 2600) return;
+        der = t;
+        lire(k, x, 0);
+      },
+      /* quand il ne se passe rien, ils meublent */
+      pas() {
+        if (!ouv || cour || etat() === "non") return;
+        const t = performance.now();
+        if (t - dern > 14e3 && R() < 0.012) {
+          const m = o.min ? o.min() : 0, d = o.sc();
+          A.dit(m > o.dur - 11 && Math.abs(d[0] - d[1]) < 2 && !vus.prs ? "prs" : "inf");
+        }
+      },
+      taire() {
+        Voix.taire();
+        cour = 0;
+        file = null;
+        el.classList.remove("on");
+      },
+      fin() {
+        ouv = 0;
+        Voix.taire();
+        clearTimeout(tm);
+        el.remove();
+      },
+      /* la dernière phrase se termine sur l'écran du résultat */
+      clore() {
+        ouv = 0;
+        clearTimeout(tm);
+        el.remove();
+      },
+      l,
+      D,
+      NL: NOML[l],
+      get cour() {
+        return cour;
+      }
+    };
+    return A;
+  }
+  const reglage = () => `<label>Commentateurs</label><div class="gr">${[["voix", "Voix et texte"], ["txt", "Texte seulement"], ["non", "Sans"]].map(([v, t]) => `<button class="ch" data-a="cmo" data-v="${v}" aria-pressed="${etat() === v}">${t}</button>`).join("")}</div>`;
+  return { creer, langue, duo, etat, tourner, ETAT, TX, PR, reglage, NOML, GENS };
+})();
+if (typeof module !== "undefined") module.exports = Commente;

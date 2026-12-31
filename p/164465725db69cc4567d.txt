@@ -1,0 +1,263 @@
+"use strict";
+const Ex = (() => {
+  const C = Car, S = () => C.S, R = () => Math.random(), cl = (v, a, b) => v < a ? a : v > b ? b : v, ri = (a, b) => Math.floor(a + R() * (b - a + 1)), rd = (a, b) => a + R() * (b - a), pk = (a) => a[Math.floor(R() * a.length)], E = (t) => Vis.esc(String(t != null ? t : "")), pl = (n, m) => n + " " + m + (n > 1 ? "s" : "");
+  const V = () => Vie.V(), F = () => Famille.F(), sem = () => S().y * 100 + S().sea.i, P = (x) => x.n.split(" ")[0];
+  const L = () => {
+    const f = F();
+    if (!f.exs) {
+      f.exs = [];
+      if (f.exp && f.exp.n && !V().cp) f.exs.push({ ...f.exp, id: ri(1, 1e7), ys: S().y, sm: sem(), g: 52, ret: 0 });
+    }
+    return f.exs;
+  }, de = (id) => L().find((x) => x.id === +id);
+  function noter(c) {
+    var _a;
+    const f = F(), A = L();
+    const g = cl(Math.round(c.l * 0.62 + ((_a = c.cf) != null ? _a : 70) * 0.22 + rd(-6, 12) - (c.sec ? 14 : 0)), 8, 92), x = { id: c.id || ri(1, 1e7), n: c.n, na: c.na, met: c.met, c: c.c, t: c.t, a: c.a, y: c.y, peau: c.peau, sty: c.sty, chev: c.chev, haut: c.haut, fond: c.fond, s: c.s, con: c.con, fid: c.fid, par: c.par || 0, ys: S().y, sm: sem(), g, m: c.m || 0, ret: c.ret || 0, caf: 0 };
+    f.exs = [x, ...A.filter((z) => z.id !== x.id)].slice(0, 5);
+  }
+  const qui = (id) => {
+    const x = de(id);
+    return x ? { n: P(x), t: "Ton ex", svg: Vis.face({ peau: x.peau, sty: x.sty, chev: x.chev, age: x.a + S().y - x.y, fem: 1, haut: x.haut, fond: x.fond }) } : { n: "", t: "", svg: "" };
+  };
+  const etat = (x) => x.np ? "Elle a quelqu’un dans sa vie" : x.g > 74 ? "Elle pense encore à toi" : x.g > 54 ? "Elle garde de bons souvenirs" : x.g > 34 ? "Elle a tourné la page, sans colère" : "Elle t’en veut encore";
+  const occ = (x) => x.vu === sem(), bouge = (x, d) => {
+    x.g = cl(x.g + d, 0, 100);
+  }, couple = () => V().cp, jal = (d) => {
+    if (couple()) Couple.conf(d);
+  };
+  const SU = { nouv: ["Prendre de ses nouvelles", "« Salut. Je pensais à toi. Ça va, toi ? »"], souv: ["Lui rappeler un souvenir", "« Je suis passé devant notre banc. Quelqu’un y mangeait des frites. »"], pard: ["T’excuser pour avant", "« Je n’ai pas été à la hauteur. Je voulais te le dire, sans rien attendre. »"], cafe: ["Lui proposer un café", "« Un café, samedi ? Juste un café. »"], retour: ["Lui demander de recommencer", "« Je crois qu’on s’est trompés, tous les deux. On recommence ? »"] };
+  const peut = (x, k) => k === "cafe" ? x.g >= 32 : k === "retour" ? !couple() && x.g >= 46 && (x.caf || 0) > 0 : 1;
+  const chance = (x) => cl((x.g - 40) / 62 + (x.caf || 0) * 0.07 - (x.ret || 0) * 0.12 - (x.np ? 0.55 : 0), 0.03, 0.92);
+  function ecrire(id, k) {
+    const x = de(id);
+    if (!x || occ(x) || !SU[k] || !peut(x, k)) return null;
+    x.vu = sem();
+    const c0 = couple();
+    let d = 0, t = "", re = 0;
+    if (k === "nouv") {
+      d = x.g < 34 ? ri(1, 4) : ri(3, 7);
+      t = x.g < 34 ? pk(["« Ça va. » Un point. Un seul. Mais elle a répondu.", "Elle a répondu le lendemain, avec un pouce."]) : pk(["« Ça va. J’ai changé de travail, et le chat de ma voisine vit chez moi. Et toi ? »", "Vous avez parlé de rien, puis de tout. Il était 1 h du matin.", "« Je t’ai vu à la télé. Tu avais l’air fatigué. Tu dors ? »"]);
+    } else if (k === "souv") {
+      d = x.g > 40 ? ri(5, 10) : -ri(2, 6);
+      t = d > 0 ? pk(["« Celui de gauche ? Il penchait. » Elle s’en souvenait aussi.", "Elle a envoyé une photo. Vous deux, il y a longtemps, avec un parapluie cassé."]) : "« Certaines choses sont mieux où elles sont. » Elle n’avait pas tort.";
+    } else if (k === "pard") {
+      d = x.ex ? ri(0, 2) : ri(8, 15);
+      t = x.ex ? "« Tu l’as déjà dit. Une fois, c’était bien. »" : pk(["« Merci. Je ne savais pas que j’attendais ça. »", "Elle a mis trois jours à répondre. « Moi aussi, j’ai fait des erreurs. »"]);
+      x.ex = 1;
+    } else if (k === "cafe") {
+      if (R() < cl(x.g / 88 - (x.np ? 0.3 : 0), 0.08, 0.95)) {
+        d = ri(8, 14);
+        x.caf = (x.caf || 0) + 1;
+        t = pk(["Le café a duré quatre heures. Personne n’a fini sa tasse.", "Elle a la même veste. Elle rit pareil. Vous êtes repartis chacun de votre côté, en vous retournant.", "Elle avait apporté ton pull. Tu avais apporté son livre. Vous les avez échangés, puis rééchangés."]);
+      } else {
+        d = -ri(1, 4);
+        t = pk(["« Pas cette fois. » Pas « jamais ». Tu as remarqué.", "Elle a dit oui, puis elle a annulé. Avec un vrai message, et une vraie raison."]);
+      }
+    } else if (R() < chance(x)) {
+      re = 1;
+      t = revenir(x);
+    } else {
+      d = -ri(5, 11);
+      t = x.np ? "« Je suis avec quelqu’un. Et je suis bien. » Elle l’a dit gentiment. C’était pire." : pk(["« Pas maintenant. J’ai mis longtemps à aller bien. » Tu as dit que tu comprenais.", "Elle a gardé ta main une seconde de trop. Puis elle a dit non."]);
+    }
+    bouge(x, d);
+    let j = "";
+    if (c0 && k !== "pard") {
+      jal(-ri(3, 7) - (k === "cafe" && d > 0 ? 6 : 0));
+      j = `${couple().n.split(" ")[0]} a vu passer son prénom. Elle n’a rien dit.`;
+    }
+    return { t, d, re, n: P(x), b: SU[k][1], j };
+  }
+  function revenir(x) {
+    const f = F(), { g, ys, sm, vu, caf, np, ex, m, ...c } = x;
+    f.exs = L().filter((z) => z.id !== x.id);
+    V().cp = { ...c, l: Math.round(cl(g * 0.62 + 10, 38, 70)), cf: 58, dep: sem(), ret: (x.ret || 0) + 1, e: 0, m: 0, sec: null, el: 0, st: "Vous vous êtes retrouvés" };
+    Couple.carac();
+    Vie.etatCp();
+    V().cp.st = "Vous vous êtes retrouvés";
+    Famille.souvenir(`Toi et ${P(x)} : vous vous êtes retrouvés.`);
+    f.no = { k: "ret", y: S().y, n: P(x) };
+    S().mo = cl(S().mo + 12, 0, 100);
+    return pk([`« D’accord. Mais cette fois, c’est toi qui sors les poubelles. » Toi et ${P(x)}, c’est reparti.`, `Elle n’a pas répondu. Elle est venue. Toi et ${P(x)}, c’est reparti.`]);
+  }
+  const EV = {
+    x_sal: (x) => ({ t: "Un prénom sur l’écran", d: 1, x: "Salut. C’est moi. Je ne sais pas trop pourquoi j’écris. Tu vas bien ?", o: [["Lui répondre longuement", "mo+4", "Vous avez échangé vingt messages. Elle met toujours des points partout.", () => {
+      bouge(x, ri(6, 12));
+      jal(-7);
+    }], ["« Ça va, merci. Et toi ? »", "mo+1", "C’était poli. C’était un peu triste aussi.", () => {
+      bouge(x, 2);
+    }], ["Ne pas répondre", "mo-1", "Le message est resté en haut de la liste toute la semaine.", () => {
+      bouge(x, -9);
+    }]] }),
+    x_but: (x) => ({ t: "Après ton match", d: 1, x: "J’ai vu ton but. J’ai crié dans le salon. J’étais seule. Voilà, c’est tout.", o: [["« Tu étais mon premier message »", "mo+5", "Trois petits points sont apparus. Puis disparus. Puis : « Menteur. » Avec un cœur.", () => {
+      bouge(x, ri(8, 13));
+      jal(-9);
+    }], ["« Merci, ça me touche »", "mo+3", "« De rien, numéro {num}. »", () => {
+      bouge(x, ri(3, 6));
+    }]] }),
+    x_croise: (x) => ({ t: "Rayon des pâtes", x: `Tu tournes au coin du rayon. ${P(x)} est là, avec les mêmes pâtes que d’habitude. Vos deux chariots se sont touchés.`, o: [["Parler un quart d’heure", "mo+4", "Le lait a tourné. Personne n’a regardé l’heure.", () => {
+      bouge(x, ri(7, 12));
+      jal(-4);
+    }], ["Lui faire un petit signe", "mo+1", "Elle a levé son paquet de pâtes, comme un trophée.", () => {
+      bouge(x, 3);
+    }], ["Te cacher derrière les conserves", "mo+2 su+1", "Elle t’a vu. Un vendeur aussi. Il a fait une vidéo.", () => {
+      bouge(x, -2);
+    }]] }),
+    x_carton: (x) => ({ t: "Le dernier carton", d: 1, x: "J’ai retrouvé un carton à toi. Deux maillots, un chargeur et une photo. Je te l’apporte, ou je le jette ?", o: [["« Viens, je fais à manger »", "mo+4 fo-1", "Le riz a brûlé. Vous avez commandé. Elle a laissé la photo sur la table.", () => {
+      bouge(x, ri(9, 14));
+      x.caf = (x.caf || 0) + 1;
+      jal(-10);
+    }], ["« Garde la photo »", "mo+2", "Elle a répondu une heure après : « D’accord. »", () => {
+      bouge(x, ri(4, 8));
+    }], ["« Tu peux tout jeter »", "mo-2", "Elle a tout déposé à une association. Un enfant porte ton maillot.", () => {
+      bouge(x, -8);
+    }]] }),
+    x_np: (x) => ({ t: "Elle voulait te le dire", d: 1, x: "Je préfère que tu l’apprennes par moi : j’ai rencontré quelqu’un. Je suis heureuse. J’espère que toi aussi.", o: [["Lui souhaiter le meilleur", "mo-2 re+1", "Tu l’as pensé vraiment. Surtout la deuxième fois que tu l’as relu.", () => {
+      x.np = 1;
+      bouge(x, 6);
+    }], ["Dire que ça te fait mal", "mo-4", "« Je sais. Merci de ne pas faire semblant. »", () => {
+      x.np = 1;
+      bouge(x, 2);
+    }], ["Ne rien répondre", "mo-5", "Tu as couru dix kilomètres, ce soir-là. Tu n’avais rien prévu.", () => {
+      x.np = 1;
+      bouge(x, -5);
+    }]] }),
+    x_libre: (x) => ({ t: "De nouveau seule", d: 1, x: "C’est fini avec lui. Ne t’inquiète pas, je vais bien. Je voulais juste parler à quelqu’un qui me connaît.", o: [["L’écouter toute la soirée", "mo+3 fo-2", "Elle a parlé deux heures. À la fin, elle a dit : « Tu écoutes mieux qu’avant. »", () => {
+      x.np = 0;
+      bouge(x, ri(9, 14));
+      jal(-10);
+    }], ["Lui envoyer un mot gentil", "mo+1", "Elle l’a gardé. Elle te l’a dit bien plus tard.", () => {
+      x.np = 0;
+      bouge(x, 5);
+    }]] }),
+    x_ret: (x) => ({ t: "Elle est devant ta porte", d: 1, x: "Je sais, il est tard. J’ai fait trois fois le tour du quartier. Je crois qu’on n’a pas fini, toi et moi.", o: [["Ouvrir la porte en grand", "", "", () => revenir(x)], ["Lui demander du temps", "mo-1", "« Prends-le. J’ai attendu plus longtemps que ça pour un bus. »", () => {
+      bouge(x, -3);
+    }], ["Dire non, doucement", "mo-3", "Elle a hoché la tête. Tu l’as raccompagnée jusqu’au taxi.", () => {
+      bouge(x, -22);
+    }]] }),
+    x_ann: (x) => ({ t: "Bon anniversaire", d: 1, x: "Bon anniversaire. Je sais que tu détestes la chanson, alors je ne la chante pas.", o: [["Lui demander de la chanter", "mo+5", "Elle l’a chantée. En message vocal. Faux, du début à la fin.", () => {
+      bouge(x, ri(7, 11));
+      jal(-6);
+    }], ["La remercier", "mo+2", "« De rien. {age} ans. Vieux. »", () => {
+      bouge(x, 3);
+    }]] })
+  };
+  for (const k in EV) Famille.EV[k] = (q) => {
+    const x = de(q.id);
+    if (!x) return { t: "", w: "ex", x: "", o: [] };
+    const e = EV[k](x), s = S(), tx = (t) => String(t).replace(/\{num\}/g, s.me.num).replace(/\{age\}/g, C.age());
+    return { t: e.t, w: "ex", d: e.d, x: tx(e.x), o: e.o.map((o) => [o[0], o[1], tx(o[2]), o[3]]) };
+  };
+  function semaine(r) {
+    const f = F(), A = L(), o = [];
+    if (C.age() < 18 || !A.length) return o;
+    const n = sem();
+    for (const x2 of A) {
+      x2.g = cl(x2.g + (x2.g > 50 ? -0.12 : 0.1), 0, 100);
+    }
+    if (f.q.length || R() > 0.075) return o;
+    const x = pk(A.slice(0, 3)), dp = (S().y - Math.floor(x.sm / 100)) * 44 + S().sea.i - x.sm % 100;
+    if (dp < 5 || x.am && n - x.am < 3) return o;
+    let k;
+    const seul = !couple();
+    if (x.np) k = R() < 0.35 && dp > 30 ? "x_libre" : R() < 0.4 ? "x_croise" : "x_sal";
+    else if (seul && x.g >= 66 && dp > 12 && R() < 0.4) k = "x_ret";
+    else if (dp > 26 && R() < 0.16) k = "x_np";
+    else if (r && r.b && R() < 0.4) k = "x_but";
+    else k = pk(["x_sal", "x_croise", "x_carton", "x_ann"]);
+    if (k === "x_carton" && x.car) k = "x_sal";
+    if (k === "x_carton") x.car = 1;
+    if (x.g < 26 && /x_(sal|but|ann)/.test(k)) k = "x_croise";
+    x.am = n;
+    Famille.file(k, { id: x.id });
+    return o;
+  }
+  function carte({ gb, ca }) {
+    const A = L();
+    if (C.age() < 18 || !A.length) return "";
+    return ca(A.length > 1 ? "Tes ex" : "Ton ex", couple() ? "Attention : à la maison, ça peut se savoir." : "Rien n’est jamais tout à fait fini. Tu peux lui écrire, une fois par match.", A.map((x) => {
+      const q = qui(x.id);
+      return `<div class="lm"><span class="av">${q.svg}</span><div><b>${E(x.n)}</b><small>${x.m ? "Mariés jusqu’en " : "Ensemble jusqu’en "}${x.ys} · ${etat(x).toLowerCase()}</small></div><button class="et v" style="border:0;min-height:.8rem" data-a="exo" data-v="${x.id}">${occ(x) ? "vu" : "Écrire"}</button></div>`;
+    }).join(""));
+  }
+  function feuilleEx(id, { gb, fx }) {
+    const x = de(id);
+    if (!x) return null;
+    const q = qui(id);
+    return `<div class="qui"><span class="av">${q.svg}</span><div><b>${E(x.n)}</b><small>${E(etat(x))}</small></div></div>${occ(x) ? '<p style="margin-top:.2rem">Tu lui as déjà écrit. Attends le prochain match.</p>' : Object.entries(SU).map(([k, s]) => {
+      const ok = peut(x, k);
+      return `<div class="st"><div><b>${s[0]}</b><small>${ok ? s[1] : k === "retour" ? couple() ? "Tu es déjà en couple" : (x.caf || 0) < 1 ? "Commence par un café avec elle" : "Trop tôt pour elle" : "Elle n’a pas envie de te voir, pour l’instant"}</small></div><button class="et v" style="border:0;min-height:.8rem" data-a="exm" data-v="${id}:${k}" ${ok ? "" : "disabled"}>Envoyer</button></div>`;
+    }).join("")}${gb("Fermer", "fermer", "", "al pt")}`;
+  }
+  const reponse = (r, { gb, fx, chips }) => `${fx(E(r.n))}<div class="moi">${r.b}</div><p style="margin-top:.2rem">${E(r.t)}</p>${r.j ? `<p class="s">${E(r.j)}</p>` : ""}${r.re ? '<div class="jx"><span class="p">De nouveau en couple</span></div>' : chips([[r.d, "Entre vous"]])}${gb("Continuer", "fermer")}`;
+  return { L, de, noter, qui, ecrire, semaine, carte, feuille: feuilleEx, reponse, EV, chance, revenir };
+})();
+const Amie = (() => {
+  const C = Car, M = Monde, S = () => C.S, R = () => Math.random(), cl = (v, a, b) => v < a ? a : v > b ? b : v, ri = (a, b) => Math.floor(a + R() * (b - a + 1)), pk = (a) => a[Math.floor(R() * a.length)];
+  const F = () => Famille.F(), G = () => {
+    const s = S();
+    return s.lien = s.lien || { r: {}, v: {}, b: {}, am: [], n: 0 };
+  }, de = () => G().am.find((x) => x.id === "mia"), li = (d) => {
+    const a = de();
+    if (a) a.r = cl(a.r + d, 0, 100);
+  }, ans = () => {
+    const a = de();
+    return a ? S().y - a.d0 : 0;
+  }, P = () => {
+    const a = de();
+    return a ? a.n.split(" ")[0] : "elle";
+  };
+  const nom = () => {
+    const f = F();
+    if (!f.mian) f.mian = M.nomAlea(S().me.nat, 1);
+    return f.mian;
+  };
+  function naitre(r) {
+    if (de()) return;
+    const s = S(), l = C.look({ u: ri(1, 1e6) }, s.me.nat);
+    G().am.unshift({ id: "mia", n: nom(), t: "Ta meilleure amie", x: "f", a: C.age(), y: s.y, d0: s.y, r, peau: l.peau, sty: pk(["tresses", "afro", "chignon", "long", "boucle"]), chev: l.chev, haut: pk(["#1f5f8a", "#7a1f3d", "#1f7a4d", "#8a5a12"]), fond: pk(["#cfe6f3", "#fbe8a6", "#dcead0"]) });
+    Famille.souvenir(`Tu as rencontré ${nom().split(" ")[0]}, ta meilleure amie.`);
+  }
+  const EV = {
+    a_ren: () => ({ t: "Deux desserts", x: `À la cantine, une fille s’assoit en face de toi. Elle s’appelle ${nom().split(" ")[0]}. Elle a deux desserts. Elle en pose un devant toi, sans rien dire.`, o: [["Dire merci, et parler", "mo+4", "Elle connaît la règle du hors-jeu mieux que ton éducateur. Vous êtes amis.", () => naitre(74)], ["Lui demander comment elle a eu deux desserts", "mo+5", "« Secret professionnel. » Vous êtes amis.", () => naitre(78)], ["Manger en silence", "mo-1", "Elle est partie avec son plateau. Elle reviendra peut-être."]] }),
+    a_sec: () => ({ t: "Un secret", d: 1, x: "Je te dis un truc, mais tu le gardes : je veux devenir astronaute. Tout le monde rit. Toi, tu en penses quoi ?", o: [["« Alors apprends à dormir la tête en bas »", "mo+4", "Elle a essayé le soir même. Elle est tombée du lit. Elle t’a remercié.", () => li(9)], ["« Moi aussi, tout le monde a ri »", "mo+3", "Vous avez signé un papier : celui qui réussit paie une glace à l’autre.", () => li(10)], ["Le raconter à la cantine", "mo-3", "Tout le monde l’a su avant le dessert. Elle ne t’a pas parlé pendant deux semaines.", () => li(-22)]] }),
+    a_dev: () => ({ t: "Page 48", d: 1, x: "Tu as fait l’exercice de la page 48 ? Moi, j’ai fait la page 49. Par erreur. On échange ?", o: [["Travailler ensemble", "mo+3", "Vous avez eu 15 tous les deux. Pour deux raisons différentes.", () => li(7)], ["Dire que tu as match", "mo+1", "Elle t’a quand même gardé ses notes. Avec des dessins dans la marge.", () => li(2)]] }),
+    a_mat: () => ({ t: "La pancarte", x: `${P()} est dans la tribune avec une pancarte. Il y a une faute à ton prénom. Il y en a deux.`, o: [["Lui faire signe après le match", "mo+6", "Elle a corrigé la pancarte au feutre. Maintenant, il y en a trois.", () => li(8)], ["Faire semblant de ne pas la connaître", "mo+1", "Elle l’a vu. Elle est venue au match suivant avec une pancarte plus grande.", () => li(-4)]] }),
+    a_disp: () => ({ t: "Tu as changé", d: 1, x: "Tu ne réponds plus. Tu ne viens plus. Je suis contente pour toi, hein. Mais je parle à ton répondeur depuis un mois.", o: [["Aller la voir, maintenant", "mo+3 fo-3", "Trois heures de route, un sandwich, un banc. Tout était réglé avant la nuit.", () => li(14)], ["T’excuser par message", "mo+1", "« C’est un début », a-t-elle écrit.", () => li(4)], ["Dire que tu n’as pas le temps", "mo-3", "Elle a répondu : « Je sais. » Rien d’autre.", () => li(-15)]] }),
+    a_dem: () => ({ t: "Elle déménage", d: 1, x: "Mes parents ont trouvé du travail à l’autre bout du pays. On part samedi. Je te laisse ma plante. Elle s’appelle Gérard.", o: [["Lui promettre d’écrire chaque semaine", "mo-1", "Tu as tenu parole. Gérard va bien. Il a pris une feuille.", () => li(10)], ["Lui donner ton premier maillot", "mo+2", "Elle dort avec. Elle dit que c’est parce qu’il est confortable.", () => li(12)]] }),
+    a_reu: () => ({ t: "Elle a réussi", d: 1, x: "J’ai le concours. J’AI LE CONCOURS. Je ne sais pas qui appeler en premier, alors je t’appelle.", o: [["Crier avec elle au téléphone", "mo+8", "Ton voisin a tapé au mur. Tu as tapé plus fort.", () => li(12)], ["Lui payer la glace promise", "mo+6 ar-1s", "Quatre boules. Elle avait tout noté sur le papier.", () => li(12)]] }),
+    a_pla: () => ({ t: "Gérard", x: `${P()} passe te voir. Elle ne regarde pas tes trophées. Elle regarde la plante.`, o: [["Montrer Gérard, en pleine forme", "mo+4", "« Tu vois, tu sais t’occuper de quelqu’un. »", () => li(7)], ["Avouer que c’est la troisième plante", "mo+5", "« Je sais. La mienne était en plastique. »", () => li(9)]] }),
+    a_dix: () => ({ t: "Dix ans", d: 1, x: "Dix ans qu’on se connaît. Dix ans que tu me dois un dessert.", o: [["En apporter dix", "mo+8 ar-1s", "Vous en avez mangé quatre. Vous avez eu mal au ventre pendant deux jours. Aucun regret.", () => li(12)], ["Refaire la cantine, plateau compris", "mo+9", "Même table, même place, même dessert. Le cuisinier a pris la photo.", () => li(14)]] }),
+    a_tem: () => ({ t: "Son témoin", d: 1, x: "Je me marie. Il est drôle, il est gentil, il ne connaît rien au foot. Tu veux être mon témoin ?", o: [["Dire oui avant la fin de la phrase", "mo+9", "Ton discours a duré onze minutes. Tu as parlé du dessert.", () => li(12)], ["Demander à le rencontrer d’abord", "mo+5", "Il t’a battu aux cartes. Tu as dit oui.", () => li(8)]] }),
+    a_vie: () => ({ t: "Toujours là", d: 1, x: "J’ai retrouvé le papier. Celui avec la glace. On a signé en 5e. Tu te rends compte ?", o: [["L’encadrer", "mo+7", "Il est accroché entre deux trophées. C’est lui qu’on remarque.", () => li(10)], ["Signer pour quarante ans de plus", "mo+8", "Avec le même stylo. Il ne marchait plus. Vous avez fait semblant.", () => li(12)]] })
+  };
+  for (const k in EV) Famille.EV[k] = () => {
+    const e = EV[k]();
+    return { t: e.t, w: "mia", d: e.d, x: e.x, o: e.o };
+  };
+  const Q = [["a_sec", 12, 16, 0], ["a_dev", 12, 17, 0], ["a_mat", 12, 40, 0], ["a_dem", 13, 17, 1], ["a_disp", 16, 40, 2], ["a_reu", 18, 24, 3], ["a_pla", 18, 45, 4], ["a_dix", 22, 60, 10], ["a_tem", 25, 38, 8], ["a_vie", 34, 99, 20]];
+  function semaine() {
+    const f = F(), a = C.age(), s = S();
+    if (f.q.length) return [];
+    const vu = f.miav = f.miav || {};
+    if (!de()) {
+      if (a >= 12 && a <= 17 && R() < (vu.a_ren ? 0.02 : 0.09) && vu.a_ren !== s.y) {
+        vu.a_ren = s.y;
+        Famille.file("a_ren");
+      }
+      return [];
+    }
+    if (R() > 0.045 || f.miy === s.y && R() < 0.55) return [];
+    const L = Q.filter((q) => a >= q[1] && a <= q[2] && ans() >= q[3] && !vu[q[0]] && !(q[0] === "a_pla" && !vu.a_dem));
+    if (L.length) {
+      const k = L[0][0];
+      vu[k] = s.y;
+      f.miy = s.y;
+      Famille.file(k);
+    }
+    return [];
+  }
+  return { EV, de, semaine, ans, naitre, li, P };
+})();
+if (typeof module !== "undefined") module.exports = { Ex, Amie };

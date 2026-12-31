@@ -1,0 +1,2175 @@
+"use strict";
+const Terrain = (() => {
+  const cl = (v, a, b) => v < a ? a : v > b ? b : v, lp = (a, b, t) => a + (b - a) * t, hy = Math.hypot, R = () => Math.random(), rd = (a, b) => a + R() * (b - a), ga = () => (R() + R() + R() - 1.5) * 1.15;
+  const G0 = ["GB", 0, 0.03], D4 = [["DG", -0.74, 0.2], ["DC", -0.26, 0.15], ["DC", 0.26, 0.15], ["DD", 0.74, 0.2]], D3 = [["DC", -0.44, 0.17], ["DC", 0, 0.14], ["DC", 0.44, 0.17]];
+  const FORM = {
+    11: {
+      "4-3-3": [G0, ...D4, ["MDC", 0, 0.33], ["MC", -0.36, 0.45], ["MC", 0.36, 0.45], ["AG", -0.76, 0.68], ["BU", 0, 0.78], ["AD", 0.76, 0.68]],
+      "4-3-3 offensif": [G0, ...D4, ["MC", -0.3, 0.38], ["MC", 0.3, 0.38], ["MOC", 0, 0.55], ["AG", -0.76, 0.68], ["BU", 0, 0.78], ["AD", 0.76, 0.68]],
+      "4-3-3 faux 9": [G0, ...D4, ["MDC", 0, 0.33], ["MC", -0.36, 0.45], ["MC", 0.36, 0.45], ["AG", -0.7, 0.72], ["MOC", 0, 0.62], ["AD", 0.7, 0.72]],
+      "4-2-3-1": [G0, ...D4, ["MDC", -0.2, 0.33], ["MC", 0.22, 0.37], ["AG", -0.76, 0.63], ["MOC", 0, 0.57], ["AD", 0.76, 0.63], ["BU", 0, 0.78]],
+      "4-2-1-3": [G0, ...D4, ["MDC", -0.22, 0.34], ["MC", 0.22, 0.37], ["MOC", 0, 0.54], ["AG", -0.72, 0.7], ["BU", 0, 0.79], ["AD", 0.72, 0.7]],
+      "4-4-2": [G0, ...D4, ["MG", -0.76, 0.5], ["MDC", -0.22, 0.36], ["MC", 0.22, 0.42], ["MD", 0.76, 0.5], ["BU", -0.2, 0.77], ["BU", 0.22, 0.71]],
+      "4-4-2 losange": [G0, ...D4, ["MDC", 0, 0.31], ["MC", -0.44, 0.44], ["MC", 0.44, 0.44], ["MOC", 0, 0.58], ["BU", -0.22, 0.77], ["BU", 0.24, 0.73]],
+      "4-4-1-1": [G0, ...D4, ["MG", -0.76, 0.5], ["MDC", -0.22, 0.36], ["MC", 0.22, 0.42], ["MD", 0.76, 0.5], ["MOC", 0, 0.64], ["BU", 0, 0.78]],
+      "4-1-4-1": [G0, ...D4, ["MDC", 0, 0.3], ["MG", -0.76, 0.55], ["MC", -0.26, 0.46], ["MC", 0.26, 0.46], ["MD", 0.76, 0.55], ["BU", 0, 0.77]],
+      "4-5-1": [G0, ...D4, ["MG", -0.78, 0.52], ["MC", -0.36, 0.42], ["MDC", 0, 0.35], ["MC", 0.36, 0.42], ["MD", 0.78, 0.52], ["BU", 0, 0.77]],
+      "4-3-1-2": [G0, ...D4, ["MDC", 0, 0.33], ["MC", -0.4, 0.42], ["MC", 0.4, 0.42], ["MOC", 0, 0.6], ["BU", -0.24, 0.78], ["BU", 0.24, 0.74]],
+      "4-3-2-1": [G0, ...D4, ["MDC", 0, 0.33], ["MC", -0.4, 0.42], ["MC", 0.4, 0.42], ["MOC", -0.3, 0.62], ["MOC", 0.3, 0.62], ["BU", 0, 0.78]],
+      "4-2-2-2": [G0, ...D4, ["MDC", -0.22, 0.34], ["MC", 0.22, 0.37], ["MOC", -0.5, 0.58], ["MOC", 0.5, 0.58], ["BU", -0.2, 0.78], ["BU", 0.22, 0.73]],
+      "4-2-4": [G0, ...D4, ["MDC", -0.2, 0.36], ["MC", 0.2, 0.42], ["AG", -0.76, 0.68], ["BU", -0.2, 0.78], ["BU", 0.22, 0.73], ["AD", 0.76, 0.68]],
+      "4-1-3-2": [G0, ...D4, ["MDC", 0, 0.31], ["MG", -0.7, 0.52], ["MOC", 0, 0.52], ["MD", 0.7, 0.52], ["BU", -0.2, 0.77], ["BU", 0.22, 0.72]],
+      "4-6-0": [G0, ...D4, ["MDC", -0.2, 0.33], ["MC", 0.2, 0.36], ["AG", -0.74, 0.58], ["MOC", -0.24, 0.56], ["MOC", 0.24, 0.6], ["AD", 0.74, 0.58]],
+      "3-4-3": [G0, ...D3, ["DLG", -0.82, 0.42], ["MDC", -0.2, 0.36], ["MC", 0.2, 0.41], ["DLD", 0.82, 0.42], ["AG", -0.6, 0.68], ["BU", 0, 0.78], ["AD", 0.6, 0.68]],
+      "3-4-3 losange": [G0, ...D3, ["MDC", 0, 0.32], ["DLG", -0.72, 0.45], ["DLD", 0.72, 0.45], ["MOC", 0, 0.57], ["AG", -0.66, 0.7], ["BU", 0, 0.79], ["AD", 0.66, 0.7]],
+      "3-4-2-1": [G0, ...D3, ["DLG", -0.82, 0.42], ["MDC", -0.2, 0.36], ["MC", 0.2, 0.4], ["DLD", 0.82, 0.42], ["MOC", -0.34, 0.61], ["MOC", 0.34, 0.61], ["BU", 0, 0.78]],
+      "3-4-1-2": [G0, ...D3, ["DLG", -0.82, 0.42], ["MDC", -0.2, 0.36], ["MC", 0.2, 0.4], ["DLD", 0.82, 0.42], ["MOC", 0, 0.59], ["BU", -0.22, 0.78], ["BU", 0.22, 0.74]],
+      "3-5-2": [G0, ...D3, ["DLG", -0.84, 0.42], ["MDC", 0, 0.33], ["MC", -0.34, 0.46], ["MC", 0.34, 0.46], ["DLD", 0.84, 0.42], ["BU", -0.2, 0.77], ["BU", 0.22, 0.72]],
+      "3-1-4-2": [G0, ...D3, ["MDC", 0, 0.3], ["DLG", -0.84, 0.48], ["MC", -0.28, 0.46], ["MC", 0.28, 0.46], ["DLD", 0.84, 0.48], ["BU", -0.2, 0.77], ["BU", 0.22, 0.73]],
+      "3-3-3-1": [G0, ...D3, ["DLG", -0.76, 0.36], ["MDC", 0, 0.32], ["DLD", 0.76, 0.36], ["AG", -0.72, 0.62], ["MOC", 0, 0.57], ["AD", 0.72, 0.62], ["BU", 0, 0.79]],
+      "5-3-2": [G0, ["DLG", -0.82, 0.29], ...D3, ["DLD", 0.82, 0.29], ["MDC", 0, 0.36], ["MC", -0.36, 0.46], ["MC", 0.36, 0.46], ["BU", -0.2, 0.76], ["BU", 0.22, 0.71]],
+      "5-4-1": [G0, ["DLG", -0.82, 0.27], ...D3, ["DLD", 0.82, 0.27], ["MG", -0.7, 0.5], ["MDC", -0.2, 0.36], ["MC", 0.2, 0.42], ["MD", 0.7, 0.5], ["BU", 0, 0.75]],
+      "5-2-3": [G0, ["DLG", -0.82, 0.29], ...D3, ["DLD", 0.82, 0.29], ["MDC", -0.2, 0.37], ["MC", 0.2, 0.42], ["AG", -0.62, 0.68], ["BU", 0, 0.77], ["AD", 0.62, 0.68]],
+      "5-2-1-2": [G0, ["DLG", -0.82, 0.29], ...D3, ["DLD", 0.82, 0.29], ["MDC", -0.22, 0.36], ["MC", 0.22, 0.4], ["MOC", 0, 0.57], ["BU", -0.2, 0.77], ["BU", 0.22, 0.73]]
+    },
+    8: {
+      "3-3-1": [G0, ["DG", -0.62, 0.22], ["DC", 0, 0.16], ["DD", 0.62, 0.22], ["AG", -0.68, 0.54], ["MC", 0, 0.43], ["AD", 0.68, 0.54], ["BU", 0, 0.77]],
+      "2-4-1": [G0, ["DC", -0.32, 0.17], ["DC", 0.32, 0.17], ["MG", -0.7, 0.5], ["MDC", -0.1, 0.35], ["MOC", 0.1, 0.55], ["MD", 0.7, 0.5], ["BU", 0, 0.78]],
+      "3-2-2": [G0, ["DG", -0.62, 0.22], ["DC", 0, 0.16], ["DD", 0.62, 0.22], ["MDC", -0.22, 0.38], ["MC", 0.24, 0.47], ["BU", -0.26, 0.76], ["BU", 0.28, 0.7]]
+    }
+  };
+  const CELS = ["course", "genoux", "ciel", "avion", "course", "croise", "coeur", "danse", "chut", "archer"];
+  const stat = () => ({ tir: 0, cad: 0, but: 0, pd: 0, pas: 0, pok: 0, dri: 0, tac: 0, gli: 0, int: 0, per: 0, cle: 0, dis: 0, fau: 0, cj: 0, cr: 0, aer: 0, blo: 0, pre: 0, lon: 0, cen: 0, prof: 0, une: 0, xg: 0, ty: {} });
+  function creer(o) {
+    var _a, _b;
+    const L = o.L || 105, W = o.W || 68, GW = o.gw || 7.32, GH = o.gh || 2.44, N = o.n || 11, HL = L / 2, HW = W / 2, SF = L * 16.5 / 105, SW = W * 20.16 / 68, PEN = L * 11 / 105, K = L / 105;
+    const J = [], B = { x: 0, y: HL, z: 0.11, vx: 0, vy: 0, vz: 0, ax: 0, ay: 0, k: 0.5, p: null, der: null, to: null, pd: null, kt: 9, vol: 0, rot: 0 };
+    const S = { t: 0, ph: "jeu", ech: [0, 0], pos: 0, tp: 0, tir: null, ar: null, but: 0, sc: [0, 0], hj: null, app: 0, mur: null, pause: 0, seq: 0, poss: [0, 0], lg: [HL, HL], fx: 0, fy: HL, sd: [1, 1], p1: [null, null], p2: [null, null], du: 0, dq: null, dp: null, prot: 0 };
+    const cmd = { x: 0, y: 0, s: 0, press: 0 };
+    const ev = o.ev || (() => {
+    });
+    let ctl = null, tk = 0, tctl = 0, mode = o.mode || "equipe";
+    const dif = (_a = o.dif) != null ? _a : 0.5, adv = o.adv || 1, cot = (_b = o.cote) != null ? _b : 0, ry = o.ry ? 1 : 0, DT = ry ? 0.6 : 1, DU = ry ? 1.3 : 1;
+    o.eq.forEach((e, t) => {
+      const F = (FORM[N] || FORM[11])[e.f] || Object.values(FORM[N] || FORM[11])[0];
+      e.j.slice(0, N).forEach((j, k) => {
+        const a = j.att;
+        J.push({
+          t,
+          k,
+          nom: j.nom,
+          num: j.num,
+          po: F[k][0],
+          moi: j.moi || 0,
+          att: a,
+          st: j.st || {},
+          id: j.id || 0,
+          dos: j.dos,
+          f: j.f,
+          acc: j.acc,
+          cap: j.cap,
+          am: j.am || 0,
+          duo: j.duo || 0,
+          cel: j.cel || CELS[R() * CELS.length | 0],
+          peau: j.peau,
+          chev: j.chev,
+          sty: j.sty,
+          fx: F[k][1],
+          fy: F[k][2],
+          gk: k === 0,
+          x: 0,
+          y: 0,
+          vx: 0,
+          vy: 0,
+          a: t ? Math.PI : 0,
+          sp: (5.75 + a.vit * 0.034) * (1 + 0.013 * ((j.st && j.st.rapide) | 0)) * (o.vv || 1) * (ry ? 1 : 0.93),
+          ac: ry ? 11.5 + a.vit * 0.05 : 7.8 + a.vit * 0.034,
+          wx: 0,
+          wy: t ? -1 : 1,
+          im: 0,
+          mkp: null,
+          eng: 0,
+          cd: 0,
+          sn: 0,
+          fe: 0,
+          fc: 0,
+          an: null,
+          ti: 0,
+          ph: R() * 6,
+          en: 1,
+          run: 0,
+          rx: 0,
+          dt: rd(0.2, 0.6),
+          dx: 0,
+          dy: t ? -1 : 1,
+          tx: 0,
+          ty: 0,
+          vm: 0.6,
+          z: 0,
+          pl: 0,
+          px: 0,
+          sg: 0,
+          out: 0,
+          s: stat()
+        });
+      });
+    });
+    const eq = (t) => J.filter((p) => p.t === t && !p.out), EQ = [eq(0), eq(1)], oy = (t, y) => t ? L - y : y, ox = (t, x) => t ? -x : x, by = (t) => t ? 0 : L, ds = (a, b) => hy(a.x - b.x, a.y - b.y);
+    const maj = () => {
+      EQ[0] = eq(0);
+      EQ[1] = eq(1);
+    };
+    const pres = (p, l) => {
+      let m = 99, q = null;
+      for (const a of EQ[1 - p.t]) {
+        if (a.sn > 0) continue;
+        const d = hy(a.x - p.x, a.y - p.y);
+        if (d < m) {
+          m = d;
+          q = a;
+        }
+      }
+      return [m, q];
+    };
+    function futur(t) {
+      let x = B.x, y = B.y, vx = B.vx, vy = B.vy, z = B.z;
+      if (z > 0.3 || B.vz > 0.5) {
+        const g = 9.81, tg = (B.vz + Math.sqrt(B.vz * B.vz + 2 * g * Math.max(0, z - 0.1))) / g;
+        if (t < tg) return [x + vx * t + B.ax * t * t / 2, y + vy * t + B.ay * t * t / 2, z + B.vz * t - g * t * t / 2];
+        x += vx * tg;
+        y += vy * tg;
+        t -= tg;
+        vx *= 0.74;
+        vy *= 0.74;
+      }
+      const k = Math.max(0.2, B.k), f = (1 - Math.exp(-k * t)) / k;
+      return [x + vx * f, y + vy * f, 0.11];
+    }
+    function rejoindre(p) {
+      for (let t = 0; t < 3.4; t += 0.17) {
+        const f2 = futur(t);
+        if (f2[2] > 2.2) continue;
+        const d = hy(f2[0] - p.x, f2[1] - p.y) - 0.7;
+        if (d <= p.sp * 0.93 * t) return [t, f2[0], f2[1]];
+      }
+      const f = futur(3.4);
+      return [3.4 + hy(f[0] - p.x, f[1] - p.y) / p.sp, f[0], f[1]];
+    }
+    function voir(p, q, haut) {
+      const D0 = ds(p, q), T = haut ? cl(0.62 + D0 * 0.031, 0.8, 2.3) : D0 / 11.5 + 0.12, qx = cl(q.x + q.vx * T * 0.75, -HW + 1, HW - 1), qy = cl(q.y + q.vy * T * 0.75, 1, L - 1), dx = qx - p.x, dy = qy - p.y, D = hy(dx, dy) || 1;
+      let mar = 9, rec = 99;
+      for (const a of EQ[1 - p.t]) {
+        const ex = a.x - p.x, ey = a.y - p.y, u = (ex * dx + ey * dy) / D / D, rq = hy(a.x + a.vx * 0.3 - qx, a.y + a.vy * 0.3 - qy);
+        if (rq < rec) rec = rq;
+        if (a.sn > 0) continue;
+        if (!haut && u > 0.03 && u < 1.02) {
+          const pe = Math.abs(ex * dy - ey * dx) / D, tb = u * T, m = pe - Math.max(0, tb - 0.24) * 5.6 - 1;
+          if (m < mar) mar = m;
+        }
+      }
+      if (haut) mar = Math.min(mar, rec - 2 - T * 1.7);
+      return { q, D, T, x: qx, y: qy, mar, rec, p: 1 / (1 + Math.exp(-(mar * 1.7 - 0.5))) };
+    }
+    const sx = (p, k, a, b, c) => [1, a, b, c][p.st[k] | 0], sn = (p, k) => p.st[k] | 0;
+    const adresse = (p, ty, D) => (ty === "cf" ? 1 : sx(p, ty, 0.82, 0.74, 0.66)) * (D < L * 0.16 ? sx(p, "renard", 0.88, 0.81, 0.74) * sx(p, "froid", 0.93, 0.88, 0.82) : 1) * (D > L * 0.17 ? sx(p, "loin", 0.86, 0.79, 0.72) : 1) * (S.cfk ? sx(p, "cf", 0.84, 0.76, 0.68) : 1);
+    const dosage = (p, q, haut) => (haut ? sx(p, "long", 0.75, 0.65, 0.56) : sx(p, "passe", 0.8, 0.7, 0.6)) * (haut && Math.abs(p.x) > HW * 0.45 && oy(p.t, p.y) > L * 0.62 ? sx(p, "centre", 0.8, 0.7, 0.6) : 1) * (q && !haut && oy(p.t, q.y) > oy(p.t, p.y) + 6 * K ? sx(p, "prof", 0.84, 0.76, 0.68) : 1) * ((p.tb || 0) < 0.9 ? sx(p, "une", 0.84, 0.76, 0.68) : 1);
+    function lacher(p) {
+      S.vol = null;
+      B.p = null;
+      B.der = p;
+      B.kt = 0;
+      B.z = Math.max(B.z, 0.11);
+      p.an = "frappe";
+      p.ti = 0;
+    }
+    function horsjeu(t) {
+      const y = EQ[1 - t].map((a) => oy(t, a.y)).sort((a, b) => b - a);
+      return Math.max(HL, oy(t, B.y), y[1] || HL);
+    }
+    function passer(p, c) {
+      var _a2;
+      let x = c.x, y = c.y, q = c.q || null, haut = c.haut;
+      if (q) {
+        const v = voir(p, q, haut);
+        x = v.x;
+        y = v.y;
+        if (c.av) {
+          x += c.av[0];
+          y += c.av[1];
+        }
+      }
+      let D = hy(x - B.x, y - B.y), pr = pres(p)[0];
+      const n = (1.03 - (haut ? (_a2 = p.att.lon) != null ? _a2 : p.att.pas : p.att.pas) / 100) * (haut ? 0.16 : 0.095) * (pr < 1.6 ? 1.28 : 1) * dosage(p, q, haut);
+      const da = c.sur === void 0 ? ga() * n * 0.55 : c.sur ? 0 : (R() < 0.5 ? -1 : 1) * rd(0.1, 0.2), cx = x - B.x, cy = y - B.y;
+      x = B.x + cx * Math.cos(da) - cy * Math.sin(da);
+      y = B.y + cx * Math.sin(da) + cy * Math.cos(da);
+      const m = c.sur === void 0 ? 1 + ga() * n * 0.4 : c.sur ? 1 : rd(0.72, 1.16);
+      x = B.x + (x - B.x) * m;
+      y = B.y + (y - B.y) * m;
+      D = Math.max(1, hy(x - B.x, y - B.y));
+      const lg = horsjeu(p.t);
+      S.hj = S.ar ? null : EQ[p.t].filter((a) => a !== p && !a.gk && oy(p.t, a.y) > lg + 0.25);
+      const kc = p.gk && B.z > 0.5;
+      lacher(p);
+      let T;
+      if (haut) {
+        T = cl(c.T || 0.62 + D * 0.031, 0.7, 2.4);
+        B.k = 0.55;
+        B.vz = 4.905 * T - (B.z - 0.11) / T;
+        B.vx = (x - B.x) / T;
+        B.vy = (y - B.y) / T;
+      } else {
+        const k = 0.5, va = c.dur || cl(6.2 + D * 0.09, 6.6, 9.6), v = Math.min(27, va + k * D);
+        T = Math.log(v / va) / k;
+        B.k = k;
+        B.vx = (x - B.x) / D * v;
+        B.vy = (y - B.y) / D * v;
+        B.vz = 0;
+        if (!kc) B.z = 0.11;
+      }
+      B.ax = B.ay = 0;
+      if (c.eff) {
+        const a = -8 * c.eff / T / T, nx = (y - B.y) / D, ny = -(x - B.x) / D;
+        B.ax = a * nx;
+        B.ay = a * ny;
+        B.vx -= a * nx * T / 2;
+        B.vy -= a * ny * T / 2;
+      }
+      B.te = T;
+      if (!q) {
+        let m2 = 1e9;
+        for (const a of EQ[p.t]) {
+          if (a === p || a.gk) continue;
+          const d = hy(a.x + a.vx * T * 0.6 - x, a.y + a.vy * T * 0.6 - y);
+          if (d < m2) {
+            m2 = d;
+            q = a;
+          }
+        }
+      }
+      B.to = q;
+      B.ex = x;
+      B.ey = y;
+      B.pd = p;
+      B.ok = 0;
+      p.s.pas++;
+      S.tir = null;
+      S.rb = null;
+      const prof = q && oy(p.t, y) > oy(p.t, q.y) + 3.5, cen = haut && Math.abs(p.x) > HW * 0.45 && oy(p.t, p.y) > L * 0.62 && Math.abs(x) < SW + 3 && oy(p.t, y) > L - SF - 4;
+      B.inf = { prof, cen, haut: !!haut, une: p.tb < 0.75, lon: D > 27 };
+      if (mode === "equipe" && p.t === cot && q) {
+        ctl = q;
+        tctl = 0;
+      }
+      if (S.coupe && p.t !== cot && !haut && !S.ar) {
+        const w = S.coupe, d = w.q;
+        S.coupe = null;
+        if (d.sn <= 0 && R() < w.c) {
+          const vx = x - B.x, vy = y - B.y, u = cl(((d.x - B.x) * vx + (d.y - B.y) * vy) / D / D, 0.22, 0.92);
+          S.vol = { q: d, x: B.x + vx * u, y: B.y + vy * u };
+        }
+      }
+      ev("passe", { p, q, haut, cen, D });
+      return T;
+    }
+    const repousse = (T) => {
+      S.rb = { t: T.t, p: T.p, pd: T.pd, q: T.rb || "p", a: S.t };
+    };
+    function dernier(p) {
+      const r = S.rb;
+      if (!r || r.t !== p.t || S.t - r.a > 7) return null;
+      return r.pd && r.pd !== p && !r.pd.gk ? [r.pd, "p"] : null;
+    }
+    function tirer(p, c) {
+      var _a2, _b2, _c, _d, _e;
+      const t = p.t, gy = by(t), d = Math.max(1.2, Math.abs(gy - B.y)), D = hy(B.x - c.x, d), pr = pres(p)[0], a = p.att, ty = c.type || "place", b = D > L * 0.17 ? (_a2 = a.loi) != null ? _a2 : a.tir : (_b2 = a.fin) != null ? _b2 : a.tir, q = ty === "tete" ? (_c = a.tet) != null ? _c : a.phy : ty === "volee" ? (_d = a.vol) != null ? _d : a.tir : b;
+      let n = (0.1 + 0.021 * D * (1.36 - q / 100)) * ({ sol: 0.85, place: 0.8, force: 1.5, lob: 0.95, tete: 1.5, volee: 1.7 }[ty] || 1) * (pr < 1.3 ? 1.4 : pr < 2.2 ? 1.15 : 1) * (hy(p.vx, p.vy) > 7 ? 1.2 : 1) * ((_e = c.net) != null ? _e : 1);
+      n *= adresse(p, ty, D);
+      let x = c.x + ga() * n * 1.25, z = ty === "sol" ? 0.11 : Math.max(0.12, c.z + ga() * n * 0.75);
+      S.rp = 0;
+      lacher(p);
+      let v = c.v * (ty === "force" ? sx(p, "force", 1.05, 1.075, 1.1) : ty === "sol" ? sx(p, "sol", 1.045, 1.065, 1.09) : 1), T = D / v;
+      B.pris = 0;
+      if (ty === "lob") {
+        T = cl(0.7 + D * 0.036, 0.8, 1.9);
+        z = cl(z, 0.5, 2.2);
+      }
+      if (ty === "sol") {
+        const k = 0.1;
+        T = -Math.log(1 - Math.min(0.9, D * k / v)) / k;
+        B.k = k;
+        B.z = 0.11;
+        B.vz = 0;
+        B.vx = (x - B.x) / D * v;
+        B.vy = (gy - B.y) / D * v;
+      } else {
+        B.k = 0.35;
+        B.vx = (x - B.x) / T;
+        B.vy = (gy - B.y) / T;
+        B.vz = (z - B.z) / T + 4.905 * T;
+      }
+      B.ax = B.ay = 0;
+      if (c.eff) {
+        const e = cl(c.eff, -5, 5), A = -8 * e / T / T;
+        B.ax = A;
+        B.vx -= A * T / 2;
+      }
+      const lt = GW / 2, xg = 0.02 + 0.62 * Math.exp(-D / (10 * K)) * Math.pow(Math.max(0.15, d / D), 1.4);
+      p.s.tir++;
+      p.s.xg += xg;
+      S.tir = { u: c.u, t, p, x, z, v: D / T, T, ti: 0, ty, d: D, ok: 0, xg, pd: B.pd && B.pd.t === t && B.pd !== p ? B.pd : null, cad: Math.abs(x) < lt - 0.05 && z < GH - 0.05 };
+      if (S.tir.cad) p.s.cad++;
+      if (S.tir.pd) S.tir.pd.s.cle++;
+      else {
+        const q2 = dernier(p);
+        if (q2) {
+          S.tir.pd = q2[0];
+          S.tir.rb = q2[1];
+          if (q2[1] === "s") q2[0].s.cle++;
+        }
+      }
+      S.rb = null;
+      B.to = null;
+      S.hj = null;
+      const g = EQ[1 - t][0];
+      if (g && g.gk) {
+        g.re = cl(0.33 - (g.att.def - 40) * 24e-4 - (ty === "volee" ? -0.05 : 0) + (ty === "sol" ? 0.03 : 0) + rd(-0.03, 0.07), 0.14, 0.45);
+        g.er = ga() * (0.55 - g.att.def * 4e-3);
+      }
+      ev("tir", { p, ty, d: D, cad: S.tir.cad, xg });
+      return T;
+    }
+    function chPasse(p, q, h) {
+      var _a2;
+      const v = voir(p, q, h), m = cl(v.mar, -4, 4), D = v.D / K, r = Math.min(v.rec, 12) / K, u = h ? N < 11 ? 0.1 - 0.055 * D + 0.193 * r : -0.04 - 0.028 * D + 0.219 * r : N < 11 ? -0.05 + 0.555 * m + 0.045 * D + 0.028 * r : 0.4 + 0.376 * m + 0.025 * D + 0.1 * r, a = h ? (_a2 = p.att.lon) != null ? _a2 : p.att.pas : p.att.pas, t = cl(1 - (1.05 - a / 100) * (0.07 + D * 55e-4) * (h ? 1.5 : 1) * (pres(p)[0] < 1.6 ? 1.3 : 1) * dosage(p, q, h) * (0.68 + 0.6 * dif), 0.4, 0.995);
+      return { q, D: v.D, t, h: h ? 1 : 0, c: t / (1 + Math.exp(-u)), hj: !S.ar && !q.gk && oy(p.t, q.y) > horsjeu(p.t) + 0.2 && oy(p.t, q.y) > oy(p.t, B.y) };
+    }
+    function chDribble(p) {
+      let q = null, m = 5.2;
+      for (const e of EQ[1 - p.t]) {
+        if (e.gk || e.sn > 0) continue;
+        const d = ds(p, e);
+        if (d < m) {
+          m = d;
+          q = e;
+        }
+      }
+      const gy = by(p.t), av = Math.atan2(-p.x * 0.5, gy - p.y), b0 = q ? Math.atan2(q.x - p.x, q.y - p.y) : av, o2 = [];
+      if (q && !q.pe) q.pe = R() < 0.5 ? -1 : 1;
+      for (const s of [-1, 1]) {
+        const a = q ? b0 + s * 0.95 : av + s * 0.6, x = p.x + Math.sin(a) * 6 * K ** 0.5, y = p.y + Math.cos(a) * 6 * K ** 0.5;
+        let c = 0.6 + (p.att.dri - (q ? q.att.def : 45)) * 62e-4 + (sn(p, "drib") ? 0.05 + 0.03 * sn(p, "drib") : 0) - sn(q || p, q ? "verrou" : "zz") * 0.03 - (dif - 0.5) * 0.2 - (p.fs || 0) * 0.09;
+        if (q) c += q.pe * s * 0.13;
+        for (const e of EQ[1 - p.t]) if (e !== q && !e.gk && hy(e.x - x, e.y - y) < 3) c -= 0.13;
+        if (Math.abs(x) > HW - 1 || y < 1 || y > L - 1) c -= 0.32;
+        if (!q) c = Math.max(c, 0.92);
+        o2.push({ s, a, x: cl(x, -HW + 1, HW - 1), y: cl(y, 1, L - 1), c: cl(c, 0.07, 0.95), q });
+      }
+      if (q) {
+        const c = 0.3 + (p.att.dri - q.att.def) * 62e-4 + (sn(p, "drib") ? 0.04 + 0.025 * sn(p, "drib") : 0) - sn(q, "verrou") * 0.03 - (dif - 0.5) * 0.16 - (p.fs || 0) * 0.08, x = p.x + Math.sin(b0) * 7 * K ** 0.5, y = p.y + Math.cos(b0) * 7 * K ** 0.5;
+        o2.push({ s: 0, a: b0, x: cl(x, -HW + 1, HW - 1), y: cl(y, 1, L - 1), c: cl(c, 0.05, 0.8), q });
+      }
+      return o2;
+    }
+    function percer(p, o2) {
+      p.fs = Math.min(4, (p.fs || 0) + 1);
+      p.an = "feinte";
+      p.ti = 0;
+      p.fc = 0.8;
+      const q = o2.q;
+      if (!q || R() < o2.c) {
+        if (q) {
+          q.sn = rd(0.95, 1.25);
+          q.cd = 1.3;
+          q.pe = 0;
+          p.s.dri++;
+          ev("dribble", { p, q });
+        }
+        p.fe = 0.7;
+        S.du = 0;
+        p.vx = Math.sin(o2.a) * p.sp;
+        p.vy = Math.cos(o2.a) * p.sp;
+        return 1;
+      }
+      const r = R();
+      if (r < (dedans(p.x, p.y, p.t) ? 0.07 : 0.17)) {
+        faute(q, p, 0);
+        return 2;
+      }
+      q.pe = 0;
+      perdre(p, q, r < 0.85);
+      return 0;
+    }
+    function chTacle(q) {
+      const p = B.p, d = ds(p, q), l = hy(p.vx, p.vy) || 1, dos = ((q.x - p.x) * p.vx + (q.y - p.y) * p.vy) / l / Math.max(0.3, d) < -0.4;
+      return { c: cl(0.45 + (q.att.def - p.att.dri) * 66e-4 + (d < 1.5 ? 0.09 : d > 2.6 ? -0.12 : 0) - (dos ? 0.13 : 0) + Math.max(sn(q, "tacle"), sn(q, "glisse")) * 0.045 + (oy(q.t, q.y) > L * 0.5 ? 0.03 * sn(q, "press") : 0) - (sn(p, "garde") && 0.03 + 0.02 * sn(p, "garde")) - (dif - 0.5) * 0.24, 0.08, 0.9), f: dos ? 0.34 : 0.14, dos };
+    }
+    function defier(q) {
+      const p = B.p;
+      if (!p) return 0;
+      const { c, f } = chTacle(q);
+      q.an = "glisse";
+      q.ti = 0;
+      q.cd = 1.2;
+      const l = ds(p, q) || 1;
+      q.vx = (p.x - q.x) / l * 7;
+      q.vy = (p.y - q.y) / l * 7;
+      if (R() < c) {
+        q.s.gli++;
+        perdre(p, q, 1);
+        q.an = null;
+        return 1;
+      }
+      if (R() < f) {
+        faute(q, p, 1);
+        return 2;
+      }
+      q.sn = rd(0.95, 1.2);
+      p.s.dri++;
+      ev("dribble", { p, q });
+      return 0;
+    }
+    function chCoupe(q) {
+      var _a2;
+      const p = B.p;
+      let m = 99;
+      for (const e of EQ[p.t]) {
+        if (e === p || e.gk) continue;
+        const vx = e.x - p.x, vy = e.y - p.y, D = hy(vx, vy) || 1;
+        if (D > 34 * K) continue;
+        const u = cl(((q.x - p.x) * vx + (q.y - p.y) * vy) / D / D, 0.15, 0.95), d = hy(p.x + vx * u - q.x, p.y + vy * u - q.y);
+        if (d < m) m = d;
+      }
+      return cl(0.5 + (((_a2 = q.att.int) != null ? _a2 : q.att.def) - 50) * 5e-3 - m / K ** 0.5 * 0.045 + (sn(q, "inter") && 0.03 + 0.03 * sn(q, "inter")) - (dif - 0.5) * 0.2, 0.06, 0.78);
+    }
+    const GA = Array.from({ length: 70 }, () => [ga(), ga(), ga(), rd(-0.03, 0.07)]);
+    function flou(p, ty, D, net) {
+      var _a2, _b2, _c, _d;
+      const a = p.att, b = D > L * 0.17 ? (_a2 = a.loi) != null ? _a2 : a.tir : (_b2 = a.fin) != null ? _b2 : a.tir, q = ty === "tete" ? (_c = a.tet) != null ? _c : a.phy : ty === "volee" ? (_d = a.vol) != null ? _d : a.tir : b, pr = pres(p)[0];
+      let n = (0.1 + 0.021 * D * (1.36 - q / 100)) * ({ sol: 0.85, place: 0.8, force: 1.5, lob: 0.95, tete: 1.5, volee: 1.7 }[ty] || 1) * (pr < 1.3 ? 1.4 : pr < 2.2 ? 1.15 : 1) * (hy(p.vx, p.vy) > 7 ? 1.2 : 1) * net;
+      return n * adresse(p, ty, D);
+    }
+    function estimer(p, c) {
+      var _a2;
+      const t = p.t, gy = by(t), d = Math.max(1.2, Math.abs(gy - B.y)), D = hy(B.x - c.x, d), ty = c.type, n = flou(p, ty, D, (_a2 = c.net) != null ? _a2 : 1), g = EQ[1 - t][0], z0 = B.z, yy = gy - B.y;
+      let but = 0, cad = 0, bl0 = 0;
+      const v0 = c.v * (ty === "force" ? sx(p, "force", 1.05, 1.075, 1.1) : ty === "sol" ? sx(p, "sol", 1.045, 1.065, 1.09) : 1);
+      for (const r of GA) {
+        const x = c.x + r[0] * n * 1.25;
+        let z = ty === "sol" ? 0.11 : Math.max(0.12, c.z + r[1] * n * 0.75), T = D / v0;
+        if (ty === "lob") {
+          T = cl(0.7 + D * 0.036, 0.8, 1.9);
+          z = cl(z, 0.5, 2.2);
+        }
+        if (ty === "sol") T = -Math.log(1 - Math.min(0.9, D * 0.1 / v0)) / 0.1;
+        if (Math.abs(x) > GW / 2 - 0.05 || z > GH - 0.05) continue;
+        cad++;
+        const A = c.eff ? -8 * cl(c.eff, -5, 5) / T / T : 0, vx = (x - B.x) / T - A * T / 2, vz = ty === "sol" ? 0 : (z - z0) / T + 4.905 * T, X = (s) => B.x + vx * s + A * s * s / 2, Z = (s) => ty === "sol" ? 0.11 : z0 + vz * s - 4.905 * s * s;
+        let ok = 1;
+        for (const e of EQ[1 - t]) {
+          if (e.gk || e.sn > 0) continue;
+          const u = (e.y - B.y) / yy;
+          if (u < 0.02 || u > 0.98) continue;
+          const s = u * T;
+          const ec = Math.abs(X(s) - e.x - e.vx * s * 0.4), fx = S.mur && S.mur.includes(e);
+          if (ec < (fx ? 0.64 : 0.66 + s * 2.1) && Z(s) < (fx ? 1.95 : 1.8)) ok *= 1 - Math.min(0.95, (ty === "sol" ? 0.64 : 0.68) * sx(e, "mur", 1.14, 1.24, 1.34) * (e.t === cot ? 1 : 0.8 + 0.4 * dif) * (ec < 0.66 ? 1 : 0.62));
+        }
+        ok *= 0.965;
+        bl0 += 1 - ok;
+        if (g && g.gk && g.sn <= 0) {
+          const yq = ty === "lob" && Math.abs(g.y - gy) > 0.35 + Math.max(0, T - 0.3) * 3.4 ? g.y + Math.sign(gy - g.y) * Math.max(0, T - 0.3) * 3.4 : ty === "lob" ? gy - Math.sign(gy - g.y || 1) * 0.35 : g.y, u = cl((yq - B.y) / yy, 0.02, 0.99), Tg = u * T, re = cl(0.33 - (g.att.def - 40) * 24e-4 + (ty === "volee" ? 0.05 : 0) + (ty === "sol" ? 0.03 : 0) + r[3], 0.14, 0.45), ti = Math.max(0, Tg - re), vv = (2.95 + g.att.def * 0.019) * (o.vgu || 1) * (t === cot ? 0.9 + 0.2 * dif : 1) * (o.vg || 1), xg = X(Tg) + r[2] * (0.55 - g.att.def * 4e-3) * 0.15, gx = g.x + cl(xg - g.x, -vv * ti, vv * ti), dx = Math.abs(xg - gx), rc = 0.5 + cl(ti / 0.3, 0, 1) * (0.84 + g.att.def * 42e-4) * (o.vg || 1);
+          let k = dx < rc * 0.62 ? 0.95 : dx < rc ? 0.72 : 0;
+          if (Z(Tg) > 2.46 - Math.max(0, dx - 0.5) * 0.5) k *= 0.25;
+          if (ty === "sol" && ti < 0.28) k *= 0.78;
+          k -= Math.max(0, D / T - 24) * 0.022;
+          if (ty === "lob" && Z(Tg) > 2.3) k = 0;
+          ok *= 1 - Math.max(0, k);
+        }
+        but += ok;
+      }
+      but /= GA.length;
+      return { but: but > 0.6 ? 0.6 + (but - 0.6) * 0.68 : but, cad: cad / GA.length, contre: cad ? bl0 / cad : 0, n };
+    }
+    function arret(type, t, x, y, q) {
+      S.ph = "arret";
+      S.tir = null;
+      S.rb = null;
+      S.hj = null;
+      B.p = null;
+      B.to = null;
+      B.vx = B.vy = B.vz = B.ax = B.ay = 0;
+      B.z = 0.11;
+      B.x = cl(x, -HW, HW);
+      B.y = cl(y, 0, L);
+      let tk2 = q;
+      if (!tk2 && type === "pen" && t === cot) tk2 = EQ[t].find((p) => p.moi && p.sn <= 0);
+      if (!tk2) {
+        const c = EQ[t].filter((p) => type === "six" ? p.gk : !p.gk);
+        tk2 = c[0];
+        let m = 1e9;
+        for (const p of c) {
+          const d = ds(p, B) - (type === "corner" || type === "cf" ? p.att.pas * 0.12 + (p.moi ? 12 : 0) : 0) + (p.po === "DC" ? 8 : 0);
+          if (d < m) {
+            m = d;
+            tk2 = p;
+          }
+        }
+      }
+      S.ar = { type, t, x: B.x, y: B.y, ti: 0, tk: tk2, pret: 0 };
+      S.pos = t;
+      for (const p of J) {
+        p.run = 0;
+        p.sg = 0;
+      }
+      ev("arret", { type, t, tk: tk2 });
+      if (type === "cf" || type === "pen") mur(t);
+    }
+    function mur(t) {
+      const gy = by(t), d = hy(B.x, gy - B.y);
+      S.mur = null;
+      if (S.ar.type === "pen" || d > 32 * K) return;
+      const n = d < 21 * K ? 4 : 3, D = 9.15 * Math.min(1, K + 0.1), ux = -B.x / d, uy = (gy - B.y) / d, m = EQ[1 - t].filter((p) => !p.gk).sort((a, b) => ds(a, B) - ds(b, B)).slice(0, n);
+      S.mur = m;
+      m.forEach((p, i) => {
+        const s = (i - (n - 1) / 2) * 0.62 - Math.sign(B.x || 1) * 0.55;
+        p.mx = B.x + ux * D - uy * s;
+        p.my = B.y + uy * D + ux * s;
+      });
+    }
+    function dedans(x, y, t) {
+      return Math.abs(x) < SW && oy(t, y) > L - SF;
+    }
+    const FAMP = { BU: "p", AG: "a", AD: "a", MG: "a", MD: "a", MOC: "o", MC: "m", MDC: "s", DG: "l", DD: "l", DLG: "l", DLD: "l", DC: "c" }, MONTE = { p: { a: 0.5, o: 0.36, m: 0.28, l: 0.05, s: 0.07, c: 0.01 }, a: { l: 0.36, a: 0.14, o: 0.12, m: 0.12 }, o: { m: 0.16, a: 0.08, s: 0.05 } };
+    function echange(t, f) {
+      for (const p of EQ[t]) p.rl = null;
+      S.ech[t] = 0;
+      if (R() > (f || 0.62)) return;
+      const E = EQ[t].filter((p) => !p.gk && !p.out && !p.moi && p !== ctl && !(p.sn > 0)), L2 = [];
+      let s = 0;
+      for (const a of E) for (const b of E) {
+        if (a === b) continue;
+        const x = FAMP[a.po], y = FAMP[b.po];
+        let w = (MONTE[y] || {})[x] || 0;
+        if (y === "a" && Math.sign(a.fx) !== Math.sign(b.fx) && x !== "o") w = x === "a" ? w : 0;
+        if (w) {
+          w *= 0.5 + (a.att.vit + a.att.tir) / 200;
+          s += w;
+          L2.push([a, b, w]);
+        }
+      }
+      let r = R() * s;
+      for (const [a, b, w] of L2) if ((r -= w) < 0) {
+        a.rl = { fx: b.fx, fy: b.fy, po: b.po };
+        b.rl = { fx: a.fx, fy: a.fy, po: a.po };
+        return;
+      }
+    }
+    function placer(dt) {
+      const pt = B.p ? B.p.t : B.to ? B.to.t : S.pos;
+      if (pt !== S.pos) {
+        echange(1 - pt, -1);
+        echange(pt);
+      } else if ((S.ech[pt] += dt) > 13) echange(pt);
+      S.pos = pt;
+      const lib = !B.p && S.ph === "jeu";
+      let ch = [null, null];
+      if (lib) {
+        for (const t of [0, 1]) {
+          let m = 1e9;
+          for (const p of EQ[t]) {
+            if (p.sn > 0 || p === B.der && B.kt < 0.5) continue;
+            if (p.gk && (oy(t, B.y) > SF * 1.05 || S.tir)) continue;
+            const r = rejoindre(p), c = r[0] - (p === B.to ? 0.25 : 0) + (p.gk ? 0.12 : 0);
+            p.rj = r;
+            if (c < m) {
+              m = c;
+              ch[t] = p;
+            }
+          }
+        }
+      }
+      S.ch = ch;
+      for (const t of [0, 1]) {
+        const att = pt === t, E = EQ[t], A = EQ[1 - t], Y = oy(t, S.fy), X = ox(t, S.fx), Yb = oy(t, B.y), lg = S.lg[t] = horsjeu(t), U = /* @__PURE__ */ new Set();
+        let dl = 0, nr = 0;
+        if (Math.abs(X) > 4.5 * K) S.sd[t] = Math.sign(X);
+        const sd = S.sd[t];
+        for (const p of E) if (p.run > 0) nr++;
+        if (!att) {
+          dl = Y > L * 0.3 ? cl(Y * 0.64 - 1 * K, 11 * K, HL * 1.02) : Math.max(4.5 * K, Y - 10 * K);
+          if (t === cot && S.bloc > 0) dl = Math.max(4.5 * K, dl - 6 * K);
+        }
+        let p1 = null, p2 = null;
+        const por = B.p && B.p.t !== t ? B.p : null;
+        if (por) {
+          const c = E.filter((p) => !p.gk && p.sn <= 0).map((p) => [p, ds(p, por) + (oy(t, p.y) > oy(t, por.y) + 1.5 ? 3.2 : 0) - (p === S.p1[t] ? 1.9 : p === S.p2[t] ? 0.8 : 0)]).sort((a, b) => a[1] - b[1]);
+          p1 = c[0] && c[0][0];
+          p2 = c[1] && c[1][0];
+          if (por.gk && B.z > 0.5) p1 = p2 = null;
+          else if (oy(t, por.y) > L * 0.72 && c[0] && c[0][1] > 13) p1 = null;
+        }
+        S.p1[t] = p1;
+        S.p2[t] = p2;
+        for (const p of E) {
+          if (p.gk) continue;
+          let x, y, v = 0.62;
+          const rl = att && p.rl && !p.moi && p !== ctl ? p.rl : p, fx = rl.fx, fy = rl.fy, ar = fy < 0.27, at = fy > 0.5;
+          if (att) {
+            const db = ds(p, B), fin = Y > L * 0.66;
+            if (ar) {
+              const lat = Math.abs(fx) > 0.55;
+              y = cl(Y - 20 * K + (fy - 0.17) * L, 12 * K, L * 0.57);
+              x = fx * HW * 0.92;
+              if (lat && Math.sign(fx) === sd && Y > L * 0.36) {
+                y = cl(Y + (Y > L * 0.6 ? -3 : 3) * K, 20 * K, L * 0.8);
+                x = fx * HW * 1.16;
+              } else if (lat && Y > L * 0.5) x = fx * HW * 0.66;
+            } else if (!at) {
+              y = cl(Y + (fy - 0.4) * L * 0.8 + cl((L * 0.5 - Y) / (L * 0.25), -1, 1) * 9 * K, 20 * K, L * 0.84);
+              x = fx * HW * 0.95 + X * 0.24;
+            } else {
+              y = Math.max(Y + (16 + (fy - 0.72) * 40) * K, L * 0.42);
+              x = fx * HW * 0.94 + X * 0.06;
+              if (fin) {
+                if (rl.po === "BU") {
+                  y = L - (8 + Math.abs(fx) * 8) * K;
+                  x = (fx ? fx * 18 : -1.5 * sd) * K;
+                } else if (rl.po === "MOC") {
+                  y = L - 19 * K;
+                  x = X * 0.3 + fx * 8 * K;
+                } else if (Math.sign(fx) !== sd) {
+                  y = L - 7.5 * K;
+                  x = fx * HW * 0.26;
+                } else {
+                  y = cl(Y + 3 * K, L * 0.6, L - 7 * K);
+                  x = fx * HW * 0.78;
+                }
+              }
+              y = Math.min(y, lg - 0.5);
+            }
+            p.rt = (p.rt || 0) - dt;
+            if (p.rt <= 0) {
+              p.rt = rd(1.3, 2.3) * DT;
+              const val = (c) => {
+                const cx = ox(t, cl(x + c[0] * K, -HW + 1.5, HW - 1.5)), cy = oy(t, cl(y + c[1] * K, 3, at ? Math.min(L - 3, lg - 0.4) : L - 3));
+                let m = 9;
+                for (const a of A) {
+                  const d2 = hy(a.x - cx, a.y - cy);
+                  if (d2 < m) m = d2;
+                }
+                let co = 0;
+                if (B.p && db < 30 * K) {
+                  const dx = cx - B.x, dy = cy - B.y, D = hy(dx, dy) || 1;
+                  for (const a of A) {
+                    const u = ((a.x - B.x) * dx + (a.y - B.y) * dy) / D / D;
+                    if (u > 0.08 && u < 0.95 && Math.abs((a.x - B.x) * dy - (a.y - B.y) * dx) / D < 1.8) co -= 2.2;
+                  }
+                }
+                return m * 0.75 + co - hy(c[0], c[1]) * 0.16;
+              };
+              const av = [(p.ox || 0) / K, (p.oy || 0) / K];
+              let bs = val(av) + 0.9, bo = av;
+              for (const c of [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4], [5, -4], [-5, -4]]) {
+                const s = val(c) + R() * 0.2;
+                if (s > bs) {
+                  bs = s;
+                  bo = c;
+                }
+              }
+              p.ox = bo[0] * K;
+              p.oy = bo[1] * K;
+            }
+            x += p.ox || 0;
+            y += p.oy || 0;
+            if (p.run > 0) {
+              U.add(p);
+              p.run -= dt;
+              v = 1;
+              const go = B.to === p || p.run < 0.55;
+              y = go ? Math.min(L - 5 * K, lg + 9 * K) : Math.min(y + 6 * K, lg - 0.35);
+              x = cl(ox(t, p.x) + p.rx * 4, -HW + 2, HW - 2);
+            } else if (B.p && !B.p.gk && nr < 2 && (at || fy > 0.4 && R() < 0.3) && S.ph === "jeu" && p !== ctl && R() < dt * (1 + 0.2 * sn(B.p, "vista")) * (p.moi ? 0 : Yb > L * 0.6 ? 0.85 : (Yb > L * 0.42 ? 0.45 : 0.2) * (1 + cl((S.tp - 4) / 9, 0, 1))) / DT && oy(t, p.y) > Yb - 6 * K && db < 38 * K) {
+              nr++;
+              p.run = rd(1.5, 2.3);
+              p.rx = fx ? -Math.sign(fx) * rd(0.1, 0.8) : rd(-0.8, 0.8);
+            }
+            if (at) y = Math.min(y, p.run > 0 && (B.to === p || p.run < 0.55) ? L - 3 : lg - 0.3);
+            const d = hy(ox(t, p.x) - x, oy(t, p.y) - y);
+            if (p.run <= 0) v = d > 16 * K ? 0.92 : d > 9 ? 0.68 : d > 3.5 ? 0.46 : 0.28;
+          } else {
+            if (ar) y = dl + (fy - 0.15) * 18 * K;
+            else if (!at) y = Math.min(dl + (11 + (fy - 0.33) * 22) * K, Math.max(Y + 1, dl + 6 * K));
+            else y = Math.max(dl + 22 * K, Math.min(Y - 1, L * 0.52) + (fy - 0.7) * 12 * K);
+            x = cl(fx * HW * 0.62 + X * 0.44, -HW + 2, HW - 2);
+            if ((p.po === "DLG" || p.po === "DLD") && Y < L * 0.56) {
+              y = dl + 1.5 * K;
+              x = cl(fx * HW * 0.7 + X * 0.3, -HW + 2, HW - 2);
+            }
+            if (Y < L * 0.22 && !at) x = fx * HW * 0.42 + X * 0.3;
+            const d = hy(ox(t, p.x) - x, oy(t, p.y) - y);
+            v = d > 11 * K ? 0.96 : d > 6 ? 0.7 : d > 2.5 ? 0.46 : 0.28;
+          }
+          p.tx = ox(t, x);
+          p.ty = oy(t, y);
+          p.vm = v * (att ? 1 : 0.93);
+          p.mk = null;
+        }
+        if (!att) {
+          const da = A.filter((a) => !a.gk && a !== por && oy(t, a.y) < L * 0.62).sort((a, b) => oy(t, a.y) - oy(t, b.y)), lb = E.filter((p) => !p.gk && p !== p1 && p.fy < 0.6);
+          for (const a of da) {
+            let m = 13 * K, q = null;
+            for (const p of lb) {
+              if (p.mk) continue;
+              const d2 = hy(p.tx - a.x, p.ty - a.y) + (p.fy < 0.27 ? 0 : 2.5) - (p.mkp === a ? 4.5 : 0);
+              if (d2 < m) {
+                m = d2;
+                q = p;
+              }
+            }
+            if (!q) continue;
+            q.mk = a;
+            const gx = -a.x, gg = by(1 - t) - a.y, g = hy(gx, gg) || 1, dz = cl(1 - (oy(t, a.y) - 8 * K) / (48 * K), 0.3, 0.92), ec = lp(4.4, 1.5, dz) * (q.t === cot ? 1.15 : 1.24 - 0.48 * dif), mx = a.x + gx / g * ec + (B.x - a.x) * 0.05, my = a.y + gg / g * ec + (B.y - a.y) * 0.05;
+            q.tx = lp(q.tx, mx, dz);
+            q.ty = lp(q.ty, my, dz);
+            if (dz > 0.6) U.add(q);
+            const d = hy(q.x - q.tx, q.y - q.ty);
+            q.vm = d > 3.5 ? 1 : d > 1.4 ? 0.78 : 0.42;
+          }
+          for (const p of lb) p.mkp = p.mk;
+          if (p1 && por) {
+            const gx = -por.x, gg = by(1 - t) - por.y, g = hy(gx, gg) || 1, d = ds(p1, por), Yp = oy(t, por.y);
+            p1.eng = d < 3.6 ? p1.eng + dt : 0;
+            const va = p1.eng > (ry ? 0.25 : 0.7) * (1.45 - 0.7 * (t === cot ? 0.7 : dif)) || g < 24 * K || por.tb > 3.2, se = t === cot && S.bloc > 0 ? 2.7 : d < 4 ? va ? 0.72 : 2.1 : 1.9;
+            U.add(p1);
+            p1.tx = por.x + por.vx * 0.28 + gx / g * se;
+            p1.ty = por.y + por.vy * 0.28 + gg / g * se;
+            p1.vm = Yp > L * 0.62 && t !== cot ? 0.7 + 0.25 * dif : va ? 1 : 0.9;
+            if (p2) {
+              U.add(p2);
+              p2.tx = por.x + gx / g * 6.5 * K;
+              p2.ty = por.y + gg / g * 6.5 * K;
+              p2.vm = 0.9;
+            }
+          }
+        }
+        if (lib && ch[t]) {
+          const p = ch[t];
+          U.add(p);
+          p.tx = p.rj[1];
+          p.ty = p.rj[2];
+          p.vm = 1;
+          if (B.to && B.to.t === t && B.to !== p && B.to.rj && !B.to.gk) {
+            U.add(B.to);
+            B.to.tx = B.to.rj[1];
+            B.to.ty = B.to.rj[2];
+            B.to.vm = 1;
+          }
+        }
+        for (const p of E) {
+          if (p.gk) continue;
+          if (U.has(p) || p.lx === void 0) {
+            p.lx = p.tx;
+            p.ly = p.ty;
+            p.urg = 1;
+          } else {
+            const k = dt * (ry ? 5 : 2.6);
+            p.lx += (p.tx - p.lx) * k;
+            p.ly += (p.ty - p.ly) * k;
+            p.tx = p.lx;
+            p.ty = p.ly;
+            p.urg = 0;
+          }
+        }
+      }
+    }
+    function placerArret() {
+      const a = S.ar, t = a.t, Y = oy(t, a.y), X = ox(t, a.x);
+      for (const p of J) {
+        if (p.out) continue;
+        const at = p.t === t, g = p.gk;
+        let x, y;
+        if (g) {
+          x = 0;
+          y = at ? 6 * K : 1.2;
+          if (a.type === "six" && at) {
+            x = X;
+            y = Y;
+          }
+        } else if (a.type === "envoi") {
+          x = p.fx * HW * 0.8;
+          y = Math.min(p.fy * L * 0.62, HL - 1);
+          if (p === a.tk) {
+            x = 0.3;
+            y = HL - 0.4;
+          } else if (at && p.fy > 0.7) {
+            x = 3;
+            y = HL - 1.5;
+          }
+          if (!at && hy(x, y - HL) < 9.5) y = HL - 10 * K;
+        } else if (a.type === "corner") {
+          if (at) {
+            const i = p.k;
+            if (p.fy < 0.27 && p.po !== "DC") {
+              x = p.fx * HW * 0.5;
+              y = L * 0.56;
+            } else if (p.po === "DC") {
+              x = [-3.5, 2.5][i % 2] * K;
+              y = L - (9 + i % 3) * K;
+            } else {
+              x = [-6, 0, 4.5, -2, 7, -8, 2][i % 7] * K;
+              y = L - [6, 8.5, 7, 12, 15, 18, 5][i % 7] * K;
+            }
+          } else {
+            const i = p.k;
+            x = [3, -3, 1, -1.5, 4.5, -5, 0, 6, -6.5, 2.5, -8][i % 11] * K;
+            y = (2.6 + [0, 1, 3, 5, 2, 5.5, 4, 8, 9, 14, 19][i % 11]) * K;
+            x = -x;
+          }
+        } else if (a.type === "pen") {
+          const s = p.k % 2 ? 1 : -1;
+          x = s * (4 + p.k * 1.4) * K;
+          y = at ? L - SF - 2.5 * K : SF + 1.5 * K;
+        } else {
+          const f = p.fy;
+          if (at) {
+            y = cl(Y + (f - 0.42) * L * 0.72 + (f > 0.6 ? 8 : 0) * K, 8 * K, L - 8 * K);
+            x = p.fx * HW * 0.85 + X * 0.1;
+            if (p.fy > 0.5 && Y > L * 0.6) {
+              y = L - (9 + p.k % 4 * 2) * K;
+              x = p.fx * HW * 0.42;
+            }
+            if (a.type === "touche" && p.fy > 0.25 && Math.abs(p.fx * HW - X) < HW * 0.95) {
+              x = X * 0.72 - Math.sign(X) * p.k % 3 * 3;
+              y = Y + (p.fy - 0.45) * 26 * K;
+            }
+            y = Math.min(y, Math.max(Y, S.lg[t] - 1));
+          } else {
+            const Yd = L - Y;
+            y = cl(Yd * 0.62 + (f - 0.3) * L * 0.42, 4 * K, Yd + (a.type === "six" ? -34 : -2) * K);
+            x = p.fx * HW * 0.62 - X * 0.3;
+          }
+        }
+        p.tx = ox(p.t, x);
+        p.ty = oy(p.t, y);
+        if (p === a.tk && a.type !== "envoi") {
+          const gy = by(t);
+          p.tx = a.x - (0 - a.x) / Math.max(1, hy(a.x, gy - a.y)) * 0.6;
+          p.ty = a.y - (a.type === "touche" ? 0 : (gy - a.y) / Math.max(1, hy(a.x, gy - a.y)) * 0.8);
+          if (a.type === "touche") p.tx = a.x + Math.sign(a.x) * 0.35;
+        }
+        if (S.mur && S.mur.includes(p)) {
+          p.tx = p.mx;
+          p.ty = p.my;
+        } else if (p.t !== t && a.type !== "envoi" && hy(p.tx - a.x, p.ty - a.y) < 9 * K && !g) {
+          const d2 = hy(p.tx - a.x, p.ty - a.y) || 1;
+          p.tx = a.x + (p.tx - a.x) / d2 * 9 * K;
+          p.ty = a.y + (p.ty - a.y) / d2 * 9 * K;
+        }
+        const d = hy(p.x - p.tx, p.y - p.ty);
+        p.vm = d > 2 ? 1.25 : d > 0.6 ? 0.6 : 0;
+      }
+    }
+    function porteur(p, dt) {
+      var _a2, _b2;
+      const t = p.t, Y = oy(t, p.y), A = EQ[1 - t], E = EQ[t], q = cl((p.att.pas + p.att.dri) / 200, 0.2, 1), fr = t === cot ? 1 : 0.75 + 0.35 * dif;
+      p.dt -= dt;
+      const [pd] = pres(p), ose = cl((S.tp - 3) / 8, 0, 1);
+      const gy = by(t), dg = hy(p.x, gy - p.y);
+      if (p.gk) {
+        p.vm = 0;
+        p.tx = p.x;
+        p.ty = p.y;
+        if (p.tb > (1.5 + (1 - q) * 0.5) * DT) {
+          let b = null;
+          for (const m of E) {
+            if (m === p || oy(t, m.y) > L * 0.62) continue;
+            const v = voir(p, m);
+            const s = v.p * 3 + Math.min(v.rec, 10) * 0.18 - (v.D > 32 * K ? 0.6 : 0) + R() * 0.5;
+            if (v.p > 0.72 && (!b || s > b.s)) b = { s, q: m };
+          }
+          if (b) passer(p, { q: b.q });
+          else {
+            const f = E.filter((m2) => m2.fy > 0.6), m = f[R() * f.length | 0] || E[1];
+            passer(p, { x: m.x * 0.8, y: t ? p.y - 52 * K : p.y + 52 * K, haut: 1 });
+          }
+        }
+        return;
+      }
+      if (p.dt <= 0) {
+        p.dt = rd(0.3, 0.5) * DT / fr * (pd < 2.4 ? 0.62 : 1);
+        if (dg < 27 * K && p.tb > 0.22) {
+          let xg = 0.72 * Math.exp(-dg / (9.8 * K)) * Math.pow(Math.abs(gy - p.y) / dg, 1.2) + 0.02, bl = 0;
+          for (const a of A) {
+            if (a.gk) continue;
+            const dx = -p.x, dy = gy - p.y, u = ((a.x - p.x) * dx + (a.y - p.y) * dy) / dg / dg;
+            if (u > 0 && u < 0.75 && Math.abs((a.x - p.x) * dy - (a.y - p.y) * dx) / dg < 0.85) bl++;
+          }
+          xg *= Math.pow(0.74, bl);
+          const pr = xg > 0.17 ? 0.97 : xg > 0.11 ? 0.88 : xg > 0.07 ? 0.62 : xg > 0.045 ? 0.34 : 0.05;
+          if (R() < pr * (pd < 1.2 ? 1.25 : 1) * (t === cot ? 1 : adv)) {
+            const g = A[0], cx = (g && g.x > 0 ? -1 : 1) * rd(0.55, 0.96) * GW / 2 * (R() < 0.82 ? 1 : -1), r = R(), ty = dg > 19 * K ? r < 0.55 ? "force" : "place" : r < 0.42 ? "sol" : r < 0.85 ? "place" : "force";
+            tirer(p, { x: cx, z: ty === "sol" ? 0.11 : rd(0.25, 1.9), v: { sol: 21, place: 20, force: 26 }[ty] + p.att.tir * 0.045, type: ty, eff: ty === "place" ? rd(-1, 1) : 0, net: t === cot ? (3 + 0.9 * dif) * (adv > 1 ? 1.35 : 1) : (4.9 - 2.2 * dif) / adv });
+            return;
+          }
+        }
+        let b = null;
+        if (p.tb > (pd < 2.4 ? 0.6 : pd < 4.5 ? 1.15 - 0.35 * ose : 1.9 - 0.9 * ose) * DT) {
+          for (const m of E) {
+            if (m === p || m.sn > 0) continue;
+            const Ym = oy(t, m.y), hj = !m.gk && Ym > S.lg[t] + 0.2 && Ym > Y;
+            if (hj) continue;
+            const av = m.run > 0 && m.run < 1.35 && Y > L * 0.25, v = voir(p, m);
+            if (v.D < 4 || v.D > 46 * K) continue;
+            let s = (Ym - Y) / (12.5 * K) * (Y < L * 0.35 ? 0.8 : 1) * (1 + 0.7 * ose) - (Ym < Y - 9 * K ? 0.35 : 0) + Math.min(v.rec, 8) * 0.17 + (Ym > L * 0.7 && Math.abs(m.x) < 16 * K ? Y > L * 0.6 ? 1.15 : 0.7 : 0) - (m.gk ? S.dp === p && S.du > 0.3 ? 0.35 : 1.3 : 0) - (v.D > 28 * K ? 0.5 : 0), pp = v.p, c = { q: m, haut: 0 };
+            if (av) {
+              const v2 = voir(p, m);
+              const ha = v2.mar < 0.4 ? 1 : 0;
+              pp = ha ? voir(p, m, 1).p * 0.85 : cl(v2.p * 0.9, 0, 1);
+              s += ha ? 0.75 : 1.3;
+              if (ha && (pd < 1.8 || v2.D < 13 * K)) continue;
+              c = { q: m, av: [0, (t ? -1 : 1) * 5 * K], haut: ha };
+            } else if (v.p < 0.5 && v.D > 21 * K) {
+              const h = voir(p, m, 1);
+              if (h.p > 0.86 && pd > 2) {
+                pp = h.p * 0.86;
+                c.haut = 1;
+                s -= 0.95;
+              }
+            }
+            if (m.moi && t === cot) {
+              s += 0.4 + (p.am || 0) * 0.75 + (S.app > 0 ? 2.3 : 0);
+              if (S.app > 0) pp = Math.min(1, pp + 0.16);
+            }
+            if (m === p.pr2) s -= 0.7;
+            if (pp < (Y > L * 0.68 ? 0.42 : S.dp === p && S.du > 0.55 ? 0.5 : Y < L * 0.4 ? 0.76 - 0.08 * ose : 0.68 - 0.18 * ose)) continue;
+            const w = s * pp - (1 - pp) * (Y < L * 0.35 ? 4.6 - 1.2 * ose : Y > L * 0.68 ? 1.3 : 3 - 1.3 * ose) + ga() * (1.15 - q) * 0.6;
+            if (!b || w > b.w) b = { w, c, pp };
+          }
+          if (Y > L * 0.7 && Math.abs(p.x) > HW * 0.5 && R() < 0.5) {
+            const cb = E.filter((m) => m !== p && dedans(m.x, m.y, t));
+            if (cb.length) {
+              const m = cb[R() * cb.length | 0];
+              const w = 0.75 + cb.length * 0.18 + ga() * 0.4;
+              if (!b || w > b.w) b = { w, c: { x: m.x + m.vx * 0.7, y: cl(m.y + m.vy * 0.5, 3, L - 3), haut: R() < 0.7 ? 1 : 0, T: 1.15, dur: 12 }, pp: 0.6 };
+            }
+          }
+          let lb = 14;
+          for (const a of A) {
+            if (a.gk) continue;
+            const f = oy(t, a.y) - Y;
+            if (f > -0.5 && f < lb && Math.abs(a.x - p.x) < 3.2 + f * 0.25) lb = f;
+          }
+          const sl = (pd < 1.5 ? -0.7 : pd < 2.8 ? 0.05 : pd < 5 ? 0.6 : 0.95) + (lb > 9 && Y > L * 0.3 ? 0.55 : 0);
+          p.li = lb;
+          if (b && b.w > sl + (p.tb > 4 ? -1.4 : p.tb > 2.6 ? -0.6 : 0)) {
+            if (b.c.q) b.c.q.pr2 = p;
+            passer(p, b.c);
+            return;
+          }
+          if (pd < 1.6 && Y < L * 0.22 && (S.dp === p && S.du > 0.45 ? R() < 0.6 : R() < 0.08)) {
+            passer(p, { x: rd(-0.7, 0.7) * HW, y: t ? p.y - 40 * K : p.y + 40 * K, haut: 1 });
+            return;
+          }
+        }
+        let bs = -99;
+        for (let i = 0; i < 12; i++) {
+          const a = i * Math.PI / 6, ux = Math.sin(a), uy = Math.cos(a), nx = p.x + ux * 5 * K, ny = p.y + uy * 5 * K;
+          if (Math.abs(nx) > HW - 1 || ny < 1 || ny > L - 1) continue;
+          let m = 6.5;
+          for (const e of A) {
+            if (e.sn > 0) continue;
+            const d = hy(e.x + e.vx * 0.35 - nx, e.y + e.vy * 0.35 - ny);
+            if (d < m) m = d;
+          }
+          const pg = (dg - hy(nx, gy - ny)) / (5 * K), s = pg * (Y > L * 0.64 ? 1.9 : 1.1) + m * 0.42 + (ux * p.wx + uy * p.wy) * (ry ? 0.4 : 0.85) + R() * 0.1;
+          if (s > bs) {
+            bs = s;
+            p.nx = ux;
+            p.ny = uy;
+          }
+        }
+        p.wx = (_a2 = p.nx) != null ? _a2 : p.wx;
+        p.wy = (_b2 = p.ny) != null ? _b2 : p.wy;
+        if (pd < 2.4 && p.fc <= 0 && R() < 0.06 + p.att.dri * 26e-4) feinter(p);
+        p.pt = pd < 2.2 && Y < L * 0.66 && R() < 0.55 ? 1 : 0;
+      }
+      const am = dt * (pd < 2.6 ? 4.6 : 2.6) / DT, a0 = Math.atan2(p.dx, p.dy);
+      let da = Math.atan2(p.wx, p.wy) - a0;
+      while (da > Math.PI) da -= 6.2832;
+      while (da < -Math.PI) da += 6.2832;
+      const a1 = a0 + cl(da, -am, am);
+      p.dx = Math.sin(a1);
+      p.dy = Math.cos(a1);
+      p.tx = p.x + p.dx * 6;
+      p.ty = p.y + p.dy * 6;
+      p.vm = p.pt > 0 ? 0.5 : pd < 3.4 ? 0.94 : (p.li || 0) > 9 && Y > L * 0.3 ? 0.92 : ry ? Y < L * 0.35 ? 0.6 : 0.9 : Y < L * 0.35 ? 0.52 + 0.2 * ose : Y < L * 0.6 ? 0.66 + 0.18 * ose : 0.84;
+    }
+    function feinter(p, dx, dy) {
+      if (p.fc > 0 || B.p !== p) return false;
+      p.fc = 1.25 - sn(p, "drib") * 0.13;
+      p.fe = 0.5;
+      p.an = "feinte";
+      p.ti = 0;
+      const l = hy(p.vx, p.vy) || 1;
+      let ux = dx, uy = dy;
+      if (!ux && !uy) {
+        const [, q] = pres(p), s = q && (q.x - p.x) * p.vy - (q.y - p.y) * p.vx > 0 ? -1 : 1;
+        ux = p.vx / l * 0.55 + p.vy / l * s * 0.85;
+        uy = p.vy / l * 0.55 - p.vx / l * s * 0.85;
+      }
+      const n = hy(ux, uy) || 1;
+      p.vx = ux / n * p.sp * 1.02;
+      p.vy = uy / n * p.sp * 1.02;
+      p.en = Math.max(0, p.en - 0.025);
+      let ok = 0;
+      for (const q of EQ[1 - p.t]) {
+        if (q.gk || q.sn > 0) continue;
+        const d = ds(p, q);
+        if (d > 3.1) continue;
+        const cot2 = ((q.x - p.x) * ux + (q.y - p.y) * uy) / n / Math.max(0.3, d);
+        if (R() < cl(0.64 - cot2 * 0.2 + (p.att.dri - q.att.def) * 9e-3 + (sn(p, "drib") ? 0.07 + 0.035 * sn(p, "drib") : 0) - sn(q, "verrou") * 0.03 - (q.t !== cot ? (dif - 0.5) * 0.3 : 0) - (p.fs || 0) * 0.13, 0.12, 0.93)) {
+          q.sn = rd(0.45, 0.8);
+          q.cd = 1;
+          ok = 1;
+          p.s.dri++;
+          ev("dribble", { p, q });
+          if (d < 1.8 && R() < (dedans(p.x, p.y, p.t) ? 0.035 : 0.1) * (q.s.cj ? 0.4 : 1)) {
+            p.fs = 0;
+            faute(q, p, 0);
+            return 1;
+          }
+        }
+      }
+      if (S.dp === p) S.du = ok ? S.du * 0.25 : Math.min(0.96, S.du + 0.12);
+      p.fs = Math.min(4, (p.fs || 0) + 1);
+      return ok;
+    }
+    function duel(dt) {
+      const p = B.p;
+      if (!p || p.gk && B.z > 0.5) {
+        S.du = 0;
+        S.dq = null;
+        S.dp = p;
+        return;
+      }
+      if (S.dp !== p) {
+        S.dp = p;
+        S.du = 0;
+      }
+      let r = 0, q0 = null, m = 9, dos = 0;
+      const l = hy(p.vx, p.vy), fxx = l > 1 ? p.vx / l : Math.sin(p.a), fyy = l > 1 ? p.vy / l : Math.cos(p.a), u = p === ctl && p.t === cot, prot = S.prot = u ? !(cmd.x || cmd.y) ? 1 : 0 : p.pt > 0 ? 1 : 0;
+      for (const q of EQ[1 - p.t]) {
+        if (q.sn > 0 || q.gk || q.cd > 0) continue;
+        const d = ds(p, q);
+        if (d > 1.75) continue;
+        const dv = ((q.x - p.x) * fxx + (q.y - p.y) * fyy) / Math.max(0.3, d);
+        let k = (u || q === ctl ? 0.6 : 0.8) * cl(1 + (q.att.def - p.att.dri) * 0.012, 0.45, 1.9) * (dv > 0.35 ? 1.15 : dv < -0.4 ? 0.55 : 0.9);
+        if (q.t !== cot) k *= 0.6 + 0.8 * dif;
+        else k *= q === ctl ? cmd.press ? 1.25 : 1.05 : 0.95;
+        k *= sx(q, "tacle", 1.1, 1.16, 1.22) * sx(q, "verrou", 1.05, 1.08, 1.12) * (oy(q.t, q.y) > L * 0.5 ? sx(q, "press", 1.1, 1.17, 1.25) : 1);
+        if (prot) k *= 0.5 * cl(1 - (p.att.phy - q.att.phy) * 8e-3, 0.6, 1.5);
+        r = r ? Math.max(r, k) + Math.min(r, k) * 0.4 : k;
+        if (d < m) {
+          m = d;
+          q0 = q;
+          dos = dv < -0.4;
+        }
+      }
+      if (p.fe > 0) r = 0;
+      if (p.sg) r *= 1.15;
+      r *= sx(p, "garde", 0.86, 0.79, 0.71);
+      S.dq = q0;
+      S.du = cl(S.du + (q0 ? r * DU * dt : -dt * 0.85), 0, 1);
+      if (S.du >= 1 && q0) {
+        S.du = 0;
+        if (R() < (dos ? 0.32 : 0.17) * (q0.s.cj ? 0.5 : 1) * (dedans(p.x, p.y, p.t) ? 0.4 : 1)) {
+          faute(q0, p, 0);
+          return;
+        }
+        perdre(p, q0, R() < 0.88);
+      }
+    }
+    function perdre(p, q, net) {
+      S.rb = null;
+      p.s.per++;
+      q.s.tac++;
+      if (oy(q.t, q.y) > L * 0.62) q.s.pre++;
+      B.p = null;
+      B.der = q;
+      B.kt = 0.2;
+      B.to = null;
+      B.pd = null;
+      S.hj = null;
+      q.cd = 0.6;
+      p.sn = 0.55;
+      p.cd = 0.6;
+      ev("recup", { p: q, sur: p });
+      if (net) {
+        prendre(q);
+      } else {
+        const a = Math.atan2(q.vx, q.vy) + rd(-1.1, 1.1), w = rd(2, 3.8);
+        B.vx = q.vx * 0.4 + Math.sin(a) * w;
+        B.vy = q.vy * 0.4 + Math.cos(a) * w;
+        B.vz = rd(0, 1);
+        B.k = 0.9;
+        B.ax = B.ay = 0;
+      }
+    }
+    function faute(q, p, dur, gr) {
+      q.s.fau++;
+      const d = dedans(p.x, p.y, p.t);
+      let c = 0;
+      if (gr === void 0) {
+        const g = R();
+        gr = dur ? g < 0.36 ? 0 : g < 0.86 ? 1 : 2 : g < 0.7 ? 0 : g < 0.95 ? 1 : 2;
+      }
+      if (R() < [0.07, 0.42, 1][gr]) {
+        c = 1;
+        if (gr === 2 && !q.s.cj && R() < 0.34) {
+          q.s.cr = 1;
+          q.out = 1;
+          maj();
+          c = 2;
+        } else {
+          q.s.cj++;
+          if (q.s.cj > 1) {
+            q.s.cr = 1;
+            q.out = 1;
+            maj();
+            c = 2;
+          }
+        }
+      }
+      ev("faute", { q, p, c, pen: d, gr });
+      if (d) arret("pen", p.t, 0, oy(p.t, L - PEN));
+      else arret("cf", p.t, p.x, p.y);
+    }
+    function tacler(q, gl) {
+      if (q.cd > 0 || q.sn > 0 || S.ph !== "jeu") return;
+      const p = B.p;
+      q.cd = gl ? 1.5 : 0.95;
+      if (gl) {
+        q.an = "glisse";
+        q.ti = 0;
+        const l2 = hy(q.vx, q.vy) || 1, ux = p ? p.x + p.vx * 0.2 - q.x : q.vx / l2, uy = p ? p.y + p.vy * 0.2 - q.y : q.vy / l2, m = hy(ux, uy) || 1;
+        if (!p || m < 5) {
+          q.vx = ux / m * 9.5;
+          q.vy = uy / m * 9.5;
+        }
+        q.a = Math.atan2(q.vx, q.vy);
+      }
+      if (!p || p.t === q.t) {
+        if (gl) q.sn = 0.7;
+        return;
+      }
+      const d = ds(p, q);
+      if (d > (gl ? 2.7 : 1.5)) {
+        if (gl) q.sn = 0.85;
+        return;
+      }
+      if (p.gk && B.z > 0.5) return;
+      const l = hy(p.vx, p.vy) || 1, dos = ((q.x - p.x) * p.vx + (q.y - p.y) * p.vy) / l / Math.max(0.3, d) < -0.45;
+      let c = (gl ? d < 1.7 ? 0.6 : 0.45 : 0.3) + (q.att.def - p.att.dri) * 72e-4 + (p.sg ? 0.07 : 0) - (p.fe > 0 ? 0.34 : 0) - (dos ? 0.14 : 0) + (gl ? sn(q, "glisse") && 0.07 + 0.04 * sn(q, "glisse") : sn(q, "tacle") && 0.06 + 0.035 * sn(q, "tacle")) - (sn(p, "garde") && 0.05 + 0.03 * sn(p, "garde")) + (oy(q.t, q.y) > L * 0.5 ? 0.03 * sn(q, "press") : 0);
+      if (q.t !== cot) c += (dif - 0.5) * 0.34;
+      else if (q !== ctl) c += 0.02;
+      if (R() < cl(c, 0.07, 0.86)) {
+        if (gl) q.s.gli++;
+        perdre(p, q, R() < (gl ? 0.6 : 0.85));
+        return;
+      }
+      if (R() < (gl ? dos ? 0.55 : 0.22 : dos ? 0.15 : 0.05)) {
+        faute(q, p, gl);
+        return;
+      }
+      q.sn = gl ? rd(0.9, 1.2) : rd(0.6, 1.05);
+      if (!gl || p.fe > 0) {
+        p.s.dri++;
+        ev("dribble", { p, q });
+      }
+    }
+    function prendre(p) {
+      const de = B.der, meme = de && de.t === p.t && de !== p;
+      if (S.hj && meme && S.hj.includes(p)) {
+        ev("horsjeu", { p });
+        arret("cf", 1 - p.t, p.x, p.y);
+        return;
+      }
+      if (meme && B.pd === de && !B.ok) {
+        B.ok = 1;
+        de.s.pok++;
+        if (B.inf) {
+          if (B.inf.lon) de.s.lon++;
+          if (B.inf.cen) de.s.cen++;
+          if (B.inf.prof) de.s.prof++;
+          if (B.inf.une) de.s.une++;
+        }
+      } else if (S.rb && S.rb.t === p.t && S.t - S.rb.a < 7) {
+        B.pd = null;
+        ev("rebond", { p });
+      } else if (de && de.t !== p.t && B.kt < 3.5) {
+        if (B.to) p.s.int++;
+        if (oy(p.t, p.y) > L * 0.62) p.s.pre++;
+        de.s.per++;
+        B.pd = null;
+        if (!p.gk) ev("inter", { p, sur: de });
+      } else if (!meme) B.pd = B.pd && B.pd.t === p.t ? B.pd : null;
+      if (S.rb && S.rb.t !== p.t) S.rb = null;
+      if (p.t !== S.pos) S.tp = 0;
+      B.p = p;
+      B.to = null;
+      B.ax = B.ay = 0;
+      S.hj = null;
+      S.tir = null;
+      S.vol = null;
+      p.tb = 0;
+      p.dt = rd(0.3, 0.5) * DT;
+      p.run = 0;
+      p.fs = 0;
+      {
+        const v0 = hy(p.vx, p.vy), yy = p.t ? -1 : 1;
+        p.dx = v0 > 1.5 ? p.vx / v0 : 0;
+        p.dy = v0 > 1.5 ? p.vy / v0 : yy;
+        p.wx = p.dx;
+        p.wy = p.dy;
+        p.li = 0;
+      }
+      S.pos = p.t;
+      B.z = p.gk ? 1.05 : 0.11;
+      for (const q of EQ[p.t]) q.run = Math.min(q.run, 0.4);
+      if (mode === "equipe" && p.t === cot) {
+        ctl = p;
+        tctl = 0;
+      }
+      ev("prise", { p });
+    }
+    function contacts(dt) {
+      if (B.p || S.rp && S.t - S.rp < 0.24) return;
+      const v = hy(B.vx, B.vy, B.vz);
+      let bs = null, bm = -9;
+      for (const p2 of J) {
+        if (p2.out || p2.sn > 0 || p2 === B.der && B.kt < 0.42) continue;
+        const d = hy(p2.x - B.x, p2.y - B.y);
+        if (p2.gk) {
+          if (S.tir && S.tir.t !== p2.t) continue;
+          const sf = oy(p2.t, B.y) < SF && Math.abs(B.x) < SW;
+          if (d < 1.25 && B.z < 2.5 && sf && !(B.der && B.der.t === p2.t && B.pd)) {
+            if (1.4 > bm) {
+              bm = 1.4;
+              bs = p2;
+            }
+          } else if (d < 1 && B.z < 1) {
+            if (0.6 > bm) {
+              bm = 0.6;
+              bs = p2;
+            }
+          }
+          continue;
+        }
+        if (S.tir) {
+          if (p2.t === S.tir.t) continue;
+          const h = S.mur && S.mur.includes(p2) ? 1.95 : 1.8;
+          if (d < 0.62 && B.z < h && !p2.bl) {
+            p2.bl = 1;
+            if (R() < (S.tir.ty === "sol" ? 0.62 : 0.66) * sx(p2, "mur", 1.14, 1.24, 1.34) * (p2.t === cot ? 1 : 0.8 + 0.4 * dif)) {
+              p2.s.blo++;
+              ev("contre", { p: p2, tir: S.tir });
+              S.dt = { tir: S.tir, t: S.t };
+              repousse(S.tir);
+              S.tir = null;
+              B.der = p2;
+              B.kt = 0.15;
+              const a = Math.atan2(-B.vx, -B.vy) + rd(-1.3, 1.3), w = v * rd(0.16, 0.34);
+              B.vx = Math.sin(a) * w;
+              B.vy = Math.cos(a) * w;
+              B.vz = rd(0.3, 2.2);
+              B.k = 0.8;
+              B.ax = B.ay = 0;
+              return;
+            }
+          }
+          continue;
+        }
+        const vol = S.vol && S.vol.q === p2, sauter = B.z > 1.25, rch = vol ? 1.9 : sauter ? 0.95 : B.der && B.der.t !== p2.t ? (v > 12 ? 0.46 : v > 9 ? 0.6 : 0.85) * (p2 === ctl && p2.t === cot ? 1.16 : 1) : p2 === ctl ? 1.15 : 1;
+        if (d > rch || B.z > (sauter ? 2.55 + p2.att.phy * 3e-3 : 1.25)) continue;
+        const s = (p2 === B.to ? 0.7 : 0) - d * 1.1 + (sauter ? p2.att.phy * 0.012 + 0.16 * sn(p2, "aer") : p2.att.def * 4e-3) + R() * 0.55 + (vol ? 9 : 0);
+        if (s > bm) {
+          bm = s;
+          bs = p2;
+        }
+      }
+      if (!bs) return;
+      const p = bs, adv2 = B.der && B.der.t !== p.t;
+      if (p.gk) {
+        p.an = "prise";
+        p.ti = 0;
+        prendre(p);
+        return;
+      }
+      const dbt = hy(p.x, by(p.t) - p.y), dd = hy(p.x, by(1 - p.t) - p.y);
+      if (B.z > 1.15) {
+        const ctlr = p === ctl && p.t === cot;
+        if (S.hj && !adv2 && S.hj.includes(p)) {
+          prendre(p);
+          return;
+        }
+        if (ctlr && !adv2 && dbt < 16 * K && S.t - (S.rp0 || -9) > 1.5) {
+          S.rp = S.rp0 = S.t;
+          ev("reprise", { p, ty: "tete" });
+          return;
+        }
+        p.an = "tete";
+        p.ti = 0;
+        p.s.aer++;
+        if (!adv2 && B.pd && !B.ok) {
+          B.ok = 1;
+          B.pd.s.pok++;
+          if (B.inf && B.inf.cen) B.pd.s.cen++;
+        }
+        if (dbt < 13 * K && !ctlr) {
+          tirer(p, { x: rd(-0.86, 0.86) * GW / 2, z: rd(0.2, 1.9), v: 13.5 + p.att.phy * 0.05, type: "tete", net: 1.05 });
+          return;
+        }
+        if (adv2 || dd < 30 * K) {
+          p.s.int += adv2 ? 1 : 0;
+          if (adv2 && B.der) B.der.s.per++;
+          const x = p.x, y = p.y;
+          B.der = p;
+          B.kt = 0;
+          if (dd > 14 * K || !adv2) {
+            let m = null, bm2 = -9;
+            for (const q of EQ[p.t]) {
+              if (q === p || q.gk || q.sn > 0) continue;
+              const D = ds(p, q);
+              if (D < 5 || D > 21 * K) continue;
+              const v2 = voir(p, q), z = Math.min(v2.rec, 8) * 0.5 + (oy(p.t, q.y) - oy(p.t, p.y)) / (16 * K) - D * 0.04;
+              if (v2.rec > 2.6 && z > bm2) {
+                bm2 = z;
+                m = q;
+              }
+            }
+            if (m) {
+              const D = ds(p, m), TT = cl(0.45 + D * 0.035, 0.55, 1.15), mx = m.x + m.vx * TT * 0.6, my = m.y + m.vy * TT * 0.6;
+              B.vx = (mx - B.x) / TT;
+              B.vy = (my - B.y) / TT;
+              B.vz = 4.905 * TT - (B.z - 0.2) / TT;
+              B.k = 1;
+              B.ax = B.ay = 0;
+              B.to = m;
+              B.ex = mx;
+              B.ey = my;
+              B.pd = p;
+              B.ok = 0;
+              B.inf = {};
+              p.s.pas++;
+              S.hj = null;
+              S.tir = null;
+              S.rb = null;
+              ev("passe", { p, q: m, haut: 1, D, tete: 1 });
+              return;
+            }
+          }
+          B.to = null;
+          B.pd = null;
+          S.hj = null;
+          S.rb = null;
+          const a = (p.t ? Math.PI : 0) + rd(-0.7, 0.7), w = rd(8, 13);
+          B.vx = Math.sin(a) * w;
+          B.vy = Math.cos(a) * w;
+          B.vz = rd(2, 5);
+          B.k = 0.6;
+          B.ax = B.ay = 0;
+          return;
+        }
+        if (v > 14 && R() < 0.2) {
+          B.vx *= 0.3;
+          B.vy *= 0.3;
+          B.vz = 1;
+          B.der = p;
+          B.kt = 0.1;
+          return;
+        }
+        prendre(p);
+        return;
+      }
+      if (p === ctl && p.t === cot && !adv2 && S.arm > 0 && B.z > 0.42 && dbt < 32 * K && S.t - (S.rp0 || -9) > 1.5) {
+        S.rp = S.rp0 = S.t;
+        S.arm = 0;
+        ev("reprise", { p, ty: "volee" });
+        return;
+      }
+      const dur = v - 13 - (p.att.dri - 60) * 0.08;
+      if (!adv2 && dur > 0 && R() < dur * 0.045) {
+        B.vx *= 0.35;
+        B.vy *= 0.35;
+        B.vz = rd(0.5, 2);
+        B.kt = 0.25;
+        return;
+      }
+      if (adv2 && !(S.vol && S.vol.q === p) && v > 10 && R() < (v - 10) * 0.035 * sx(p, "inter", 0.76, 0.66, 0.56) * (p.t === cot ? 1 : 1.25 - 0.5 * dif)) {
+        const a = Math.atan2(B.vx, B.vy) + rd(-1, 1);
+        B.vx = Math.sin(a) * v * 0.45;
+        B.vy = Math.cos(a) * v * 0.45;
+        B.vz = rd(0, 2);
+        B.der = p;
+        B.kt = 0.2;
+        B.pd = null;
+        S.hj = null;
+        B.k = 0.8;
+        return;
+      }
+      prendre(p);
+    }
+    function gardien(g, dt) {
+      const t = g.t, gy = t ? L : 0, s = t ? -1 : 1, bd = Math.abs(B.y - gy);
+      g.pl *= Math.exp(-dt * 3.2);
+      g.z *= Math.exp(-dt * 5);
+      if (g === ctl && (cmd.x || cmd.y) && !S.tir) return true;
+      const T = S.tir;
+      if (T && T.t !== t) {
+        T.ti += dt;
+        const y0 = gy + s * 0.55, pl = S.pnk && t === cot && S.plonge !== void 0 && S.plonge !== null;
+        if (pl) {
+          g.re = 0.04;
+          const xi = S.plonge * GW * 0.37, dx = xi - g.x, vv = (4.6 + g.att.def * 0.02) * dt;
+          g.x += cl(dx, -vv, vv);
+          g.vx = g.vy = 0;
+          g.pl = lp(g.pl, S.plonge * 1.2, 1 - Math.exp(-dt * 9));
+        } else if (T.ti < g.re) {
+          g.tx = g.x;
+          g.ty = g.y;
+          g.vm = 0;
+          g.vx *= 0.8;
+          g.vy *= 0.8;
+        } else {
+          const rst = Math.abs(B.y - g.y) / Math.max(4, Math.abs(B.vy)), xi = B.x + B.vx * rst + B.ax * rst * rst / 2 + g.er * cl(rst * 2, 0, 1), dx = xi - g.x, vv = (2.95 + g.att.def * 0.019) * (T.u ? (o.vgu || 1) * (T.vk || 1) : t === cot ? (1.18 - 0.3 * dif) / Math.sqrt(adv) : (0.9 + 0.2 * dif) * (adv > 1 ? 1.14 : 1)) * (o.vg || 1) * dt;
+          g.x += cl(dx, -vv, vv);
+          if (T.ty === "lob") {
+            const yl = gy + s * 0.35;
+            g.y += cl(yl - g.y, -3.4 * dt, 3.4 * dt);
+          }
+          g.vx = 0;
+          g.vy = 0;
+          g.pl = lp(g.pl, cl(dx / 1.1, -1, 1) + (Math.abs(dx) < 0.3 ? 0 : Math.sign(dx) * 0.4), 1 - Math.exp(-dt * 10));
+          const zi = B.z + B.vz * rst - 4.9 * rst * rst;
+          g.z = lp(g.z, cl(zi - 0.9, 0, 1) * Math.min(1, Math.abs(g.pl) + 0.3) * 0.8, 1 - Math.exp(-dt * 9));
+        }
+        if (!T.ok && (g.y - B.y) * s >= -0.4 && Math.sign(B.vy) === -s) {
+          T.ok = 1;
+          const dx = Math.abs(B.x - g.x), ti = Math.max(0, T.ti - g.re), pr = cl(ti / 0.3, 0, 1), rc = 0.5 + pr * (0.84 + g.att.def * 42e-4) * (o.vg || 1), zm = 2.46 - Math.max(0, dx - 0.5) * 0.5;
+          let c = dx < rc * 0.62 ? 0.95 : dx < rc ? 0.72 : 0;
+          if (B.z > zm) c *= 0.25;
+          if (T.ty === "sol" && ti < 0.28) c *= 0.78;
+          c -= Math.max(0, T.v - 24) * 0.022;
+          if (T.ty === "lob" && B.z > 2.3) c = 0;
+          if (R() < c && Math.abs(B.x) < GW / 2 + 0.6 && B.z < GH + 0.3) {
+            const cad = T.cad;
+            g.s.arr = (g.s.arr || 0) + (cad ? 1 : 0);
+            ev("arretg", { g, p: T.p, cad });
+            if (T.v < 20 && dx < 0.85 && R() < 0.62 || T.ty === "tete" && dx < 0.6 && R() < 0.5) {
+              S.tir = null;
+              g.an = "prise";
+              g.ti = 0;
+              prendre(g);
+              return false;
+            }
+            B.der = g;
+            B.kt = 0.1;
+            B.pd = null;
+            const sx2 = Math.sign(B.x - g.x) || (R() < 0.5 ? -1 : 1);
+            S.dt = { tir: T, t: S.t };
+            repousse(T);
+            if (R() < 0.4) {
+              B.y = gy + s * 0.45;
+              B.vy = -s * 1.6;
+              B.vx = sx2 * Math.max(9, (GW / 2 + 0.9 - Math.abs(B.x)) / 0.27);
+            } else {
+              B.vy = s * rd(3.5, 8);
+              B.vx = sx2 * rd(3, 8);
+            }
+            B.vz = rd(0.5, 3.5);
+            B.ax = B.ay = 0;
+            B.k = 0.7;
+            S.tir = null;
+            g.sn = 0.5;
+          }
+        }
+        return false;
+      }
+      if (B.p === g) return true;
+      let x, y, v = 0.6;
+      const por = B.p && B.p.t !== t ? B.p : null;
+      if (por && bd < 17 * K && Math.abs(B.x) < SW) {
+        let seul = 1;
+        for (const d2 of EQ[t]) if (!d2.gk && d2.sn <= 0 && ds(d2, por) < 3.6 && Math.abs(d2.y - gy) < bd + 1) seul = 0;
+        if (seul && bd < 15 * K) {
+          x = B.x * 0.72;
+          y = gy + (B.y - gy) * 0.55;
+          v = 0.92;
+          if (ds(g, por) < 1.35 && g.cd <= 0) {
+            g.cd = 1;
+            if (R() < 0.42 + (g.att.def - por.att.dri) * 6e-3 - (por.fe > 0 ? 0.25 : 0)) {
+              por.s.per++;
+              g.an = "prise";
+              g.ti = 0;
+              B.p = null;
+              B.der = por;
+              B.kt = 1;
+              prendre(g);
+              ev("arretg", { g, p: por, cad: 0 });
+              return false;
+            } else g.sn = 0.5;
+          }
+        }
+      }
+      if (S.ch && S.ch[t] === g && !B.p) {
+        g.tx = g.rj[1];
+        g.ty = g.rj[2];
+        g.vm = 1;
+        return true;
+      }
+      if (x === void 0) {
+        const r = bd > 45 * K ? cl(bd * 0.13, 4, 11) : cl(bd * 0.13, 1, 4.2), l = hy(B.x, bd) || 1;
+        x = cl(B.x / l * r * 1.05, -GW / 2 + 0.6, GW / 2 - 0.6);
+        y = gy + s * Math.max(0.7, bd / l * r);
+      }
+      g.tx = x;
+      g.ty = y;
+      const d = hy(g.x - x, g.y - y);
+      g.vm = d > 2.5 ? 0.95 : d > 0.3 ? v : 0;
+      return true;
+    }
+    function bouger(p, dt) {
+      if (p.out) {
+        p.x = lp(p.x, HW + 8, 0.02);
+        return;
+      }
+      p.cd -= dt;
+      p.fc -= dt;
+      p.fe -= dt;
+      p.ti += dt;
+      if (p.an && p.ti > ({ frappe: 0.38, feinte: 0.45, glisse: 0.9, tete: 0.45, prise: 0.6, joie: 9, chute: 4 }[p.an] || 0.5)) p.an = null;
+      if (p.sn > 0) p.sn -= dt;
+      let ux = 0, uy = 0, v = 0;
+      const con = p === ctl && p.t === cot && S.ph === "jeu";
+      p.sg = 0;
+      if (p.sn > 0) {
+        const f = Math.exp(-dt * (p.an === "glisse" ? 2.4 : 6));
+        p.vx *= f;
+        p.vy *= f;
+      } else if (S.vol && S.vol.q === p && !B.p) {
+        const dx = S.vol.x - p.x, dy = S.vol.y - p.y, d = hy(dx, dy) || 1;
+        ux = dx / d;
+        uy = dy / d;
+        v = d > 0.3 ? p.sp * 1.3 : 0;
+        p.sg = 1;
+        p.vx = ux * v;
+        p.vy = uy * v;
+      } else {
+        const m = hy(cmd.x, cmd.y);
+        if (con && m > 0.12) {
+          ux = cmd.x / m;
+          uy = cmd.y / m;
+          p.sg = cmd.s && p.en > 0.04 ? 1 : 0;
+          v = p.sp * (p.sg ? 1 : 0.74) * Math.min(1, m * 1.15) * (B.p === p ? 0.95 : 1);
+        } else if (con && B.p === p) {
+          v = 0;
+        } else {
+          const dx = p.tx - p.x, dy = p.ty - p.y, d = hy(dx, dy);
+          if (!p.urg && !p.gk && B.p !== p && S.ph === "jeu") p.im = p.im ? d < 2.1 : d < 0.55;
+          else p.im = 0;
+          if (d > 0.12 && !p.im) {
+            ux = dx / d;
+            uy = dy / d;
+            v = p.sp * p.vm * Math.min(1, d / 1.1);
+            if (p.vm > 0.9 && d > 3) p.sg = 1;
+            if (B.p === p) v *= 0.93;
+          }
+        }
+        v *= 0.84 + 0.16 * p.en;
+        if (S.ph !== "jeu") v = Math.min(v, p.sp * 1.3);
+        const ac = p.ac * (con ? 1.3 : p.urg || p.gk || B.p === p ? 1.12 : 0.8) * dt, tx = ux * v - p.vx, ty = uy * v - p.vy, l = hy(tx, ty);
+        if (l > ac) {
+          p.vx += tx / l * ac;
+          p.vy += ty / l * ac;
+        } else {
+          p.vx = ux * v;
+          p.vy = uy * v;
+        }
+      }
+      const s = hy(p.vx, p.vy);
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.s.dis += s * dt;
+      p.ph += dt * (3.2 + s * 1.75);
+      if (p.sg && s > 5) p.en = Math.max(0, p.en - dt * (0.05 - p.att.phy * 25e-5) * sx(p, "souffle", 0.8, 0.7, 0.6));
+      else p.en = Math.min(1, p.en + dt * 0.022);
+      let a = p.a;
+      if (s > 0.7) a = Math.atan2(p.vx, p.vy);
+      else if (B.p !== p) a = Math.atan2(B.x - p.x, B.y - p.y);
+      let da = a - p.a;
+      while (da > Math.PI) da -= 2 * Math.PI;
+      while (da < -Math.PI) da += 2 * Math.PI;
+      p.a += da * (1 - Math.exp(-dt * (p.an === "glisse" ? 0 : con ? 11 : 7.5)));
+      p.x = cl(p.x, -HW - 2.5, HW + 2.5);
+      p.y = cl(p.y, -2, L + 2);
+    }
+    function ecarter() {
+      for (let i = 0; i < J.length; i++) for (let k = i + 1; k < J.length; k++) {
+        const a = J[i], b = J[k];
+        if (a.out || b.out || S.mur && S.mur.includes(a) && S.mur.includes(b)) continue;
+        const dx = b.x - a.x, dy = b.y - a.y, d = hy(dx, dy), m = 0.68;
+        if (d < m && d > 1e-3) {
+          const f = (m - d) / 2 / d, wa = B.p === a ? 0.35 : 1, wb = B.p === b ? 0.35 : 1;
+          a.x -= dx * f * wa;
+          a.y -= dy * f * wa;
+          b.x += dx * f * wb;
+          b.y += dy * f * wb;
+        }
+      }
+    }
+    function balle(dt) {
+      B.kt += dt;
+      const p = B.p;
+      if (p) {
+        p.tb = (p.tb || 0) + dt;
+        const s2 = hy(p.vx, p.vy);
+        if (p.gk && B.z > 0.5 && S.ph !== "arret") {
+          B.x = p.x + Math.sin(p.a) * 0.32;
+          B.y = p.y + Math.cos(p.a) * 0.32;
+          B.z = 1.05;
+          return;
+        }
+        const d = 0.38 + (p.sg ? 0.4 : 0.16) * (0.5 + 0.5 * Math.sin(p.ph)) * cl(s2 / 7, 0, 1), k = 1 - Math.exp(-dt * 16);
+        B.x += (p.x + Math.sin(p.a) * d - B.x) * k;
+        B.y += (p.y + Math.cos(p.a) * d - B.y) * k;
+        B.z = lp(B.z, 0.11, k);
+        B.vx = p.vx;
+        B.vy = p.vy;
+        B.vz = 0;
+        B.rot += s2 * dt * 3;
+        return;
+      }
+      const y0 = B.y, x0 = B.x, z0 = B.z;
+      if (B.z > 0.115 || B.vz > 0) {
+        B.vz -= 9.81 * dt;
+        B.z += B.vz * dt;
+        if (B.z < 0.11) {
+          B.z = 0.11;
+          if (B.vz < -1.4) {
+            B.vz *= -0.5;
+            B.vx *= 0.8;
+            B.vy *= 0.8;
+            B.ax *= 0.2;
+            B.ay *= 0.2;
+          } else B.vz = 0;
+        }
+      } else {
+        const f = Math.exp(-B.k * dt);
+        B.vx *= f;
+        B.vy *= f;
+      }
+      B.vx += B.ax * dt;
+      B.vy += B.ay * dt;
+      B.x += B.vx * dt;
+      B.y += B.vy * dt;
+      const s = hy(B.vx, B.vy);
+      B.rot += s * dt * 3;
+      if (s < 0.2 && B.z < 0.13) B.vx = B.vy = 0;
+      if (S.ph !== "jeu") return;
+      for (const g of [0, L]) {
+        if ((y0 - g) * (B.y - g) <= 0 && y0 !== B.y && (g ? B.y >= L : B.y <= 0)) {
+          const u = (g - y0) / (B.y - y0), x = lp(x0, B.x, u), z = lp(z0, B.z, u), ax = Math.abs(x), t = g ? 0 : 1, sg = g ? -1 : 1;
+          if (ax < GW / 2 + 0.12 && z < GH + 0.12) {
+            if (ax > GW / 2 - 0.09 || z > GH - 0.09) {
+              B.y = g + sg * 0.1;
+              B.x = x;
+              B.vy *= -0.45;
+              B.vx = ax > GW / 2 - 0.09 ? -B.vx * 0.5 + rd(-2, 2) : B.vx * 0.7;
+              B.vz = z > GH - 0.09 ? -Math.abs(B.vz) * 0.4 : B.vz * 0.5;
+              B.ax = B.ay = 0;
+              ev("poteau", { p: S.tir && S.tir.p });
+              if (S.tir) {
+                if (S.tir.cad) S.tir.p.s.cad--;
+                S.tir.p.s.po = (S.tir.p.s.po || 0) + 1;
+                repousse(S.tir);
+              }
+              S.tir = null;
+              return;
+            }
+            return marquer(t, x, z);
+          }
+          const d = B.der;
+          S.tir && ev("acote", { p: S.tir.p, x, z });
+          if (d && d.t !== t) arret("corner", t, Math.sign(x || 1) * (HW - 0.3), g ? L - 0.3 : 0.3);
+          else arret("six", 1 - t, Math.sign(x || 1) * 5 * K, g ? L - 5 * K : 5 * K);
+          return;
+        }
+      }
+      if (Math.abs(B.x) > HW + 0.12) {
+        const d = B.der;
+        arret("touche", d ? 1 - d.t : 0, Math.sign(B.x) * HW, cl(B.y, 0.5, L - 0.5));
+      }
+    }
+    function marquer(t, x, z) {
+      S.ph = "but";
+      S.but = 0;
+      S.rb = null;
+      S.coupe = S.vol = null;
+      S.sc[t]++;
+      const T = S.tir || (S.dt && S.t - S.dt.t < 1.3 && S.dt.tir.t === t ? S.dt.tir : null);
+      let p = T && T.t === t ? T.p : B.der, csc = 0;
+      if (p && p.t !== t) {
+        if (B.der && B.der.gk && T === null && B.pd) csc = 0;
+        csc = 1;
+      }
+      const pd = !csc && T && T.pd && T.pd !== p ? T.pd : null;
+      if (p && !csc) {
+        p.s.but++;
+        const ty = T ? T.ty : "place", d = T ? T.d : 8;
+        for (const k of [ty, d < 16.5 * K ? "surf" : "loin", S.cfk ? "cf" : 0, S.pnk ? "pen" : 0]) if (k) p.s.ty[k] = (p.s.ty[k] || 0) + 1;
+        p.an = "joie";
+        p.ti = 0;
+      }
+      if (pd) pd.s.pd++;
+      B.vy *= 0.22;
+      B.vx *= 0.25;
+      B.vz *= 0.3;
+      B.k = 2;
+      S.tir = null;
+      S.filet = { x, z, g: t ? 0 : L, a: 1 };
+      for (const q of EQ[t]) if (!q.gk && q !== p && p) {
+        q.tx = p.x + rd(-2, 2);
+        q.ty = p.y + rd(-2, 2);
+        q.vm = 0.9;
+      } else if (q === p) {
+        const lo = /^(course|avion|genoux)$/.test(p.cel);
+        q.tx = q.x + Math.sign(q.x || 1) * (lo ? 10 : 3.5);
+        q.ty = q.y - (lo ? 5 : 3);
+        q.vm = lo ? 0.95 : 0.7;
+      }
+      for (const q of EQ[1 - t]) {
+        q.tx = q.x;
+        q.ty = q.y;
+        q.vm = 0;
+      }
+      ev("but", { t, p, pd, csc, ty: T ? T.ty : null, d: T ? T.d : null, x, z, cf: !!S.cfk, pen: !!S.pnk, tir: T });
+    }
+    function remise(dt) {
+      var _a2;
+      const a = S.ar;
+      a.ti += dt;
+      placerArret();
+      const p = a.tk;
+      if (!p || p.out) {
+        a.tk = EQ[a.t].find((q) => !q.gk);
+        return;
+      }
+      const d = hy(p.x - p.tx, p.y - p.ty);
+      if (!a.pret) {
+        if (d > 1.1 && a.ti > 0.5) {
+          const m = hy(p.tx - p.x, p.ty - p.y), v = Math.min(m, dt * (a.ti > 1.4 ? 26 : 13));
+          p.x += (p.tx - p.x) / m * v;
+          p.y += (p.ty - p.y) / m * v;
+        }
+        const att = a.type === "touche" || a.type === "six" ? 0.9 : a.type === "envoi" ? 0.8 : a.type === "cf" ? 1.5 : 1.9;
+        if (d < 1.2 && a.ti > att) {
+          a.pret = 1;
+          a.ti = 0;
+          p.a = Math.atan2(-a.x, by(a.t) - a.y);
+          if (a.type === "touche" || a.type === "six") p.a = a.type === "six" ? a.t ? Math.PI : 0 : Math.atan2(-a.x, 0.3);
+          if (a.t === cot && (mode === "equipe" || p.moi)) {
+            ctl = p;
+            tctl = 0;
+          }
+          ev("pret", { type: a.type, t: a.t, p });
+        }
+        return;
+      }
+      p.vx = p.vy = 0;
+      p.x = p.tx;
+      p.y = p.ty;
+      const u = p === ctl && a.t === cot;
+      if (u && a.ti < ((_a2 = o.auto) != null ? _a2 : 6.5)) return;
+      if (a.ti < 0.35) return;
+      jouerArret(p);
+    }
+    const finir = () => {
+      const a = S.ar;
+      S.ph = "jeu";
+      S.ar = null;
+      S.cfk = a.type === "cf";
+      S.pnk = a.type === "pen";
+      for (const p of J) p.bl = 0;
+      setTimeoutS = 2.2;
+      return a;
+    };
+    let setTimeoutS = 0;
+    function jouerArret(p) {
+      const a = S.ar, t = a.t, Y = oy(t, a.y), E = EQ[t];
+      B.p = p;
+      p.tb = 1;
+      if (a.type === "pen") {
+        finir();
+        B.p = null;
+        const s = R() < 0.5 ? -1 : 1;
+        tirer(p, { x: s * rd(1.7, GW / 2 - 0.35), z: rd(0.15, 1.7), v: 21 + p.att.tir * 0.05, type: "place", net: 0.9 });
+        return;
+      }
+      if (a.type === "cf") {
+        const dg = hy(a.x, L - Y);
+        if (dg < 28 * K) {
+          finir();
+          B.p = null;
+          tirer(p, { x: -Math.sign(a.x || 1) * rd(1.6, 3.1) * (GW / 7.32), z: rd(1.2, 2.1), v: 20.5 + p.att.tir * 0.035, type: "place", eff: Math.sign(a.x || 1) * rd(1, 2.6), net: 1.6 - 0.3 * dif });
+          return;
+        }
+      }
+      if (a.type === "corner") {
+        finir();
+        const m = E.filter((q2) => q2 !== p && dedans(q2.x, q2.y, t)), q = m[R() * m.length | 0] || E[E.length - 1];
+        S.pos = t;
+        passer(p, { x: q.x + rd(-1.5, 1.5), y: cl(q.y + rd(-1.5, 1.5), t ? 2 : L - 14 * K, t ? 14 * K : L - 2), haut: 1, T: 1.45 });
+        return;
+      }
+      let b = null;
+      for (const m of E) {
+        if (m === p || m.gk && a.type !== "envoi") continue;
+        const v = voir(p, m, a.type === "touche");
+        if (a.type === "touche" && v.D > 20 * K) continue;
+        const s = v.p * 2.4 + (oy(t, m.y) - Y) / (26 * K) + Math.min(v.rec, 8) * 0.12 - (v.D > 30 * K ? 0.8 : 0) + R() * 0.6;
+        if (!b || s > b.s) b = { s, q: m };
+      }
+      finir();
+      S.pos = t;
+      if (b) passer(p, { q: b.q, haut: a.type === "touche" || a.type === "cf" && ds(p, b.q) > 26 * K });
+      else passer(p, { x: 0, y: t ? a.y - 15 : a.y + 15 });
+    }
+    function choisir(dt) {
+      if (cot < 0) return;
+      tctl += dt;
+      if (mode === "moi") {
+        ctl = J.find((p) => p.moi && !p.out) || ctl;
+        return;
+      }
+      if (ctl && ctl.out) ctl = null;
+      if (B.p && B.p.t === cot) {
+        ctl = B.p;
+        return;
+      }
+      if (S.ph === "arret" && S.ar.pret) return;
+      if (!B.p && B.to && B.to.t === cot) {
+        if (!ctl || ctl.t !== cot) ctl = B.to;
+        return;
+      }
+      let m = 1e9, q = null;
+      for (const p of EQ[cot]) {
+        if (p.gk || p.sn > 0) continue;
+        const d2 = B.p ? ds(p, B) + (oy(cot, p.y) > oy(cot, B.y) + 2 ? 4 : 0) : p.rj ? p.rj[0] * 7 : ds(p, B);
+        if (d2 < m) {
+          m = d2;
+          q = p;
+        }
+      }
+      if (!q) return;
+      if (!ctl || ctl.gk || ctl.t !== cot) {
+        ctl = q;
+        tctl = 0;
+        return;
+      }
+      const d = B.p ? ds(ctl, B) + (oy(cot, ctl.y) > oy(cot, B.y) + 2 ? 4 : 0) : ctl.rj ? ctl.rj[0] * 7 : ds(ctl, B);
+      if (tctl > 1.7 && d > m + (cmd.x || cmd.y || cmd.press ? 8.5 : 6)) {
+        ctl = q;
+        tctl = 0;
+      }
+    }
+    function pas(dt) {
+      S.t += dt;
+      S.tp += dt;
+      if (S.app > 0) S.app -= dt;
+      if (S.arm > 0) S.arm -= dt;
+      if (S.bloc > 0) S.bloc -= dt;
+      if (S.coupe && (S.coupe.t -= dt) <= 0) S.coupe = null;
+      if (setTimeoutS > 0) {
+        setTimeoutS -= dt;
+        if (setTimeoutS <= 0) S.cfk = S.pnk = false;
+      }
+      if (S.filet) S.filet.a *= Math.exp(-dt * 2.2);
+      if (S.ph === "jeu" && B.p) S.poss[B.p.t] += dt;
+      {
+        const f = 1 - Math.exp(-dt * (ry ? 4 : 1.7));
+        S.fx += (B.x - S.fx) * f;
+        S.fy += (B.y - S.fy) * f;
+      }
+      choisir(dt);
+      if (S.ph === "but") {
+        S.but += dt;
+        for (const p of J) bouger(p, dt);
+        balle(dt);
+        const g = S.filet ? S.filet.g : L;
+        if (g ? B.y > L + 1.5 : B.y < -1.5) {
+          B.y = g ? L + 1.5 : -1.5;
+          B.vy = 0;
+        }
+        return;
+      }
+      if (S.ph === "arret") {
+        remise(dt);
+        if (S.ph === "arret") {
+          for (const p of J) bouger(p, dt);
+          ecarter();
+          return;
+        }
+      }
+      tk -= dt;
+      if (tk <= 0) {
+        placer(0.1);
+        tk = 0.1;
+      }
+      for (const p of J) {
+        if (p.out) continue;
+        let go = true;
+        if (p.gk) go = gardien(p, dt);
+        if (B.p === p && p !== ctl) porteur(p, dt);
+        else if (B.p === p && p.gk) {
+          p.tx = p.x;
+          p.ty = p.y;
+          p.vm = 0;
+          if (p.tb > 7 && !(cmd.x || cmd.y)) porteur(p, dt);
+        } else if (p === ctl && p.t === cot && cmd.press && B.p && B.p.t !== cot) {
+          const q = B.p, gx = -q.x, gg = by(1 - cot) - q.y, g = hy(gx, gg) || 1, d = ds(p, q);
+          p.tx = q.x + q.vx * 0.3 + gx / g * (d < 4 ? 0.7 : 1.5);
+          p.ty = q.y + q.vy * 0.3 + gg / g * (d < 4 ? 0.7 : 1.5);
+          p.vm = 1;
+          p.urg = 1;
+        }
+        if (go || p.sn > 0) bouger(p, dt);
+        if (!p.gk && B.p && B.p.t !== p.t && p.cd <= 0 && p.sn <= 0 && !(p === ctl && p.t === cot) && S.ph === "jeu") {
+          const q = B.p, d = ds(p, q);
+          if (d > 1.4 && d < 2.4 && q.tb > 0.6 && hy(q.vx, q.vy) > 4.5 && R() < dt * (p.t === cot ? 0.05 : 0.04 + 0.12 * dif) && !p.s.cj && !dedans(q.x, q.y, q.t)) tacler(p, 1);
+        }
+        if (S.ph !== "jeu") break;
+      }
+      if (S.ph !== "jeu") return;
+      duel(dt);
+      if (S.ph !== "jeu") return;
+      ecarter();
+      balle(dt);
+      if (S.ph === "jeu") contacts(dt);
+      if (!B.p && !S.tir && S.ph === "jeu" && hy(B.vx, B.vy) < 0.3 && B.kt > 6) {
+        let m = 1e9, q = null;
+        for (const p of J) if (!p.out && ds(p, B) < m) {
+          m = ds(p, B);
+          q = p;
+        }
+        if (q) prendre(q);
+      }
+      if (S.tir && B.kt > 3) S.tir = null;
+    }
+    function poser(t, x, y, qui, ref) {
+      S.ph = "jeu";
+      S.ar = null;
+      S.tir = null;
+      S.rb = null;
+      S.hj = null;
+      S.mur = null;
+      S.filet = null;
+      S.cfk = S.pnk = false;
+      S.pos = t;
+      B.p = null;
+      B.to = null;
+      B.pd = null;
+      B.der = null;
+      B.x = x;
+      B.y = y;
+      B.z = 0.11;
+      B.vx = B.vy = B.vz = B.ax = B.ay = 0;
+      B.kt = 9;
+      S.fx = x;
+      S.fy = y;
+      S.du = 0;
+      S.dq = S.dp = null;
+      S.sd = [1, 1];
+      S.p1 = [null, null];
+      S.p2 = [null, null];
+      for (const p of J) {
+        p.sn = 0;
+        p.cd = rd(0, 0.6);
+        p.run = 0;
+        p.vx = p.vy = 0;
+        p.an = null;
+        p.bl = 0;
+        p.pl = p.z = 0;
+        p.ox = p.oy = 0;
+        p.rt = 0;
+        p.lx = void 0;
+        p.im = 0;
+        p.mkp = null;
+        p.eng = 0;
+        p.pt = 0;
+        p.wx = 0;
+        p.wy = p.t ? -1 : 1;
+      }
+      let q = qui;
+      if (!q) {
+        let m = 1e9;
+        for (const p of EQ[t]) {
+          if (p.gk) continue;
+          const dx = ox(t, x) - p.fx * HW * 0.9, dy = oy(t, y) - p.fy * L;
+          const d = hy(dx, dy) + (p.moi && t === cot ? -7 : 0);
+          if (d < m) {
+            m = d;
+            q = p;
+          }
+        }
+      }
+      B.p = q;
+      q.x = x;
+      q.y = y;
+      for (let i = 0; i < 3; i++) {
+        placer(0.1);
+        for (const p of J) if (p !== q && !p.gk) {
+          p.x = p.tx + rd(-1.5, 1.5);
+          p.y = p.ty + rd(-1.5, 1.5);
+        }
+      }
+      for (const g of J) if (g.gk && g !== q) {
+        gardien(g, 0.01);
+        g.x = g.tx;
+        g.y = g.ty;
+      }
+      if (ref && ref.contre) {
+        for (const p of EQ[1 - t]) {
+          if (!p.gk && p.fy > 0.3) {
+            p.y = oy(1 - t, oy(1 - t, y) + rd(3, 16) * K);
+            p.x = p.fx * HW * 0.6 + rd(-4, 4);
+          }
+        }
+      }
+      for (const p of J) {
+        const d = ds(p, q);
+        if (p.t !== t && !p.gk && d < 6) {
+          const a = Math.atan2(p.x - q.x, p.y - q.y);
+          p.x = q.x + Math.sin(a) * 6.5;
+          p.y = q.y + Math.cos(a) * 6.5;
+        }
+        p.a = Math.atan2(B.x - p.x, B.y - p.y);
+      }
+      q.a = t ? Math.PI : 0;
+      q.tb = 0;
+      q.dt = 0.5;
+      B.x = q.x;
+      B.y = q.y + (t ? -0.5 : 0.5);
+      if (q.gk) B.z = 1.05;
+      if (t === cot && mode === "equipe") {
+        ctl = q;
+        tctl = 0;
+      }
+      choisir(0);
+    }
+    function envoi(t) {
+      S.ph = "arret";
+      S.mur = null;
+      S.filet = null;
+      arret("envoi", t, 0, HL);
+      const f = EQ[t].filter((p) => !p.gk).sort((a, b) => b.fy - a.fy);
+      S.ar.tk = f[0];
+      placerArret();
+      for (const p of J) {
+        p.x = p.tx;
+        p.y = p.ty;
+        p.vx = p.vy = 0;
+        p.sn = 0;
+        p.an = null;
+        p.pl = p.z = 0;
+        p.lx = void 0;
+        p.en = Math.min(1, p.en + 0.25);
+      }
+      S.fx = 0;
+      S.fy = HL;
+    }
+    return {
+      L,
+      W,
+      GW,
+      GH,
+      HL,
+      HW,
+      SF,
+      SW,
+      PEN,
+      K,
+      N,
+      J,
+      B,
+      S,
+      cmd,
+      EQ,
+      cot,
+      get ctl() {
+        return ctl;
+      },
+      set ctl(p) {
+        ctl = p;
+        tctl = 0;
+      },
+      get mode() {
+        return mode;
+      },
+      set mode(m) {
+        mode = m;
+      },
+      pas,
+      poser,
+      envoi,
+      arret,
+      passer,
+      tirer,
+      feinter,
+      tacler,
+      voir,
+      pres,
+      oy,
+      ox,
+      by,
+      ds,
+      jouerArret,
+      finir,
+      dedans,
+      horsjeu,
+      chPasse,
+      chDribble,
+      percer,
+      chTacle,
+      defier,
+      chCoupe,
+      estimer,
+      controler: prendre,
+      poserPlace: placer,
+      bouger,
+      gardien,
+      balle,
+      perdre,
+      faute,
+      dosage,
+      sty: sn,
+      changer() {
+        const c = EQ[cot].filter((p) => !p.gk && p !== ctl && p.sn <= 0).sort((a, b) => ds(a, B) - ds(b, B));
+        if (c[0]) {
+          ctl = c[0];
+          tctl = -0.6;
+        }
+      },
+      appel(prof) {
+        const p = J.find((q) => q.moi);
+        if (!p || p.out) return;
+        S.app = 2.4;
+        if (prof) {
+          p.run = 1.6;
+          p.rx = 0;
+        }
+      }
+    };
+  }
+  return { creer, FORM };
+})();
+if (typeof module !== "undefined") module.exports = Terrain;
